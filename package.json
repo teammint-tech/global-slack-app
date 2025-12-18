@@ -1,0 +1,25 @@
+{
+  "name": "global-teammint-vn-slack-app",
+  "version": "1.0.0",
+  "description": "Slack app for Global TeamMint VN time tracking",
+  "main": "app.js",
+  "type": "module",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "nodemon app.js"
+  },
+  "keywords": [
+    "slack",
+    "bolt",
+    "teammint"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@slack/bolt": "^3.17.1",
+    "dotenv": "^16.3.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.11"
+  }
+}
