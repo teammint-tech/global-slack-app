@@ -43,7 +43,9 @@
                 "channels:history",
                 "chat:write",
                 "commands",
-                "im:write"
+                "im:write",
+                "users:read",
+                "users:read.email"
             ]
         }
     },

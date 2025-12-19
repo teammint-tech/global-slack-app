@@ -1,0 +1,13 @@
+node_modules
+.env
+.env.local
+tests
+*.spec.js
+*.test.js
+app.js
+app-oauth.js
+nodemon.json
+.git
+.gitignore
+README.md
+GOOGLE_SHEETS_SETUP.md
