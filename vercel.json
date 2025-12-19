@@ -1,6 +1,3 @@
 {
-  "version": 2,
-  "rewrites": [
-    { "source": "/slack/events", "destination": "/api/slack/events" }
-  ]
+  "version": 2
 }
