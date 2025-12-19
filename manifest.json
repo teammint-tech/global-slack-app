@@ -27,13 +27,13 @@
         "description": "Runs a sample shortcut"
       },
       {
-        "name": "초과근무 요청 (Request overtime)",
+        "name": "초과근무 요청",
         "type": "global",
         "callback_id": "overtime_request_shortcut",
         "description": "초과근무 시간을 빠르게 기록합니다"
       },
       {
-        "name": "파트타임 근무 기록 (Log part-time work)",
+        "name": "파트타임 근무 기록",
         "type": "global",
         "callback_id": "part_time_entry_shortcut",
         "description": "파트타임 근무 시간을 빠르게 기록합니다"
