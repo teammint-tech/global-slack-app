@@ -26,8 +26,13 @@
     ],
     "slash_commands": [
       {
-        "command": "/global 초과근무 요청",
-        "description": "팀민트 Global Team (VN)의 초과근무 요청",
+        "command": "/request-overtime",
+        "description": "초과근무 요청 (Request overtime work)",
+        "should_escape": false
+      },
+      {
+        "command": "/part-time",
+        "description": "파트타임 근무 기록 (Record part-time work)",
         "should_escape": false
       }
     ]
