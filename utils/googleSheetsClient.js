@@ -3,6 +3,10 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
+// 시트 탭 이름 상수
+// Sheet tab name constant
+const SHEET_TAB_NAME = 'Sheet1';
+
 /**
  * Google Sheets 클라이언트 인스턴스 생성
  * Creates Google Sheets client instance with service account authentication
@@ -66,7 +70,7 @@ class GoogleSheetsClient {
 
       const request = {
         spreadsheetId: this.spreadsheetId,
-        range: 'Sheet1!A:G', // 시트 이름과 범위 조정 가능
+        range: `${SHEET_TAB_NAME}!A:G`, // 시트 이름과 범위 조정 가능
         valueInputOption: 'USER_ENTERED',
         insertDataOption: 'INSERT_ROWS',
         resource: {
@@ -98,7 +102,7 @@ class GoogleSheetsClient {
 
       const request = {
         spreadsheetId: this.spreadsheetId,
-        range: 'Sheet1!A1:G1',
+        range: `${SHEET_TAB_NAME}!A1:G1`,
         valueInputOption: 'USER_ENTERED',
         resource: {
           values: headers,
