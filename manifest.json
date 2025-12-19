@@ -16,7 +16,7 @@
       "messages_tab_read_only_enabled": true
     },
     "bot_user": {
-      "display_name": "Global TeamMint (VN)",
+      "display_name": "TeamMint Global Team (VN)",
       "always_online": false
     },
     "shortcuts": [
@@ -30,11 +30,13 @@
     "slash_commands": [
       {
         "command": "/request-overtime",
+        "url": "https://global-teammint-vn-slack-app.vercel.app/api/slack/events",
         "description": "초과근무 요청",
         "should_escape": false
       },
       {
         "command": "/part-time",
+        "url": "https://global-teammint-vn-slack-app.vercel.app/api/slack/events",
         "description": "파트타임 근무 기록",
         "should_escape": false
       }
@@ -54,9 +56,11 @@
   },
   "settings": {
     "event_subscriptions": {
+      "request_url": "https://global-teammint-vn-slack-app.vercel.app/api/slack/events",
       "bot_events": ["app_home_opened", "message.channels"]
     },
     "interactivity": {
+      "request_url": "https://global-teammint-vn-slack-app.vercel.app/api/slack/events",
       "is_enabled": true
     },
     "org_deploy_enabled": true,
