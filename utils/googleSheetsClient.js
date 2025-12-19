@@ -61,13 +61,13 @@ class GoogleSheetsClient {
         await this.initialize();
       }
 
-      const { email, name, startTime, endTime, date, reason } = overtimeData;
+      const { date, email, name, startTime, endTime, reason } = overtimeData;
 
       // 현재 시간 타임스탬프 추가
       const timestamp = new Date().toISOString();
 
       const values = [
-        [email, name, startTime, endTime, date, reason, timestamp],
+        [date, email, name, startTime, endTime, reason, timestamp],
       ];
 
       const request = {
