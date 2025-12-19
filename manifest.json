@@ -4,7 +4,10 @@
     "minor_version": 1
   },
   "display_information": {
-    "name": "Global TeamMint VN"
+    "name": "팀민트 Global Team (VN)",
+    "description": "글로벌 팀민트 VN 초과근무 슬랙 앱: 구글 시트에 시간 데이터를 저장하는 시스템입니다.",
+    "background_color": "#000000",
+    "long_description": "글로벌 팀민트 VN 팀을 위한 슬랙 애플리케이션으로, Bolt.js 프레임워크를 기반으로 구축된 초과근무 요청 및 시간 추적 시스템입니다. 사용자가 /request-overtime-work 슬래시 명령어로 초과근무를 신청하면 날짜, 시작/종료 시간, 사유를 입력할 수 있는 한국어 모달이 표시되며, 제출된 데이터는 구글 시트에 자동으로 저장됩니다. Socket Mode를 통해 실시간 통신하며, 사용자 정보(이메일, 이름)를 자동으로 캡처하여 감사 추적을 지원합니다. 생산성과 데이터 관리를 위한 포괄적인 팀 워크플로우 솔루션입니다."
   },
   "features": {
     "app_home": {
@@ -13,7 +16,7 @@
       "messages_tab_read_only_enabled": true
     },
     "bot_user": {
-      "display_name": "Global TeamMint VN",
+      "display_name": "Global TeamMint (VN)",
       "always_online": false
     },
     "shortcuts": [
@@ -27,12 +30,12 @@
     "slash_commands": [
       {
         "command": "/request-overtime",
-        "description": "초과근무 요청 (Request overtime work)",
+        "description": "초과근무 요청",
         "should_escape": false
       },
       {
         "command": "/part-time",
-        "description": "파트타임 근무 기록 (Record part-time work)",
+        "description": "파트타임 근무 기록",
         "should_escape": false
       }
     ]
