@@ -61,7 +61,7 @@ The downloaded JSON file will look like this:
 
 ### 2.1 Share Sheet with Service Account
 
-1. Open your Google Sheet: https://docs.google.com/spreadsheets/d/1fdqhzhmy1ie4hJFcmr06d0PK7rom4pwCDrjnEXe61is/edit
+1. Open your Google Sheet: https://docs.google.com/spreadsheets/d/18dzqO31_ozzh0-AEuTx_ffcqnTWtC3nQxTgP5-YQhus/edit
 2. Click "Share" button
 3. Add the service account email (from the JSON file, the `client_email` field)
    - Example: `teammint-slack-bot@your-project-id.iam.gserviceaccount.com`
@@ -92,7 +92,7 @@ Copy values from your service account JSON file to `.env`:
 
 ```bash
 # Google Sheets Configuration
-GOOGLE_SPREADSHEET_ID=1fdqhzhmy1ie4hJFcmr06d0PK7rom4pwCDrjnEXe61is
+GOOGLE_SPREADSHEET_ID=18dzqO31_ozzh0-AEuTx_ffcqnTWtC3nQxTgP5-YQhus
 GOOGLE_SERVICE_ACCOUNT_EMAIL=teammint-slack-bot@your-project-id.iam.gserviceaccount.com
 GOOGLE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nYour private key here...\n-----END PRIVATE KEY-----\n"
 ```
@@ -112,7 +112,7 @@ SLACK_APP_TOKEN=xapp-1-...
 SLACK_BOT_TOKEN=xoxb-...
 
 # Google Sheets Configuration
-GOOGLE_SPREADSHEET_ID=1fdqhzhmy1ie4hJFcmr06d0PK7rom4pwCDrjnEXe61is
+GOOGLE_SPREADSHEET_ID=18dzqO31_ozzh0-AEuTx_ffcqnTWtC3nQxTgP5-YQhus
 GOOGLE_SERVICE_ACCOUNT_EMAIL=teammint-slack-bot@your-project-id.iam.gserviceaccount.com
 GOOGLE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC...\n-----END PRIVATE KEY-----\n"
 ```
