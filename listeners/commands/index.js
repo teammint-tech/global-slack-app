@@ -3,5 +3,5 @@ import { timeEntryCommandCallback } from './time-entry.js';
 
 export const register = (app) => {
   app.command('/sample-command', sampleCommandCallback);
-  app.command('/request-overtime-work', timeEntryCommandCallback);
+  app.command('//request-overtime', timeEntryCommandCallback);
 };

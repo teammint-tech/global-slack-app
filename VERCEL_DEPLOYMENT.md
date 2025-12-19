@@ -112,7 +112,7 @@ If your app uses interactive components (modals, buttons, etc.):
 
 ### Update Slash Commands
 
-For each slash command (e.g., `/request-overtime-work`):
+For each slash command (e.g., `//request-overtime`):
 
 1. Navigate to **Slash Commands**
 2. Edit each command
@@ -122,7 +122,7 @@ For each slash command (e.g., `/request-overtime-work`):
 ## Step 7: Test Your Deployment
 
 1. Open Slack workspace
-2. Try your slash command: `/request-overtime-work`
+2. Try your slash command: `//request-overtime`
 3. Check Vercel logs for any errors:
    ```bash
    vercel logs

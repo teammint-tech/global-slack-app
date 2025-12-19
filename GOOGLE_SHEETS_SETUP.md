@@ -141,7 +141,7 @@ npm run dev
 
 ### 5.2 Test the Slash Command
 
-1. In any Slack channel, type: `/request-overtime-work`
+1. In any Slack channel, type: `//request-overtime`
 2. Fill out the modal form:
    - Date: Select the overtime date
    - Start Time: Select start time
@@ -200,7 +200,7 @@ await sheetsClient.setupHeaders();
 
 ### Data Flow
 
-1. User runs `/request-overtime-work` command in Slack
+1. User runs `//request-overtime` command in Slack
 2. Modal opens with form fields (date, start time, end time, reason)
 3. User fills form and submits
 4. App retrieves user's email and name from Slack API
