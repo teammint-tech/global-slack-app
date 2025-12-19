@@ -5,7 +5,7 @@ dotenv.config();
 
 // 시트 탭 이름 상수
 // Sheet tab name constant
-const SHEET_TAB_NAME = "Sheet1";
+const SHEET_TAB_NAME = "Overtime";
 
 /**
  * Google Sheets 클라이언트 인스턴스 생성
