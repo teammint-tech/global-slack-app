@@ -1,5 +1,5 @@
-import { google } from 'googleapis';
-import dotenv from 'dotenv';
+import { google } from "googleapis";
+import dotenv from "dotenv";
 
 dotenv.config();
 
@@ -23,18 +23,18 @@ class GoogleSheetsClient {
       const auth = new google.auth.GoogleAuth({
         credentials: {
           client_email: process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
-          private_key: process.env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
+          private_key: process.env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g, "\n"),
         },
-        scopes: ['https://www.googleapis.com/auth/spreadsheets'],
+        scopes: ["https://www.googleapis.com/auth/spreadsheets"],
       });
 
       this.auth = await auth.getClient();
-      this.sheets = google.sheets({ version: 'v4', auth: this.auth });
+      this.sheets = google.sheets({ version: "v4", auth: this.auth });
 
-      console.log('Google Sheets API initialized successfully');
+      console.log("Google Sheets API initialized successfully");
       return true;
     } catch (error) {
-      console.error('Failed to initialize Google Sheets API:', error);
+      console.error("Failed to initialize Google Sheets API:", error);
       throw error;
     }
   }
@@ -62,13 +62,15 @@ class GoogleSheetsClient {
       // 현재 시간 타임스탬프 추가
       const timestamp = new Date().toISOString();
 
-      const values = [[email, name, startTime, endTime, date, reason, timestamp]];
+      const values = [
+        [email, name, startTime, endTime, date, reason, timestamp],
+      ];
 
       const request = {
         spreadsheetId: this.spreadsheetId,
-        range: 'Sheet1!A:G', // 시트 이름과 범위 조정 가능
-        valueInputOption: 'USER_ENTERED',
-        insertDataOption: 'INSERT_ROWS',
+        range: "Overtime!A:G", // 시트 이름과 범위 조정 가능
+        valueInputOption: "USER_ENTERED",
+        insertDataOption: "INSERT_ROWS",
         resource: {
           values,
         },
@@ -76,10 +78,10 @@ class GoogleSheetsClient {
 
       const response = await this.sheets.spreadsheets.values.append(request);
 
-      console.log('Overtime record appended successfully:', response.data);
+      console.log("Overtime record appended successfully:", response.data);
       return response.data;
     } catch (error) {
-      console.error('Error appending overtime record:', error);
+      console.error("Error appending overtime record:", error);
       throw error;
     }
   }
@@ -94,22 +96,32 @@ class GoogleSheetsClient {
         await this.initialize();
       }
 
-      const headers = [['Email', 'Name', 'Start Time', 'End Time', 'Date', 'Reason', 'Timestamp']];
+      const headers = [
+        [
+          "Email",
+          "Name",
+          "Start Time",
+          "End Time",
+          "Date",
+          "Reason",
+          "Timestamp",
+        ],
+      ];
 
       const request = {
         spreadsheetId: this.spreadsheetId,
-        range: 'Sheet1!A1:G1',
-        valueInputOption: 'USER_ENTERED',
+        range: "Overtime!A1:G1",
+        valueInputOption: "USER_ENTERED",
         resource: {
           values: headers,
         },
       };
 
       const response = await this.sheets.spreadsheets.values.update(request);
-      console.log('Headers set up successfully:', response.data);
+      console.log("Headers set up successfully:", response.data);
       return response.data;
     } catch (error) {
-      console.error('Error setting up headers:', error);
+      console.error("Error setting up headers:", error);
       throw error;
     }
   }
