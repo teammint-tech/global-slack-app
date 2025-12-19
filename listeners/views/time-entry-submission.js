@@ -38,7 +38,10 @@ const timeEntrySubmissionCallback = async ({ ack, view, body, client, logger }) 
 
     // Write to Google Sheets
     try {
-      await sheetsClient.appendOvertimeRecord(overtimeData);
+      const spreadsheetId = process.env.GOOGLE_SPREADSHEET_ID_OVERTIME;
+      const tabName = 'Overtime';
+
+      await sheetsClient.appendTimeRecord(overtimeData, spreadsheetId, tabName);
       logger.info('Overtime record saved to Google Sheets successfully');
 
       // Close modal with success message

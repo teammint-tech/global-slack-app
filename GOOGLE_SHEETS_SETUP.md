@@ -1,6 +1,6 @@
 # Google Sheets Integration Setup Guide
 
-This guide explains how to set up Google Sheets integration for the Global TeamMint VN Slack app to track overtime work.
+This guide explains how to set up Google Sheets integration for the Global TeamMint VN Slack app to track overtime work and part-time worktime.
 
 ## Prerequisites
 
@@ -57,11 +57,19 @@ The downloaded JSON file will look like this:
 }
 ```
 
-## Step 2: Configure Google Sheet
+## Step 2: Configure Google Sheets
 
-### 2.1 Share Sheet with Service Account
+You will need to create and configure **two separate Google Sheets**:
+1. **Overtime Sheet** - for tracking overtime work (`/request-overtime` command)
+2. **Worktime Sheet** - for tracking part-time worktime (`/part-time` command)
 
-1. Open your Google Sheet: https://docs.google.com/spreadsheets/d/18dzqO31_ozzh0-AEuTx_ffcqnTWtC3nQxTgP5-YQhus/edit
+### 2.1 Share Sheets with Service Account
+
+For **both sheets**, follow these steps:
+
+1. Open your Google Sheet
+   - Overtime Sheet: [Your Overtime Sheet URL]
+   - Worktime Sheet: [Your Worktime Sheet URL]
 2. Click "Share" button
 3. Add the service account email (from the JSON file, the `client_email` field)
    - Example: `teammint-slack-bot@your-project-id.iam.gserviceaccount.com`
@@ -70,19 +78,23 @@ The downloaded JSON file will look like this:
 
 ### 2.2 Set Up Sheet Structure
 
-The app expects the following columns in Sheet1 (A-G):
+Both sheets expect the following columns (A-G):
 
 | Column | Header | Description |
 |--------|--------|-------------|
-| A | Email | User's email address |
-| B | Name | User's full name |
-| C | Start Time | Overtime start time (HH:MM format) |
-| D | End Time | Overtime end time (HH:MM format) |
-| E | Date | Date of overtime work (YYYY-MM-DD) |
-| F | Reason | Reason for overtime work |
+| A | Date | Date of work (YYYY-MM-DD) |
+| B | Email | User's email address |
+| C | Name | User's full name |
+| D | Start Time | Start time (HH:MM format) |
+| E | End Time | End time (HH:MM format) |
+| F | Reason | Reason for overtime/worktime |
 | G | Timestamp | Automatic timestamp when record was created |
 
-You can manually add these headers to row 1, or the app can set them up automatically (see below).
+**Important**:
+- For the **Overtime Sheet**, create a tab named **"Overtime"**
+- For the **Worktime Sheet**, create a tab named **"Worktime"**
+
+You can manually add these headers to row 1 of each tab, or the app can set them up automatically (see Step 5.3).
 
 ## Step 3: Configure Environment Variables
 
@@ -92,7 +104,8 @@ Copy values from your service account JSON file to `.env`:
 
 ```bash
 # Google Sheets Configuration
-GOOGLE_SPREADSHEET_ID=18dzqO31_ozzh0-AEuTx_ffcqnTWtC3nQxTgP5-YQhus
+GOOGLE_SPREADSHEET_ID_OVERTIME=your_overtime_spreadsheet_id
+GOOGLE_SPREADSHEET_ID_WORKTIME=your_worktime_spreadsheet_id
 GOOGLE_SERVICE_ACCOUNT_EMAIL=teammint-slack-bot@your-project-id.iam.gserviceaccount.com
 GOOGLE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nYour private key here...\n-----END PRIVATE KEY-----\n"
 ```
@@ -100,7 +113,9 @@ GOOGLE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nYour private key here...\n-----
 **Important Notes:**
 - The `GOOGLE_PRIVATE_KEY` must include the quotes and newlines (`\n`)
 - Keep the entire private key on one line with `\n` for line breaks
-- The spreadsheet ID is the long string in the Google Sheets URL
+- The spreadsheet IDs are the long strings in the Google Sheets URLs
+  - Example URL: `https://docs.google.com/spreadsheets/d/18dzqO31_ozzh0-AEuTx_ffcqnTWtC3nQxTgP5-YQhus/edit`
+  - Spreadsheet ID: `18dzqO31_ozzh0-AEuTx_ffcqnTWtC3nQxTgP5-YQhus`
 
 ### 3.2 Example .env File
 
@@ -112,7 +127,8 @@ SLACK_APP_TOKEN=xapp-1-...
 SLACK_BOT_TOKEN=xoxb-...
 
 # Google Sheets Configuration
-GOOGLE_SPREADSHEET_ID=18dzqO31_ozzh0-AEuTx_ffcqnTWtC3nQxTgP5-YQhus
+GOOGLE_SPREADSHEET_ID_OVERTIME=your_overtime_spreadsheet_id
+GOOGLE_SPREADSHEET_ID_WORKTIME=your_worktime_spreadsheet_id
 GOOGLE_SERVICE_ACCOUNT_EMAIL=teammint-slack-bot@your-project-id.iam.gserviceaccount.com
 GOOGLE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC...\n-----END PRIVATE KEY-----\n"
 ```
@@ -139,16 +155,29 @@ GOOGLE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAAS
 npm run dev
 ```
 
-### 5.2 Test the Slash Command
+### 5.2 Test the Slash Commands
 
-1. In any Slack channel, type: `//request-overtime`
+#### Test Overtime Tracking
+
+1. In any Slack channel, type: `/request-overtime`
 2. Fill out the modal form:
    - Date: Select the overtime date
    - Start Time: Select start time
    - End Time: Select end time
    - Reason: Enter the reason for overtime
 3. Click "Submit"
-4. Check your Google Sheet to verify the data was added
+4. Check your **Overtime Google Sheet** (tab: "Overtime") to verify the data was added
+
+#### Test Worktime Tracking
+
+1. In any Slack channel, type: `/part-time`
+2. Fill out the modal form:
+   - Date: Select the worktime date
+   - Start Time: Select start time
+   - End Time: Select end time
+   - Reason: Enter the reason for worktime
+3. Click "Submit"
+4. Check your **Worktime Google Sheet** (tab: "Worktime") to verify the data was added
 
 ### 5.3 Set Up Headers (Optional)
 
@@ -157,14 +186,20 @@ If you want to automatically set up the headers, you can run this in your Node.j
 ```javascript
 import sheetsClient from './utils/googleSheetsClient.js';
 
-await sheetsClient.setupHeaders();
+// Setup headers for Overtime sheet
+const overtimeSpreadsheetId = process.env.GOOGLE_SPREADSHEET_ID_OVERTIME;
+await sheetsClient.setupHeaders(overtimeSpreadsheetId, 'Overtime');
+
+// Setup headers for Worktime sheet
+const worktimeSpreadsheetId = process.env.GOOGLE_SPREADSHEET_ID_WORKTIME;
+await sheetsClient.setupHeaders(worktimeSpreadsheetId, 'Worktime');
 ```
 
 ## Troubleshooting
 
 ### Error: "Unable to parse range"
-- Check that the `GOOGLE_SPREADSHEET_ID` is correct
-- Verify the sheet name is "Sheet1" (or update the range in `googleSheetsClient.js`)
+- Check that the `GOOGLE_SPREADSHEET_ID_OVERTIME` and `GOOGLE_SPREADSHEET_ID_WORKTIME` are correct
+- Verify the tab names are "Overtime" and "Worktime" respectively
 
 ### Error: "The caller does not have permission"
 - Make sure you shared the Google Sheet with the service account email
@@ -186,25 +221,42 @@ await sheetsClient.setupHeaders();
 
 1. **`utils/googleSheetsClient.js`** - Google Sheets API client with methods:
    - `initialize()` - Set up authentication
-   - `appendOvertimeRecord(data)` - Append overtime record to sheet
-   - `setupHeaders()` - Set up column headers
+   - `appendTimeRecord(data, spreadsheetId, tabName)` - Append time record to specified sheet
+   - `setupHeaders(spreadsheetId, tabName)` - Set up column headers
 
-2. **`listeners/views/time-entry-submission.js`** - Updated to:
+2. **`listeners/commands/time-entry.js`** - `/request-overtime` command handler
+3. **`listeners/commands/worktime-entry.js`** - `/part-time` command handler
+
+4. **`listeners/views/time-entry-submission.js`** - Overtime submission handler:
    - Get user email and name from Slack
-   - Call Google Sheets client to save data
+   - Call Google Sheets client to save to Overtime sheet
    - Show success/error feedback
 
-3. **`.env.sample`** - Added Google credentials placeholders
+5. **`listeners/views/worktime-entry-submission.js`** - Worktime submission handler:
+   - Get user email and name from Slack
+   - Call Google Sheets client to save to Worktime sheet
+   - Show success/error feedback
 
-4. **`manifest.json`** - Added required Slack permissions
+6. **`.env.sample`** - Added Google credentials placeholders
+
+7. **`manifest.json`** - Added required Slack permissions
 
 ### Data Flow
 
-1. User runs `//request-overtime` command in Slack
+#### Overtime Flow
+1. User runs `/request-overtime` command in Slack
 2. Modal opens with form fields (date, start time, end time, reason)
 3. User fills form and submits
 4. App retrieves user's email and name from Slack API
-5. App writes data to Google Sheets via service account
+5. App writes data to **Overtime Google Sheet** (tab: "Overtime") via service account
+6. User receives confirmation message
+
+#### Worktime Flow
+1. User runs `/part-time` command in Slack
+2. Modal opens with form fields (date, start time, end time, reason)
+3. User fills form and submits
+4. App retrieves user's email and name from Slack API
+5. App writes data to **Worktime Google Sheet** (tab: "Worktime") via service account
 6. User receives confirmation message
 
 ## Security Best Practices

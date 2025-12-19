@@ -3,10 +3,6 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
-// 시트 탭 이름 상수
-// Sheet tab name constant
-const SHEET_TAB_NAME = "Overtime";
-
 /**
  * Google Sheets 클라이언트 인스턴스 생성
  * Creates Google Sheets client instance with service account authentication
@@ -15,7 +11,6 @@ class GoogleSheetsClient {
   constructor() {
     this.auth = null;
     this.sheets = null;
-    this.spreadsheetId = process.env.GOOGLE_SPREADSHEET_ID;
   }
 
   /**
@@ -44,24 +39,26 @@ class GoogleSheetsClient {
   }
 
   /**
-   * 초과 근무 데이터를 시트에 추가
-   * Append overtime work data to the spreadsheet
+   * 시트에 타임 레코드 추가 (초과 근무 또는 파트타임)
+   * Append time record to the spreadsheet (overtime or worktime)
    *
-   * @param {Object} overtimeData - 초과 근무 데이터
-   * @param {string} overtimeData.email - 사용자 이메일
-   * @param {string} overtimeData.name - 사용자 이름
-   * @param {string} overtimeData.startTime - 시작 시간
-   * @param {string} overtimeData.endTime - 종료 시간
-   * @param {string} overtimeData.date - 날짜
-   * @param {string} overtimeData.reason - 사유
+   * @param {Object} timeData - 타임 데이터
+   * @param {string} timeData.email - 사용자 이메일
+   * @param {string} timeData.name - 사용자 이름
+   * @param {string} timeData.startTime - 시작 시간
+   * @param {string} timeData.endTime - 종료 시간
+   * @param {string} timeData.date - 날짜
+   * @param {string} timeData.reason - 사유
+   * @param {string} spreadsheetId - Google Spreadsheet ID
+   * @param {string} tabName - 시트 탭 이름 (Sheet tab name)
    */
-  async appendOvertimeRecord(overtimeData) {
+  async appendTimeRecord(timeData, spreadsheetId, tabName) {
     try {
       if (!this.sheets) {
         await this.initialize();
       }
 
-      const { date, email, name, startTime, endTime, reason } = overtimeData;
+      const { date, email, name, startTime, endTime, reason } = timeData;
 
       // 현재 시간 타임스탬프 추가
       const timestamp = new Date().toISOString();
@@ -71,8 +68,8 @@ class GoogleSheetsClient {
       ];
 
       const request = {
-        spreadsheetId: this.spreadsheetId,
-        range: `${SHEET_TAB_NAME}!A:G`, // 시트 이름과 범위 조정 가능
+        spreadsheetId,
+        range: `${tabName}!A:G`,
         valueInputOption: "USER_ENTERED",
         insertDataOption: "INSERT_ROWS",
         resource: {
@@ -82,10 +79,10 @@ class GoogleSheetsClient {
 
       const response = await this.sheets.spreadsheets.values.append(request);
 
-      console.log("Overtime record appended successfully:", response.data);
+      console.log(`Time record appended to ${tabName} successfully:`, response.data);
       return response.data;
     } catch (error) {
-      console.error("Error appending overtime record:", error);
+      console.error(`Error appending time record to ${tabName}:`, error);
       throw error;
     }
   }
@@ -93,8 +90,11 @@ class GoogleSheetsClient {
   /**
    * 시트의 헤더 행 설정 (초기 설정용)
    * Set up header row in the sheet (for initial setup)
+   *
+   * @param {string} spreadsheetId - Google Spreadsheet ID
+   * @param {string} tabName - 시트 탭 이름 (Sheet tab name)
    */
-  async setupHeaders() {
+  async setupHeaders(spreadsheetId, tabName) {
     try {
       if (!this.sheets) {
         await this.initialize();
@@ -113,8 +113,8 @@ class GoogleSheetsClient {
       ];
 
       const request = {
-        spreadsheetId: this.spreadsheetId,
-        range: `${SHEET_TAB_NAME}!A1:G1`,
+        spreadsheetId,
+        range: `${tabName}!A1:G1`,
         valueInputOption: "USER_ENTERED",
         resource: {
           values: headers,
@@ -122,10 +122,10 @@ class GoogleSheetsClient {
       };
 
       const response = await this.sheets.spreadsheets.values.update(request);
-      console.log("Headers set up successfully:", response.data);
+      console.log(`Headers set up successfully for ${tabName}:`, response.data);
       return response.data;
     } catch (error) {
-      console.error("Error setting up headers:", error);
+      console.error(`Error setting up headers for ${tabName}:`, error);
       throw error;
     }
   }
