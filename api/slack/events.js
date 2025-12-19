@@ -2,10 +2,11 @@ import pkg from '@slack/bolt';
 const { App, ExpressReceiver } = pkg;
 import { registerListeners } from '../../listeners/index.js';
 
-// Initialize ExpressReceiver
+// Initialize ExpressReceiver with custom endpoint
 const receiver = new ExpressReceiver({
   signingSecret: process.env.SLACK_SIGNING_SECRET,
   processBeforeResponse: true,
+  endpoints: '/', // Handle requests at the root of the serverless function
 });
 
 // Create Bolt app
