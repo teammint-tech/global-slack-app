@@ -44,6 +44,31 @@ const timeEntrySubmissionCallback = async ({ ack, view, body, client, logger }) 
       await sheetsClient.appendTimeRecord(overtimeData, spreadsheetId, tabName);
       logger.info('Overtime record saved to Google Sheets successfully');
 
+      // Send notifications to configured recipients
+      const recipients = process.env.TIME_ENTRY_NOTIFICATION_RECIPIENTS?.split(',') || [];
+
+      for (const recipientId of recipients) {
+        try {
+          await client.chat.postMessage({
+            channel: recipientId.trim(),
+            text: `새로운 초과근무 신청이 접수되었습니다`,
+            blocks: [
+              {
+                type: 'section',
+                text: {
+                  type: 'mrkdwn',
+                  text: `*🕐 새로운 초과근무 신청*\n\n*신청자:* ${userName}\n*이메일:* ${userEmail}\n*날짜:* ${createdDate}\n*시작 시간:* ${timeStart}\n*종료 시간:* ${timeEnd}\n*사유:*\n${reason}`,
+                },
+              },
+            ],
+          });
+          logger.info(`Overtime notification sent to ${recipientId}`);
+        } catch (dmError) {
+          logger.error(`Failed to send DM to ${recipientId}:`, dmError);
+          // Don't fail the submission if notification fails
+        }
+      }
+
       // Close modal with success message
       await ack({
         response_action: 'update',
