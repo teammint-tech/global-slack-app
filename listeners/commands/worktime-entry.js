@@ -74,7 +74,7 @@ const worktimeEntryCommandCallback = async ({ ack, body, client, logger }) => {
             block_id: 'reason_block',
             label: {
               type: 'plain_text',
-              text: '사유',
+              text: '진행 업무',
             },
             element: {
               type: 'plain_text_input',
@@ -82,7 +82,7 @@ const worktimeEntryCommandCallback = async ({ ack, body, client, logger }) => {
               multiline: true,
               placeholder: {
                 type: 'plain_text',
-                text: '사유를 작성하세요',
+                text: '오늘 진행한 업무 리스트를 간략하게 작성해주세요.',
               },
             },
           },
