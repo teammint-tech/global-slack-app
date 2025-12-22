@@ -44,6 +44,31 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
       await sheetsClient.appendTimeRecord(worktimeData, spreadsheetId, tabName);
       logger.info('Worktime record saved to Google Sheets successfully');
 
+      // Send notifications to configured recipients
+      const recipients = process.env.TIME_ENTRY_NOTIFICATION_RECIPIENTS?.split(',') || [];
+
+      for (const recipientId of recipients) {
+        try {
+          await client.chat.postMessage({
+            channel: recipientId.trim(),
+            text: `새로운 파트타임 근무 기록이 접수되었습니다`,
+            blocks: [
+              {
+                type: 'section',
+                text: {
+                  type: 'mrkdwn',
+                  text: `*⏰ 새로운 파트타임 근무 기록*\n\n*신청자:* ${userName}\n*이메일:* ${userEmail}\n*날짜:* ${createdDate}\n*시작 시간:* ${timeStart}\n*종료 시간:* ${timeEnd}\n*진행 업무:*\n${reason}`,
+                },
+              },
+            ],
+          });
+          logger.info(`Worktime notification sent to ${recipientId}`);
+        } catch (dmError) {
+          logger.error(`Failed to send DM to ${recipientId}:`, dmError);
+          // Don't fail the submission if notification fails
+        }
+      }
+
       // Close modal with success message
       await ack({
         response_action: 'update',
