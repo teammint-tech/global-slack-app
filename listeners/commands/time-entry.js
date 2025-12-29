@@ -2,97 +2,72 @@ const timeEntryCommandCallback = async ({ ack, body, client, logger }) => {
   try {
     await ack();
 
-    // Open the modal
+    // Open the project selection modal (first step)
     await client.views.open({
       trigger_id: body.trigger_id,
       view: {
         type: 'modal',
-        callback_id: 'time_entry_modal',
+        callback_id: 'project_selection_overtime_modal',
         title: {
           type: 'plain_text',
-          text: '초과근무 요청',
+          text: '프로젝트 선택',
         },
         submit: {
           type: 'plain_text',
-          text: 'Submit',
+          text: '다음',
         },
         close: {
           type: 'plain_text',
-          text: 'Cancel',
+          text: '취소',
         },
         blocks: [
           {
             type: 'input',
-            block_id: 'created_date_block',
+            block_id: 'project_selection_block',
             label: {
               type: 'plain_text',
-              text: '날짜',
+              text: '진행 프로젝트',
             },
             element: {
-              type: 'datepicker',
-              action_id: 'created_date',
+              type: 'multi_static_select',
+              action_id: 'selected_projects',
               placeholder: {
                 type: 'plain_text',
-                text: '날짜 선택',
+                text: '프로젝트를 선택하세요 (최대 2개)',
               },
-            },
-          },
-          {
-            type: 'input',
-            block_id: 'time_start_block',
-            label: {
-              type: 'plain_text',
-              text: '시작 시간',
-            },
-            element: {
-              type: 'timepicker',
-              action_id: 'time_start',
-              placeholder: {
-                type: 'plain_text',
-                text: '시간 선택',
-              },
-            },
-          },
-          {
-            type: 'input',
-            block_id: 'time_end_block',
-            label: {
-              type: 'plain_text',
-              text: '종료 시간',
-            },
-            element: {
-              type: 'timepicker',
-              action_id: 'time_end',
-              placeholder: {
-                type: 'plain_text',
-                text: '시간 선택',
-              },
-            },
-          },
-          {
-            type: 'input',
-            block_id: 'reason_block',
-            label: {
-              type: 'plain_text',
-              text: '사유',
-            },
-            element: {
-              type: 'plain_text_input',
-              action_id: 'reason',
-              multiline: true,
-              placeholder: {
-                type: 'plain_text',
-                text: '사유를 작성하세요',
-              },
+              max_selected_items: 2,
+              options: [
+                {
+                  text: {
+                    type: 'plain_text',
+                    text: 'MTM*크레이버코퍼레이션_SKIN1004_2503',
+                  },
+                  value: 'MTM2503360',
+                },
+                {
+                  text: {
+                    type: 'plain_text',
+                    text: 'SOM*엘지전자*LG전자YT_2501',
+                  },
+                  value: 'MTN2501651',
+                },
+                {
+                  text: {
+                    type: 'plain_text',
+                    text: 'MTM*엔카닷컴_엔카_2501',
+                  },
+                  value: 'MTM2501940',
+                },
+              ],
             },
           },
         ],
       },
     });
 
-    logger.info(`Time entry modal opened by user ${body.user_id}`);
+    logger.info(`Project selection modal opened by user ${body.user_id}`);
   } catch (error) {
-    logger.error('Error opening time entry modal:', error);
+    logger.error('Error opening project selection modal:', error);
   }
 };
 

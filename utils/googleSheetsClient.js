@@ -45,6 +45,8 @@ class GoogleSheetsClient {
    * @param {Object} timeData - 타임 데이터
    * @param {string} timeData.email - 사용자 이메일
    * @param {string} timeData.name - 사용자 이름
+   * @param {string} timeData.projectCode - 프로젝트 코드
+   * @param {string} timeData.projectName - 프로젝트 이름
    * @param {string} timeData.startTime - 시작 시간
    * @param {string} timeData.endTime - 종료 시간
    * @param {string} timeData.date - 날짜
@@ -58,18 +60,18 @@ class GoogleSheetsClient {
         await this.initialize();
       }
 
-      const { date, email, name, startTime, endTime, reason } = timeData;
+      const { date, email, name, projectCode, projectName, startTime, endTime, reason } = timeData;
 
       // 현재 시간 타임스탬프 추가
       const timestamp = new Date().toISOString();
 
       const values = [
-        [date, email, name, startTime, endTime, reason, timestamp],
+        [date, email, name, projectCode, projectName, startTime, endTime, reason, timestamp],
       ];
 
       const request = {
         spreadsheetId,
-        range: `${tabName}!A:G`,
+        range: `${tabName}!A:I`,
         valueInputOption: "USER_ENTERED",
         insertDataOption: "INSERT_ROWS",
         resource: {
@@ -105,6 +107,8 @@ class GoogleSheetsClient {
           "Date",
           "Email",
           "Name",
+          "Project Code",
+          "Project Name",
           "Start Time",
           "End Time",
           "Reason",
@@ -114,7 +118,7 @@ class GoogleSheetsClient {
 
       const request = {
         spreadsheetId,
-        range: `${tabName}!A1:G1`,
+        range: `${tabName}!A1:I1`,
         valueInputOption: "USER_ENTERED",
         resource: {
           values: headers,

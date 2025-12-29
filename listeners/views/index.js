@@ -1,9 +1,13 @@
 import { sampleViewCallback } from './sample-view.js';
 import { timeEntrySubmissionCallback } from './time-entry-submission.js';
 import { worktimeEntrySubmissionCallback } from './worktime-entry-submission.js';
+import { projectSelectionOvertimeCallback } from './project-selection-overtime.js';
+import { projectSelectionWorktimeCallback } from './project-selection-worktime.js';
 
 export const register = (app) => {
   app.view('sample_view_id', sampleViewCallback);
+  app.view('project_selection_overtime_modal', projectSelectionOvertimeCallback);
+  app.view('project_selection_worktime_modal', projectSelectionWorktimeCallback);
   app.view('time_entry_modal', timeEntrySubmissionCallback);
   app.view('worktime_entry_modal', worktimeEntrySubmissionCallback);
 };

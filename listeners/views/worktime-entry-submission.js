@@ -1,4 +1,5 @@
 import sheetsClient from '../../utils/googleSheetsClient.js';
+import { PROJECT_INFO } from './project-selection-worktime.js';
 
 const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger }) => {
   try {
@@ -9,17 +10,32 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
     const timeEnd = formValues.time_end_block.time_end.selected_time;
     const reason = formValues.reason_block.reason.value;
 
-    // Get user information
+    // Parse metadata
+    const metadata = JSON.parse(view.private_metadata || '{}');
+    const { selectedProjects = [], currentProjectIndex = 0, userEmail, userName } = metadata;
+
+    // Get current project
+    const currentProject = selectedProjects[currentProjectIndex];
+    const projectInfo = PROJECT_INFO[currentProject];
+
+    // Get user information (fallback if not in metadata)
     const userId = body.user.id;
-    const userInfo = await client.users.info({ user: userId });
-    const userEmail = userInfo.user.profile.email || 'N/A';
-    const userName = userInfo.user.profile.real_name || userInfo.user.name || 'N/A';
+    let finalUserEmail = userEmail;
+    let finalUserName = userName;
+
+    if (!finalUserEmail || !finalUserName) {
+      const userInfo = await client.users.info({ user: userId });
+      finalUserEmail = userInfo.user.profile.email || 'N/A';
+      finalUserName = userInfo.user.profile.real_name || userInfo.user.name || 'N/A';
+    }
 
     // Log the data
     logger.info('Worktime Entry Submission:', {
       user_id: userId,
-      user_name: userName,
-      user_email: userEmail,
+      user_name: finalUserName,
+      user_email: finalUserEmail,
+      project_code: currentProject,
+      project_name: projectInfo?.name,
       created_date: createdDate,
       time_start: timeStart,
       time_end: timeEnd,
@@ -28,8 +44,10 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
 
     // Prepare worktime data for Google Sheets
     const worktimeData = {
-      email: userEmail,
-      name: userName,
+      email: finalUserEmail,
+      name: finalUserName,
+      projectCode: currentProject,
+      projectName: projectInfo?.name || currentProject,
       startTime: timeStart,
       endTime: timeEnd,
       date: createdDate,
@@ -57,7 +75,7 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
                 type: 'section',
                 text: {
                   type: 'mrkdwn',
-                  text: `*⏰ 새로운 파트타임 근무 기록*\n\n*신청자:* ${userName}\n*이메일:* ${userEmail}\n*날짜:* ${createdDate}\n*시작 시간:* ${timeStart}\n*종료 시간:* ${timeEnd}\n*진행 업무:*\n${reason}`,
+                  text: `*⏰ 새로운 파트타임 근무 기록*\n\n*신청자:* ${finalUserName}\n*이메일:* ${finalUserEmail}\n*프로젝트:* ${projectInfo?.name || currentProject}\n*날짜:* ${createdDate}\n*시작 시간:* ${timeStart}\n*종료 시간:* ${timeEnd}\n*진행 업무:*\n${reason}`,
                 },
               },
             ],
@@ -69,26 +87,139 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
         }
       }
 
-      // Close modal with success message
-      await ack({
-        response_action: 'update',
-        view: {
-          type: 'modal',
-          title: {
-            type: 'plain_text',
-            text: '✅ 성공',
-          },
-          blocks: [
-            {
-              type: 'section',
-              text: {
-                type: 'mrkdwn',
-                text: `*파트타임 근무 기록이 성공적으로 제출되었습니다!*\n\n*이름:* ${userName}\n*날짜:* ${createdDate}\n*시작 시간:* ${timeStart}\n*종료 시간:* ${timeEnd}\n*사유:* ${reason}`,
-              },
+      // Check if there are more projects to process
+      const nextProjectIndex = currentProjectIndex + 1;
+      if (nextProjectIndex < selectedProjects.length) {
+        // Open modal for next project
+        const nextProject = selectedProjects[nextProjectIndex];
+        const nextProjectInfo = PROJECT_INFO[nextProject];
+
+        await ack({
+          response_action: 'push',
+          view: {
+            type: 'modal',
+            callback_id: 'worktime_entry_modal',
+            title: {
+              type: 'plain_text',
+              text: '파트타임 근무 기록',
             },
-          ],
-        },
-      });
+            submit: {
+              type: 'plain_text',
+              text: '제출',
+            },
+            close: {
+              type: 'plain_text',
+              text: '취소',
+            },
+            private_metadata: JSON.stringify({
+              selectedProjects,
+              currentProjectIndex: nextProjectIndex,
+              userEmail: finalUserEmail,
+              userName: finalUserName,
+            }),
+            blocks: [
+              {
+                type: 'section',
+                text: {
+                  type: 'mrkdwn',
+                  text: `*프로젝트:* ${nextProjectInfo.name}`,
+                },
+              },
+              {
+                type: 'divider',
+              },
+              {
+                type: 'input',
+                block_id: 'created_date_block',
+                label: {
+                  type: 'plain_text',
+                  text: '날짜',
+                },
+                element: {
+                  type: 'datepicker',
+                  action_id: 'created_date',
+                  placeholder: {
+                    type: 'plain_text',
+                    text: '날짜 선택',
+                  },
+                },
+              },
+              {
+                type: 'input',
+                block_id: 'time_start_block',
+                label: {
+                  type: 'plain_text',
+                  text: '시작 시간',
+                },
+                element: {
+                  type: 'timepicker',
+                  action_id: 'time_start',
+                  placeholder: {
+                    type: 'plain_text',
+                    text: '시간 선택',
+                  },
+                },
+              },
+              {
+                type: 'input',
+                block_id: 'time_end_block',
+                label: {
+                  type: 'plain_text',
+                  text: '종료 시간',
+                },
+                element: {
+                  type: 'timepicker',
+                  action_id: 'time_end',
+                  placeholder: {
+                    type: 'plain_text',
+                    text: '시간 선택',
+                  },
+                },
+              },
+              {
+                type: 'input',
+                block_id: 'reason_block',
+                label: {
+                  type: 'plain_text',
+                  text: '진행 업무',
+                },
+                element: {
+                  type: 'plain_text_input',
+                  action_id: 'reason',
+                  multiline: true,
+                  placeholder: {
+                    type: 'plain_text',
+                    text: '오늘 진행한 업무 리스트를 간략하게 작성해주세요.',
+                  },
+                },
+              },
+            ],
+          },
+        });
+
+        logger.info(`Opened modal for next project: ${nextProject}`);
+      } else {
+        // All projects processed - show final success message
+        await ack({
+          response_action: 'update',
+          view: {
+            type: 'modal',
+            title: {
+              type: 'plain_text',
+              text: '✅ 완료',
+            },
+            blocks: [
+              {
+                type: 'section',
+                text: {
+                  type: 'mrkdwn',
+                  text: `*모든 프로젝트의 파트타임 근무 기록이 성공적으로 제출되었습니다!*\n\n*제출된 프로젝트 수:* ${selectedProjects.length}개`,
+                },
+              },
+            ],
+          },
+        });
+      }
     } catch (sheetsError) {
       logger.error('Failed to save to Google Sheets:', sheetsError);
 
