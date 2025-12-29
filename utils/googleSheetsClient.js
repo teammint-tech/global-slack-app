@@ -62,8 +62,15 @@ class GoogleSheetsClient {
 
       const { date, email, name, projectCode, projectName, startTime, endTime, reason } = timeData;
 
-      // 현재 시간 타임스탬프 추가
-      const timestamp = new Date().toISOString();
+      // 현재 시간 타임스탬프 추가 (한국 시간 기준, 읽기 쉬운 형식)
+      // Format: YYYY-MM-DD HH:MM:SS (KST)
+      const now = new Date();
+      const kstOffset = 9 * 60; // Korea is UTC+9
+      const kstTime = new Date(now.getTime() + kstOffset * 60 * 1000);
+      const timestamp = kstTime.toISOString()
+        .replace('T', ' ')
+        .replace(/\.\d{3}Z$/, '')
+        .replace(/:\d{2}$/, (match) => match); // YYYY-MM-DD HH:MM:SS format
 
       const values = [
         [date, email, name, projectCode, projectName, startTime, endTime, reason, timestamp],
@@ -112,7 +119,7 @@ class GoogleSheetsClient {
           "Start Time",
           "End Time",
           "Reason",
-          "Timestamp",
+          "Created At (KST)",
         ],
       ];
 
