@@ -215,11 +215,13 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
 
         logger.info(`Opened modal for next project: ${nextProject}`);
       } else {
-        // All projects processed - close modals and send success message
-        logger.info('All projects processed. Closing modals and sending success DM.');
+        // All projects processed - close ALL modals and send success message
+        logger.info('All projects processed. Closing ALL modals and sending success DM.');
 
-        // Close all modals
-        await ack();
+        // Close ALL modals in the stack using 'clear'
+        await ack({
+          response_action: 'clear',
+        });
 
         // Send success message as DM instead of modal
         try {
