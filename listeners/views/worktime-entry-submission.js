@@ -11,8 +11,14 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
     const reason = formValues.reason_block.reason.value;
 
     // Parse metadata
-    const metadata = JSON.parse(view.private_metadata || '{}');
+    const metadata = view.private_metadata ? JSON.parse(view.private_metadata) : {};
     const { selectedProjects = [], currentProjectIndex = 0, userEmail, userName } = metadata;
+
+    logger.info('Parsed metadata:', {
+      selectedProjects,
+      currentProjectIndex,
+      totalProjects: selectedProjects.length,
+    });
 
     // Get current project
     const currentProject = selectedProjects[currentProjectIndex];
@@ -89,10 +95,20 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
 
       // Check if there are more projects to process
       const nextProjectIndex = currentProjectIndex + 1;
+
+      logger.info('Checking for more projects:', {
+        currentProjectIndex,
+        nextProjectIndex,
+        totalProjects: selectedProjects.length,
+        hasMoreProjects: nextProjectIndex < selectedProjects.length,
+      });
+
       if (nextProjectIndex < selectedProjects.length) {
         // Open modal for next project
         const nextProject = selectedProjects[nextProjectIndex];
         const nextProjectInfo = PROJECT_INFO[nextProject];
+
+        logger.info(`Opening modal for next project: ${nextProject} (${nextProjectIndex + 1}/${selectedProjects.length})`);
 
         await ack({
           response_action: 'push',
@@ -199,26 +215,31 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
 
         logger.info(`Opened modal for next project: ${nextProject}`);
       } else {
-        // All projects processed - show final success message
-        await ack({
-          response_action: 'update',
-          view: {
-            type: 'modal',
-            title: {
-              type: 'plain_text',
-              text: '✅ 완료',
-            },
+        // All projects processed - close modals and send success message
+        logger.info('All projects processed. Closing modals and sending success DM.');
+
+        // Close all modals
+        await ack();
+
+        // Send success message as DM instead of modal
+        try {
+          await client.chat.postMessage({
+            channel: userId,
+            text: '✅ 파트타임 근무 기록 완료',
             blocks: [
               {
                 type: 'section',
                 text: {
                   type: 'mrkdwn',
-                  text: `*모든 프로젝트의 파트타임 근무 기록이 성공적으로 제출되었습니다!*\n\n*제출된 프로젝트 수:* ${selectedProjects.length}개`,
+                  text: `*✅ 모든 프로젝트의 파트타임 근무 기록이 성공적으로 제출되었습니다!*\n\n*제출된 프로젝트 수:* ${selectedProjects.length}개\n*제출 시간:* ${new Date().toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })}`,
                 },
               },
             ],
-          },
-        });
+          });
+          logger.info('Success DM sent to user');
+        } catch (dmError) {
+          logger.error('Failed to send success DM:', dmError);
+        }
       }
     } catch (sheetsError) {
       logger.error('Failed to save to Google Sheets:', sheetsError);
