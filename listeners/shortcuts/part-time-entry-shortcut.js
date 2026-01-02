@@ -30,6 +30,22 @@ const partTimeEntryShortcutCallback = async ({
         blocks: [
           {
             type: "input",
+            block_id: "created_date_block",
+            label: {
+              type: "plain_text",
+              text: "날짜",
+            },
+            element: {
+              type: "datepicker",
+              action_id: "created_date",
+              placeholder: {
+                type: "plain_text",
+                text: "날짜 선택",
+              },
+            },
+          },
+          {
+            type: "input",
             block_id: "project_selection_block",
             label: {
               type: "plain_text",

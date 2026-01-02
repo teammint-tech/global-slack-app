@@ -49,6 +49,7 @@ class GoogleSheetsClient {
    * @param {string} [timeData.projectName] - 프로젝트 이름 (optional, for worktime)
    * @param {string} timeData.startTime - 시작 시간
    * @param {string} timeData.endTime - 종료 시간
+   * @param {string} [timeData.workingFormat] - 근무 형태 (optional, for worktime - '재택 근무' or '사무실 근무')
    * @param {string} timeData.date - 날짜
    * @param {string} timeData.reason - 사유
    * @param {string} spreadsheetId - Google Spreadsheet ID
@@ -60,7 +61,7 @@ class GoogleSheetsClient {
         await this.initialize();
       }
 
-      const { date, email, name, projectCode, projectName, startTime, endTime, reason } = timeData;
+      const { date, email, name, projectCode, projectName, startTime, endTime, workingFormat, reason } = timeData;
 
       // 현재 시간 타임스탬프 추가 (베트남 시간 기준, 읽기 쉬운 형식)
       // Format: YYYY-MM-DD HH:MM:SS (ICT)
@@ -79,11 +80,11 @@ class GoogleSheetsClient {
       let range;
 
       if (hasProjectInfo) {
-        // Worktime format: Date, Email, Name, Project Code, Project Name, Start Time, End Time, Reason, Timestamp
+        // Worktime format: Date, Email, Name, Project Code, Project Name, Start Time, End Time, Working Format, Reason, Timestamp
         values = [
-          [date, email, name, projectCode, projectName, startTime, endTime, reason, timestamp],
+          [date, email, name, projectCode, projectName, startTime, endTime, workingFormat || 'N/A', reason, timestamp],
         ];
-        range = `${tabName}!A:I`;
+        range = `${tabName}!A:J`;
       } else {
         // Overtime format: Date, Email, Name, Start Time, End Time, Reason, Timestamp
         values = [
@@ -130,7 +131,7 @@ class GoogleSheetsClient {
       let range;
 
       if (includeProjectInfo) {
-        // Worktime headers: includes project information
+        // Worktime headers: includes project information and working format
         headers = [
           [
             "Date",
@@ -140,11 +141,12 @@ class GoogleSheetsClient {
             "Project Name",
             "Start Time",
             "End Time",
+            "Working Format",
             "Reason",
             "Timestamp",
           ],
         ];
-        range = `${tabName}!A1:I1`;
+        range = `${tabName}!A1:J1`;
       } else {
         // Overtime headers: no project information
         headers = [
