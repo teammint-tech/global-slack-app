@@ -17,7 +17,10 @@ const projectSelectionWorktimeCallback = async ({ ack, view, body, client, logge
     const formValues = view.state.values;
     const selectedProjects = formValues.project_selection_block.selected_projects.selected_options;
     const createdDate = formValues.created_date_block.created_date.selected_date;
-    const workingPlaceSelection = formValues.working_place_block.working_place_selection.selected_option;
+
+    // Working place is optional (only in shortcut, not in command)
+    const workingPlaceBlock = formValues.working_place_block;
+    const workingPlaceSelection = workingPlaceBlock ? workingPlaceBlock.working_place_selection.selected_option : null;
     const workingPlace = workingPlaceSelection ? workingPlaceSelection.value : null;
 
     // Validation
@@ -27,7 +30,8 @@ const projectSelectionWorktimeCallback = async ({ ack, view, body, client, logge
       errors.project_selection_block = '최소 1개의 프로젝트를 선택해주세요';
     }
 
-    if (!workingPlace) {
+    // Only validate working place if the field exists in the modal
+    if (workingPlaceBlock && !workingPlace) {
       errors.working_place_block = '근무 장소를 선택해주세요';
     }
 

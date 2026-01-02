@@ -46,6 +46,41 @@ const partTimeEntryShortcutCallback = async ({
           },
           {
             type: "input",
+            block_id: "working_place_block",
+            label: {
+              type: "plain_text",
+              text: "근무 장소",
+            },
+            element: {
+              type: "radio_buttons",
+              action_id: "working_place_selection",
+              initial_option: {
+                text: {
+                  type: "plain_text",
+                  text: "재택 근무",
+                },
+                value: "remote",
+              },
+              options: [
+                {
+                  text: {
+                    type: "plain_text",
+                    text: "재택 근무",
+                  },
+                  value: "remote",
+                },
+                {
+                  text: {
+                    type: "plain_text",
+                    text: "사무실 근무",
+                  },
+                  value: "office",
+                },
+              ],
+            },
+          },
+          {
+            type: "input",
             block_id: "project_selection_block",
             label: {
               type: "plain_text",
