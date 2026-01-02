@@ -17,15 +17,24 @@ const projectSelectionWorktimeCallback = async ({ ack, view, body, client, logge
     const formValues = view.state.values;
     const selectedProjects = formValues.project_selection_block.selected_projects.selected_options;
     const createdDate = formValues.created_date_block.created_date.selected_date;
-    const workingPlace = formValues.working_place_block.working_place_selection.selected_option.value;
+    const workingPlaceSelection = formValues.working_place_block.working_place_selection.selected_option;
+    const workingPlace = workingPlaceSelection ? workingPlaceSelection.value : null;
+
+    // Validation
+    const errors = {};
 
     if (!selectedProjects || selectedProjects.length === 0) {
-      // Show error if no projects selected
+      errors.project_selection_block = '최소 1개의 프로젝트를 선택해주세요';
+    }
+
+    if (!workingPlace) {
+      errors.working_place_block = '근무 장소를 선택해주세요';
+    }
+
+    if (Object.keys(errors).length > 0) {
       await ack({
         response_action: 'errors',
-        errors: {
-          project_selection_block: '최소 1개의 프로젝트를 선택해주세요',
-        },
+        errors,
       });
       return;
     }

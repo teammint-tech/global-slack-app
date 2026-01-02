@@ -47,6 +47,13 @@ const worktimeEntryCommandCallback = async ({ ack, body, client, logger }) => {
             element: {
               type: 'radio_buttons',
               action_id: 'working_place_selection',
+              initial_option: {
+                text: {
+                  type: 'plain_text',
+                  text: '재택 근무',
+                },
+                value: 'remote',
+              },
               options: [
                 {
                   text: {
