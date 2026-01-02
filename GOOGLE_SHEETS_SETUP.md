@@ -78,7 +78,9 @@ For **both sheets**, follow these steps:
 
 ### 2.2 Set Up Sheet Structure
 
-Both sheets expect the following columns (A-G):
+#### Overtime Sheet (Columns A-G)
+
+For the **Overtime Sheet**, create a tab named **"Overtime"** with these columns:
 
 | Column | Header | Description |
 |--------|--------|-------------|
@@ -87,14 +89,27 @@ Both sheets expect the following columns (A-G):
 | C | Name | User's full name |
 | D | Start Time | Start time (HH:MM format) |
 | E | End Time | End time (HH:MM format) |
-| F | Reason | Reason for overtime/worktime |
+| F | Reason | Reason for overtime |
 | G | Timestamp | Automatic timestamp when record was created |
 
-**Important**:
-- For the **Overtime Sheet**, create a tab named **"Overtime"**
-- For the **Worktime Sheet**, create a tab named **"Worktime"**
+#### Worktime Sheet (Columns A-J)
 
-You can manually add these headers to row 1 of each tab, or the app can set them up automatically (see Step 5.3).
+For the **Worktime Sheet**, create a tab named **"Worktime"** with these columns:
+
+| Column | Header | Description |
+|--------|--------|-------------|
+| A | Date | Date of work (YYYY-MM-DD) |
+| B | Email | User's email address |
+| C | Name | User's full name |
+| D | Project Code | Project code (e.g., MTM2503360) |
+| E | Project Name | Full project name |
+| F | Start Time | Start time (HH:MM format) |
+| G | End Time | End time (HH:MM format) |
+| H | Working Format | Working place (재택 근무 / 사무실 근무) |
+| I | Reason | Work description / tasks performed |
+| J | Timestamp | Automatic timestamp when record was created |
+
+**Note**: You can manually add these headers to row 1 of each tab, or the app can set them up automatically (see Step 5.3).
 
 ## Step 3: Configure Environment Variables
 

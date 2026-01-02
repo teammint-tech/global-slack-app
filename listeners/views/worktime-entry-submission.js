@@ -17,12 +17,19 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
       selectedProjects,
       currentProjectIndex,
       totalProjects: selectedProjects.length,
+      workingPlace,
+      createdDate,
     });
 
     // Get current project and working place label
     const currentProject = selectedProjects[currentProjectIndex];
     const projectInfo = PROJECT_INFO[currentProject];
-    const workingPlaceLabel = WORKING_PLACE_LABELS[workingPlace] || workingPlace || 'N/A';
+    const workingPlaceLabel = workingPlace ? (WORKING_PLACE_LABELS[workingPlace] || workingPlace) : 'N/A';
+
+    logger.info('Working place info:', {
+      workingPlace,
+      workingPlaceLabel,
+    });
 
     // Get user information (fallback if not in metadata)
     const userId = body.user.id;
@@ -51,6 +58,7 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
 
     // Prepare worktime data for Google Sheets
     const worktimeData = {
+      date: createdDate,
       email: finalUserEmail,
       name: finalUserName,
       projectCode: currentProject,
@@ -58,14 +66,19 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
       startTime: timeStart,
       endTime: timeEnd,
       workingFormat: workingPlaceLabel,
-      date: createdDate,
       reason: reason,
     };
+
+    logger.info('Preparing to write to Google Sheets:', worktimeData);
 
     // Write to Google Sheets
     try {
       const spreadsheetId = process.env.GOOGLE_SPREADSHEET_ID_WORKTIME;
       const tabName = 'Worktime';
+
+      if (!spreadsheetId) {
+        throw new Error('GOOGLE_SPREADSHEET_ID_WORKTIME is not configured in environment variables');
+      }
 
       await sheetsClient.appendTimeRecord(worktimeData, spreadsheetId, tabName);
       logger.info('Worktime record saved to Google Sheets successfully');
