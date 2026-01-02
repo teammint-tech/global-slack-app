@@ -45,8 +45,8 @@ class GoogleSheetsClient {
    * @param {Object} timeData - 타임 데이터
    * @param {string} timeData.email - 사용자 이메일
    * @param {string} timeData.name - 사용자 이름
-   * @param {string} timeData.projectCode - 프로젝트 코드
-   * @param {string} timeData.projectName - 프로젝트 이름
+   * @param {string} [timeData.projectCode] - 프로젝트 코드 (optional, for worktime)
+   * @param {string} [timeData.projectName] - 프로젝트 이름 (optional, for worktime)
    * @param {string} timeData.startTime - 시작 시간
    * @param {string} timeData.endTime - 종료 시간
    * @param {string} timeData.date - 날짜
@@ -72,13 +72,29 @@ class GoogleSheetsClient {
         .replace(/\.\d{3}Z$/, '')
         .replace(/:\d{2}$/, (match) => match); // YYYY-MM-DD HH:MM:SS format
 
-      const values = [
-        [date, email, name, projectCode, projectName, startTime, endTime, reason, timestamp],
-      ];
+      // Check if this is a worktime entry (has project info) or overtime entry (no project info)
+      const hasProjectInfo = projectCode && projectName;
+
+      let values;
+      let range;
+
+      if (hasProjectInfo) {
+        // Worktime format: Date, Email, Name, Project Code, Project Name, Start Time, End Time, Reason, Timestamp
+        values = [
+          [date, email, name, projectCode, projectName, startTime, endTime, reason, timestamp],
+        ];
+        range = `${tabName}!A:I`;
+      } else {
+        // Overtime format: Date, Email, Name, Start Time, End Time, Reason, Timestamp
+        values = [
+          [date, email, name, startTime, endTime, reason, timestamp],
+        ];
+        range = `${tabName}!A:G`;
+      }
 
       const request = {
         spreadsheetId,
-        range: `${tabName}!A:I`,
+        range,
         valueInputOption: "USER_ENTERED",
         insertDataOption: "INSERT_ROWS",
         resource: {
@@ -88,7 +104,7 @@ class GoogleSheetsClient {
 
       const response = await this.sheets.spreadsheets.values.append(request);
 
-      console.log(`Time record appended to ${tabName} successfully:`, response.data);
+      console.log(`Time record appended to ${tabName} successfully (${hasProjectInfo ? 'with' : 'without'} project info):`, response.data);
       return response.data;
     } catch (error) {
       console.error(`Error appending time record to ${tabName}:`, error);
@@ -102,30 +118,52 @@ class GoogleSheetsClient {
    *
    * @param {string} spreadsheetId - Google Spreadsheet ID
    * @param {string} tabName - 시트 탭 이름 (Sheet tab name)
+   * @param {boolean} includeProjectInfo - Whether to include project columns (for Worktime sheet)
    */
-  async setupHeaders(spreadsheetId, tabName) {
+  async setupHeaders(spreadsheetId, tabName, includeProjectInfo = false) {
     try {
       if (!this.sheets) {
         await this.initialize();
       }
 
-      const headers = [
-        [
-          "Date",
-          "Email",
-          "Name",
-          "Project Code",
-          "Project Name",
-          "Start Time",
-          "End Time",
-          "Reason",
-          "Created At (ICT)",
-        ],
-      ];
+      let headers;
+      let range;
+
+      if (includeProjectInfo) {
+        // Worktime headers: includes project information
+        headers = [
+          [
+            "Date",
+            "Email",
+            "Name",
+            "Project Code",
+            "Project Name",
+            "Start Time",
+            "End Time",
+            "Reason",
+            "Timestamp",
+          ],
+        ];
+        range = `${tabName}!A1:I1`;
+      } else {
+        // Overtime headers: no project information
+        headers = [
+          [
+            "Date",
+            "Email",
+            "Name",
+            "Start Time",
+            "End Time",
+            "Reason",
+            "Timestamp",
+          ],
+        ];
+        range = `${tabName}!A1:G1`;
+      }
 
       const request = {
         spreadsheetId,
-        range: `${tabName}!A1:I1`,
+        range,
         valueInputOption: "USER_ENTERED",
         resource: {
           values: headers,

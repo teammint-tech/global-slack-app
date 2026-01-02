@@ -33,9 +33,9 @@ const worktimeEntryCommandCallback = async ({ ack, body, client, logger }) => {
               action_id: 'selected_projects',
               placeholder: {
                 type: 'plain_text',
-                text: '프로젝트를 선택하세요 (최대 2개)',
+                text: '프로젝트를 선택하세요 (최대 3개)',
               },
-              max_selected_items: 2,
+              max_selected_items: 3,
               options: [
                 {
                   text: {

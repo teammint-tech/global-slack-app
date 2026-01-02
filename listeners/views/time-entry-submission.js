@@ -26,12 +26,10 @@ const timeEntrySubmissionCallback = async ({ ack, view, body, client, logger }) 
       reason: reason,
     });
 
-    // Prepare overtime data for Google Sheets (without project fields for backward compatibility)
+    // Prepare overtime data for Google Sheets
     const overtimeData = {
       email: userEmail,
       name: userName,
-      projectCode: '',
-      projectName: '',
       startTime: timeStart,
       endTime: timeEnd,
       date: createdDate,
