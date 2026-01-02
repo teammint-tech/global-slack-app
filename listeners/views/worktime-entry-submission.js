@@ -1,18 +1,17 @@
 import sheetsClient from '../../utils/googleSheetsClient.js';
-import { PROJECT_INFO } from './project-selection-worktime.js';
+import { PROJECT_INFO, WORKING_PLACE_LABELS } from './project-selection-worktime.js';
 
 const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger }) => {
   try {
     // Extract form values
     const formValues = view.state.values;
-    const createdDate = formValues.created_date_block.created_date.selected_date;
     const timeStart = formValues.time_start_block.time_start.selected_time;
     const timeEnd = formValues.time_end_block.time_end.selected_time;
     const reason = formValues.reason_block.reason.value;
 
     // Parse metadata
     const metadata = view.private_metadata ? JSON.parse(view.private_metadata) : {};
-    const { selectedProjects = [], currentProjectIndex = 0, userEmail, userName } = metadata;
+    const { selectedProjects = [], currentProjectIndex = 0, createdDate, userEmail, userName, workingPlace } = metadata;
 
     logger.info('Parsed metadata:', {
       selectedProjects,
@@ -20,9 +19,10 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
       totalProjects: selectedProjects.length,
     });
 
-    // Get current project
+    // Get current project and working place label
     const currentProject = selectedProjects[currentProjectIndex];
     const projectInfo = PROJECT_INFO[currentProject];
+    const workingPlaceLabel = WORKING_PLACE_LABELS[workingPlace] || workingPlace || 'N/A';
 
     // Get user information (fallback if not in metadata)
     const userId = body.user.id;
@@ -43,6 +43,7 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
       project_code: currentProject,
       project_name: projectInfo?.name,
       created_date: createdDate,
+      working_place: workingPlaceLabel,
       time_start: timeStart,
       time_end: timeEnd,
       reason: reason,
@@ -56,6 +57,7 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
       projectName: projectInfo?.name || currentProject,
       startTime: timeStart,
       endTime: timeEnd,
+      workingFormat: workingPlaceLabel,
       date: createdDate,
       reason: reason,
     };
@@ -81,7 +83,7 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
                 type: 'section',
                 text: {
                   type: 'mrkdwn',
-                  text: `*⏰ 새로운 파트타임 근무 기록*\n\n*신청자:* ${finalUserName}\n*이메일:* ${finalUserEmail}\n*프로젝트:* ${projectInfo?.name || currentProject}\n*날짜:* ${createdDate}\n*시작 시간:* ${timeStart}\n*종료 시간:* ${timeEnd}\n*진행 업무:*\n${reason}`,
+                  text: `*⏰ 새로운 파트타임 근무 기록*\n\n*신청자:* ${finalUserName}\n*이메일:* ${finalUserEmail}\n*프로젝트:* ${projectInfo?.name || currentProject}\n*날짜:* ${createdDate}\n*근무 장소:* ${workingPlaceLabel}\n*시작 시간:* ${timeStart}\n*종료 시간:* ${timeEnd}\n*진행 업무:*\n${reason}`,
                 },
               },
             ],
@@ -130,35 +132,21 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
             private_metadata: JSON.stringify({
               selectedProjects,
               currentProjectIndex: nextProjectIndex,
+              createdDate,
               userEmail: finalUserEmail,
               userName: finalUserName,
+              workingPlace,
             }),
             blocks: [
               {
                 type: 'section',
                 text: {
                   type: 'mrkdwn',
-                  text: `*프로젝트:* ${nextProjectInfo.name}`,
+                  text: `*프로젝트:* ${nextProjectInfo.name}\n*날짜:* ${createdDate}\n*근무 장소:* ${workingPlaceLabel}`,
                 },
               },
               {
                 type: 'divider',
-              },
-              {
-                type: 'input',
-                block_id: 'created_date_block',
-                label: {
-                  type: 'plain_text',
-                  text: '날짜',
-                },
-                element: {
-                  type: 'datepicker',
-                  action_id: 'created_date',
-                  placeholder: {
-                    type: 'plain_text',
-                    text: '날짜 선택',
-                  },
-                },
               },
               {
                 type: 'input',

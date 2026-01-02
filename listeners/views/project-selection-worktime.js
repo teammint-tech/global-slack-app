@@ -5,11 +5,19 @@ const PROJECT_INFO = {
   MTM2501940: { code: 'MTM2501940', name: 'MTM*엔카닷컴_엔카_2501' },
 };
 
+// 근무 장소 라벨 매핑
+const WORKING_PLACE_LABELS = {
+  remote: '재택 근무',
+  office: '사무실 근무',
+};
+
 const projectSelectionWorktimeCallback = async ({ ack, view, body, client, logger }) => {
   try {
-    // Extract selected projects
+    // Extract selected projects, date, and working place
     const formValues = view.state.values;
     const selectedProjects = formValues.project_selection_block.selected_projects.selected_options;
+    const createdDate = formValues.created_date_block.created_date.selected_date;
+    const workingPlace = formValues.working_place_block.working_place_selection.selected_option.value;
 
     if (!selectedProjects || selectedProjects.length === 0) {
       // Show error if no projects selected
@@ -31,6 +39,7 @@ const projectSelectionWorktimeCallback = async ({ ack, view, body, client, logge
     // Open time entry modal for the first project
     const firstProject = selectedProjects[0].value;
     const projectInfo = PROJECT_INFO[firstProject];
+    const workingPlaceLabel = WORKING_PLACE_LABELS[workingPlace] || workingPlace;
 
     // Acknowledge with push response to open the next modal
     await ack({
@@ -53,35 +62,21 @@ const projectSelectionWorktimeCallback = async ({ ack, view, body, client, logge
         private_metadata: JSON.stringify({
           selectedProjects: selectedProjects.map((p) => p.value),
           currentProjectIndex: 0,
+          createdDate,
           userEmail,
           userName,
+          workingPlace,
         }),
         blocks: [
           {
             type: 'section',
             text: {
               type: 'mrkdwn',
-              text: `*프로젝트:* ${projectInfo.name}`,
+              text: `*프로젝트:* ${projectInfo.name}\n*날짜:* ${createdDate}\n*근무 장소:* ${workingPlaceLabel}`,
             },
           },
           {
             type: 'divider',
-          },
-          {
-            type: 'input',
-            block_id: 'created_date_block',
-            label: {
-              type: 'plain_text',
-              text: '날짜',
-            },
-            element: {
-              type: 'datepicker',
-              action_id: 'created_date',
-              placeholder: {
-                type: 'plain_text',
-                text: '날짜 선택',
-              },
-            },
           },
           {
             type: 'input',
@@ -143,4 +138,4 @@ const projectSelectionWorktimeCallback = async ({ ack, view, body, client, logge
   }
 };
 
-export { projectSelectionWorktimeCallback, PROJECT_INFO };
+export { projectSelectionWorktimeCallback, PROJECT_INFO, WORKING_PLACE_LABELS };
