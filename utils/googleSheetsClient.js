@@ -64,14 +64,18 @@ class GoogleSheetsClient {
       const { date, email, name, projectCode, projectName, startTime, endTime, workingFormat, reason } = timeData;
 
       // 현재 시간 타임스탬프 추가 (베트남 시간 기준, 읽기 쉬운 형식)
-      // Format: YYYY-MM-DD HH:MM:SS (ICT)
+      // Format: YYYY.MM.DD  HH:MM:SS (ICT)
       const now = new Date();
       const ictOffset = 7 * 60; // Vietnam is UTC+7
       const ictTime = new Date(now.getTime() + ictOffset * 60 * 1000);
-      const timestamp = ictTime.toISOString()
-        .replace('T', ' ')
-        .replace(/\.\d{3}Z$/, '')
-        .replace(/:\d{2}$/, (match) => match); // YYYY-MM-DD HH:MM:SS format
+      const isoString = ictTime.toISOString();
+
+      // Extract date and time components
+      const datePart = isoString.substring(0, 10).replace(/-/g, '.'); // YYYY.MM.DD
+      const timePart = isoString.substring(11, 19); // HH:MM:SS
+
+      // Combine with double space and prefix with single quote to force text format in Google Sheets
+      const timestamp = `'${datePart}  ${timePart}`;
 
       // Check if this is a worktime entry (has project info) or overtime entry (no project info)
       const hasProjectInfo = projectCode && projectName;
