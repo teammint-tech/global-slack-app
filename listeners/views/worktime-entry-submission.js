@@ -280,6 +280,26 @@ const worktimeEntrySubmissionCallback = async ({
         });
 
         logger.info("Confirmation modal displayed to user");
+
+        // Also send a DM for permanent record
+        try {
+          await client.chat.postMessage({
+            channel: userId,
+            text: "✅ 파트타임 근무 기록 완료",
+            blocks: [
+              {
+                type: "section",
+                text: {
+                  type: "mrkdwn",
+                  text: `*✅ 모든 프로젝트의 파트타임 근무 기록이 성공적으로 제출되었습니다!*\n\n*제출된 프로젝트:*\n${selectedProjects.map((p, i) => `${i + 1}. ${PROJECT_INFO[p]?.name || p}`).join("\n")}\n\n*제출 시간:* ${new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}`,
+                },
+              },
+            ],
+          });
+          logger.info("Success DM sent to user");
+        } catch (dmError) {
+          logger.error("Failed to send success DM:", dmError);
+        }
       }
     } catch (sheetsError) {
       logger.error("Failed to save to Google Sheets:", sheetsError);
