@@ -1,7 +1,16 @@
-import sheetsClient from '../../utils/googleSheetsClient.js';
-import { PROJECT_INFO, WORKING_PLACE_LABELS } from './project-selection-worktime.js';
+import sheetsClient from "../../utils/googleSheetsClient.js";
+import {
+  PROJECT_INFO,
+  WORKING_PLACE_LABELS,
+} from "./project-selection-worktime.js";
 
-const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger }) => {
+const worktimeEntrySubmissionCallback = async ({
+  ack,
+  view,
+  body,
+  client,
+  logger,
+}) => {
   try {
     // Extract form values
     const formValues = view.state.values;
@@ -10,10 +19,19 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
     const reason = formValues.reason_block.reason.value;
 
     // Parse metadata
-    const metadata = view.private_metadata ? JSON.parse(view.private_metadata) : {};
-    const { selectedProjects = [], currentProjectIndex = 0, createdDate, userEmail, userName, workingPlace } = metadata;
+    const metadata = view.private_metadata
+      ? JSON.parse(view.private_metadata)
+      : {};
+    const {
+      selectedProjects = [],
+      currentProjectIndex = 0,
+      createdDate,
+      userEmail,
+      userName,
+      workingPlace,
+    } = metadata;
 
-    logger.info('Parsed metadata:', {
+    logger.info("Parsed metadata:", {
       selectedProjects,
       currentProjectIndex,
       totalProjects: selectedProjects.length,
@@ -24,9 +42,11 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
     // Get current project and working place label
     const currentProject = selectedProjects[currentProjectIndex];
     const projectInfo = PROJECT_INFO[currentProject];
-    const workingPlaceLabel = workingPlace ? (WORKING_PLACE_LABELS[workingPlace] || workingPlace) : 'N/A';
+    const workingPlaceLabel = workingPlace
+      ? WORKING_PLACE_LABELS[workingPlace] || workingPlace
+      : "N/A";
 
-    logger.info('Working place info:', {
+    logger.info("Working place info:", {
       workingPlace,
       workingPlaceLabel,
     });
@@ -38,12 +58,13 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
 
     if (!finalUserEmail || !finalUserName) {
       const userInfo = await client.users.info({ user: userId });
-      finalUserEmail = userInfo.user.profile.email || 'N/A';
-      finalUserName = userInfo.user.profile.real_name || userInfo.user.name || 'N/A';
+      finalUserEmail = userInfo.user.profile.email || "N/A";
+      finalUserName =
+        userInfo.user.profile.real_name || userInfo.user.name || "N/A";
     }
 
     // Log the data
-    logger.info('Worktime Entry Submission:', {
+    logger.info("Worktime Entry Submission:", {
       user_id: userId,
       user_name: finalUserName,
       user_email: finalUserEmail,
@@ -69,22 +90,25 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
       reason: reason,
     };
 
-    logger.info('Preparing to write to Google Sheets:', worktimeData);
+    logger.info("Preparing to write to Google Sheets:", worktimeData);
 
     // Write to Google Sheets
     try {
       const spreadsheetId = process.env.GOOGLE_SPREADSHEET_ID_WORKTIME;
-      const tabName = 'Worktime';
+      const tabName = "Worktime";
 
       if (!spreadsheetId) {
-        throw new Error('GOOGLE_SPREADSHEET_ID_WORKTIME is not configured in environment variables');
+        throw new Error(
+          "GOOGLE_SPREADSHEET_ID_WORKTIME is not configured in environment variables",
+        );
       }
 
       await sheetsClient.appendTimeRecord(worktimeData, spreadsheetId, tabName);
-      logger.info('Worktime record saved to Google Sheets successfully');
+      logger.info("Worktime record saved to Google Sheets successfully");
 
       // Send notifications to configured recipients
-      const recipients = process.env.TIME_ENTRY_NOTIFICATION_RECIPIENTS?.split(',') || [];
+      const recipients =
+        process.env.TIME_ENTRY_NOTIFICATION_RECIPIENTS?.split(",") || [];
 
       for (const recipientId of recipients) {
         try {
@@ -93,9 +117,9 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
             text: `새로운 파트타임 근무 기록이 접수되었습니다`,
             blocks: [
               {
-                type: 'section',
+                type: "section",
                 text: {
-                  type: 'mrkdwn',
+                  type: "mrkdwn",
                   text: `*⏰ 새로운 파트타임 근무 기록*\n\n*신청자:* ${finalUserName}\n*이메일:* ${finalUserEmail}\n*프로젝트:* ${projectInfo?.name || currentProject}\n*날짜:* ${createdDate}\n*근무 장소:* ${workingPlaceLabel}\n*시작 시간:* ${timeStart}\n*종료 시간:* ${timeEnd}\n*진행 업무:*\n${reason}`,
                 },
               },
@@ -111,7 +135,7 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
       // Check if there are more projects to process
       const nextProjectIndex = currentProjectIndex + 1;
 
-      logger.info('Checking for more projects:', {
+      logger.info("Checking for more projects:", {
         currentProjectIndex,
         nextProjectIndex,
         totalProjects: selectedProjects.length,
@@ -123,24 +147,26 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
         const nextProject = selectedProjects[nextProjectIndex];
         const nextProjectInfo = PROJECT_INFO[nextProject];
 
-        logger.info(`Opening modal for next project: ${nextProject} (${nextProjectIndex + 1}/${selectedProjects.length})`);
+        logger.info(
+          `Opening modal for next project: ${nextProject} (${nextProjectIndex + 1}/${selectedProjects.length})`,
+        );
 
         await ack({
-          response_action: 'push',
+          response_action: "update",
           view: {
-            type: 'modal',
-            callback_id: 'worktime_entry_modal',
+            type: "modal",
+            callback_id: "worktime_entry_modal",
             title: {
-              type: 'plain_text',
-              text: '파트타임 근무 기록',
+              type: "plain_text",
+              text: "파트타임 근무 기록",
             },
             submit: {
-              type: 'plain_text',
-              text: '제출',
+              type: "plain_text",
+              text: "제출",
             },
             close: {
-              type: 'plain_text',
-              text: '취소',
+              type: "plain_text",
+              text: "취소",
             },
             private_metadata: JSON.stringify({
               selectedProjects,
@@ -152,61 +178,61 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
             }),
             blocks: [
               {
-                type: 'section',
+                type: "section",
                 text: {
-                  type: 'mrkdwn',
+                  type: "mrkdwn",
                   text: `*프로젝트:* ${nextProjectInfo.name}\n*날짜:* ${createdDate}\n*근무 장소:* ${workingPlaceLabel}`,
                 },
               },
               {
-                type: 'divider',
+                type: "divider",
               },
               {
-                type: 'input',
-                block_id: 'time_start_block',
+                type: "input",
+                block_id: "time_start_block",
                 label: {
-                  type: 'plain_text',
-                  text: '시작 시간',
+                  type: "plain_text",
+                  text: "시작 시간",
                 },
                 element: {
-                  type: 'timepicker',
-                  action_id: 'time_start',
+                  type: "timepicker",
+                  action_id: "time_start",
                   placeholder: {
-                    type: 'plain_text',
-                    text: '시간 선택',
+                    type: "plain_text",
+                    text: "시간 선택",
                   },
                 },
               },
               {
-                type: 'input',
-                block_id: 'time_end_block',
+                type: "input",
+                block_id: "time_end_block",
                 label: {
-                  type: 'plain_text',
-                  text: '종료 시간',
+                  type: "plain_text",
+                  text: "종료 시간",
                 },
                 element: {
-                  type: 'timepicker',
-                  action_id: 'time_end',
+                  type: "timepicker",
+                  action_id: "time_end",
                   placeholder: {
-                    type: 'plain_text',
-                    text: '시간 선택',
+                    type: "plain_text",
+                    text: "시간 선택",
                   },
                 },
               },
               {
-                type: 'input',
-                block_id: 'reason_block',
+                type: "input",
+                block_id: "reason_block",
                 label: {
-                  type: 'plain_text',
-                  text: '진행 업무',
+                  type: "plain_text",
+                  text: "진행 업무",
                 },
                 element: {
-                  type: 'plain_text_input',
-                  action_id: 'reason',
+                  type: "plain_text_input",
+                  action_id: "reason",
                   multiline: true,
                   placeholder: {
-                    type: 'plain_text',
-                    text: '오늘 진행한 업무 리스트를 간략하게 작성해주세요.',
+                    type: "plain_text",
+                    text: "오늘 진행한 업무 리스트를 간략하게 작성해주세요.",
                   },
                 },
               },
@@ -217,51 +243,53 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
         logger.info(`Opened modal for next project: ${nextProject}`);
       } else {
         // All projects processed - close ALL modals and send success message
-        logger.info('All projects processed. Closing ALL modals and sending success DM.');
+        logger.info(
+          "All projects processed. Closing ALL modals and sending success DM.",
+        );
 
         // Close ALL modals in the stack using 'clear'
         await ack({
-          response_action: 'clear',
+          response_action: "clear",
         });
 
         // Send success message as DM instead of modal
         try {
           await client.chat.postMessage({
             channel: userId,
-            text: '✅ 파트타임 근무 기록 완료',
+            text: "✅ 파트타임 근무 기록 완료",
             blocks: [
               {
-                type: 'section',
+                type: "section",
                 text: {
-                  type: 'mrkdwn',
-                  text: `*✅ 모든 프로젝트의 파트타임 근무 기록이 성공적으로 제출되었습니다!*\n\n*제출된 프로젝트 수:* ${selectedProjects.length}개\n*제출 시간:* ${new Date().toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })}`,
+                  type: "mrkdwn",
+                  text: `*✅ 모든 프로젝트의 파트타임 근무 기록이 성공적으로 제출되었습니다!*\n\n*제출된 프로젝트 수:* ${selectedProjects.length}개\n*제출 시간:* ${new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}`,
                 },
               },
             ],
           });
-          logger.info('Success DM sent to user');
+          logger.info("Success DM sent to user");
         } catch (dmError) {
-          logger.error('Failed to send success DM:', dmError);
+          logger.error("Failed to send success DM:", dmError);
         }
       }
     } catch (sheetsError) {
-      logger.error('Failed to save to Google Sheets:', sheetsError);
+      logger.error("Failed to save to Google Sheets:", sheetsError);
 
       // Show error in modal
       await ack({
-        response_action: 'update',
+        response_action: "update",
         view: {
-          type: 'modal',
+          type: "modal",
           title: {
-            type: 'plain_text',
-            text: '❌ 오류',
+            type: "plain_text",
+            text: "❌ 오류",
           },
           blocks: [
             {
-              type: 'section',
+              type: "section",
               text: {
-                type: 'mrkdwn',
-                text: '*파트타임 근무 기록 중 오류가 발생했습니다.*\n\n다시 시도하거나 관리자에게 문의하세요.',
+                type: "mrkdwn",
+                text: "*파트타임 근무 기록 중 오류가 발생했습니다.*\n\n다시 시도하거나 관리자에게 문의하세요.",
               },
             },
           ],
@@ -269,7 +297,7 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
       });
     }
   } catch (error) {
-    logger.error('Error handling worktime entry submission:', error);
+    logger.error("Error handling worktime entry submission:", error);
     // Fallback acknowledgment in case of error
     await ack();
   }
