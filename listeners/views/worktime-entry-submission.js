@@ -12,13 +12,7 @@ const worktimeEntrySubmissionCallback = async ({
   logger,
 }) => {
   try {
-    // Extract form values
-    const formValues = view.state.values;
-    const timeStart = formValues.time_start_block.time_start.selected_time;
-    const timeEnd = formValues.time_end_block.time_end.selected_time;
-    const reason = formValues.reason_block.reason.value;
-
-    // Parse metadata
+    // Parse metadata first to get the current project index
     const metadata = view.private_metadata
       ? JSON.parse(view.private_metadata)
       : {};
@@ -30,6 +24,22 @@ const worktimeEntrySubmissionCallback = async ({
       userName,
       workingPlace,
     } = metadata;
+
+    // Extract form values using dynamic block IDs
+    const formValues = view.state.values;
+
+    // Try to find the block with the current project index suffix, or fall back to the base block ID
+    const timeStartBlockId = `time_start_block_${currentProjectIndex}`;
+    const timeEndBlockId = `time_end_block_${currentProjectIndex}`;
+    const reasonBlockId = `reason_block_${currentProjectIndex}`;
+
+    const timeStart = (
+      formValues[timeStartBlockId] || formValues.time_start_block
+    )?.time_start?.selected_time;
+    const timeEnd = (formValues[timeEndBlockId] || formValues.time_end_block)
+      ?.time_end?.selected_time;
+    const reason = (formValues[reasonBlockId] || formValues.reason_block)
+      ?.reason?.value;
 
     logger.info("Parsed metadata:", {
       selectedProjects,
@@ -151,14 +161,9 @@ const worktimeEntrySubmissionCallback = async ({
           `Opening modal for next project: ${nextProject} (${nextProjectIndex + 1}/${selectedProjects.length})`,
         );
 
-        // First, close all modals to clear form state
+        // Use update to show next project modal (with unique block IDs to clear fields)
         await ack({
-          response_action: "clear",
-        });
-
-        // Open a fresh modal for the next project (ensures fields are cleared)
-        await client.views.open({
-          trigger_id: body.trigger_id,
+          response_action: "update",
           view: {
             type: "modal",
             callback_id: "worktime_entry_modal",
@@ -205,7 +210,7 @@ const worktimeEntrySubmissionCallback = async ({
               },
               {
                 type: "input",
-                block_id: "time_start_block",
+                block_id: `time_start_block_${nextProjectIndex}`,
                 label: {
                   type: "plain_text",
                   text: "시작 시간",
@@ -221,7 +226,7 @@ const worktimeEntrySubmissionCallback = async ({
               },
               {
                 type: "input",
-                block_id: "time_end_block",
+                block_id: `time_end_block_${nextProjectIndex}`,
                 label: {
                   type: "plain_text",
                   text: "종료 시간",
@@ -237,7 +242,7 @@ const worktimeEntrySubmissionCallback = async ({
               },
               {
                 type: "input",
-                block_id: "reason_block",
+                block_id: `reason_block_${nextProjectIndex}`,
                 label: {
                   type: "plain_text",
                   text: "진행 업무",
