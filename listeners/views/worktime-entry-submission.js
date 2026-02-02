@@ -151,8 +151,14 @@ const worktimeEntrySubmissionCallback = async ({
           `Opening modal for next project: ${nextProject} (${nextProjectIndex + 1}/${selectedProjects.length})`,
         );
 
+        // First, close all modals to clear form state
         await ack({
-          response_action: "update",
+          response_action: "clear",
+        });
+
+        // Open a fresh modal for the next project (ensures fields are cleared)
+        await client.views.open({
+          trigger_id: body.trigger_id,
           view: {
             type: "modal",
             callback_id: "worktime_entry_modal",
@@ -191,7 +197,7 @@ const worktimeEntrySubmissionCallback = async ({
                 type: "section",
                 text: {
                   type: "mrkdwn",
-                  text: `*프로젝트:* ${nextProjectInfo.name}\n*날짜:* ${createdDate}\n*근무 장소:* ${workingPlaceLabel}`,
+                  text: `*프로젝트:* ${nextProjectInfo.name}\\n*날짜:* ${createdDate}\\n*근무 장소:* ${workingPlaceLabel}`,
                 },
               },
               {
