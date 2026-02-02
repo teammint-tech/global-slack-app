@@ -1,43 +1,58 @@
 // 프로젝트 매핑 정보
 const PROJECT_INFO = {
-  MTM2503360: { code: 'MTM2503360', name: 'MTM*크레이버코퍼레이션_SKIN1004_2503' },
-  MTN2501651: { code: 'MTN2501651', name: 'SOM*엘지전자*LG전자YT_2501' },
-  MTM2501940: { code: 'MTM2501940', name: 'MTM*엔카닷컴_엔카_2501' },
+  MTM2503360: {
+    code: "MTM2503360",
+    name: "MTM*크레이버코퍼레이션_SKIN1004_2503",
+  },
+  MTN2501651: { code: "MTN2501651", name: "SOM*엘지전자*LG전자YT_2501" },
+  MTM2501940: { code: "MTM2501940", name: "MTM*엔카닷컴_엔카_2501" },
 };
 
 // 근무 장소 라벨 매핑
 const WORKING_PLACE_LABELS = {
-  remote: '재택 근무',
-  office: '사무실 근무',
+  remote: "재택 근무",
+  office: "사무실 근무",
 };
 
-const projectSelectionWorktimeCallback = async ({ ack, view, body, client, logger }) => {
+const projectSelectionWorktimeCallback = async ({
+  ack,
+  view,
+  body,
+  client,
+  logger,
+}) => {
   try {
     // Extract selected projects, date, and working place
     const formValues = view.state.values;
-    const selectedProjects = formValues.project_selection_block.selected_projects.selected_options;
-    const createdDate = formValues.created_date_block.created_date.selected_date;
+    const selectedProjects =
+      formValues.project_selection_block.selected_projects.selected_options;
+    const createdDate =
+      formValues.created_date_block.created_date.selected_date;
 
     // Working place is optional (only in shortcut, not in command)
     const workingPlaceBlock = formValues.working_place_block;
-    const workingPlaceSelection = workingPlaceBlock ? workingPlaceBlock.working_place_selection.selected_option : null;
-    const workingPlace = workingPlaceSelection ? workingPlaceSelection.value : null;
+    const workingPlaceSelection = workingPlaceBlock
+      ? workingPlaceBlock.working_place_selection.selected_option
+      : null;
+    const workingPlace = workingPlaceSelection
+      ? workingPlaceSelection.value
+      : null;
 
     // Validation
     const errors = {};
 
     if (!selectedProjects || selectedProjects.length === 0) {
-      errors.project_selection_block = '최소 1개의 프로젝트를 선택해주세요';
+      errors.project_selection_block = "최소 1개의 프로젝트를 선택해주세요";
     }
 
     // Only validate working place if the field exists in the modal
     if (workingPlaceBlock && !workingPlace) {
-      errors.working_place_block = '근무 장소를 선택해주세요';
+      errors.working_place_block = "근무 장소를 선택해주세요";
     }
 
     if (Object.keys(errors).length > 0) {
       await ack({
-        response_action: 'errors',
+        response_action: "errors",
         errors,
       });
       return;
@@ -46,31 +61,33 @@ const projectSelectionWorktimeCallback = async ({ ack, view, body, client, logge
     // Get user information
     const userId = body.user.id;
     const userInfo = await client.users.info({ user: userId });
-    const userEmail = userInfo.user.profile.email || 'N/A';
-    const userName = userInfo.user.profile.real_name || userInfo.user.name || 'N/A';
+    const userEmail = userInfo.user.profile.email || "N/A";
+    const userName =
+      userInfo.user.profile.real_name || userInfo.user.name || "N/A";
 
     // Open time entry modal for the first project
     const firstProject = selectedProjects[0].value;
     const projectInfo = PROJECT_INFO[firstProject];
-    const workingPlaceLabel = WORKING_PLACE_LABELS[workingPlace] || workingPlace;
+    const workingPlaceLabel =
+      WORKING_PLACE_LABELS[workingPlace] || workingPlace;
 
-    // Acknowledge with push response to open the next modal
+    // Acknowledge with update response to replace the project selection modal
     await ack({
-      response_action: 'push',
+      response_action: "update",
       view: {
-        type: 'modal',
-        callback_id: 'worktime_entry_modal',
+        type: "modal",
+        callback_id: "worktime_entry_modal",
         title: {
-          type: 'plain_text',
-          text: '파트타임 근무 기록',
+          type: "plain_text",
+          text: "파트타임 근무 기록",
         },
         submit: {
-          type: 'plain_text',
-          text: '제출',
+          type: "plain_text",
+          text: "제출",
         },
         close: {
-          type: 'plain_text',
-          text: '취소',
+          type: "plain_text",
+          text: "취소",
         },
         private_metadata: JSON.stringify({
           selectedProjects: selectedProjects.map((p) => p.value),
@@ -82,61 +99,61 @@ const projectSelectionWorktimeCallback = async ({ ack, view, body, client, logge
         }),
         blocks: [
           {
-            type: 'section',
+            type: "section",
             text: {
-              type: 'mrkdwn',
+              type: "mrkdwn",
               text: `*프로젝트:* ${projectInfo.name}\n*날짜:* ${createdDate}\n*근무 장소:* ${workingPlaceLabel}`,
             },
           },
           {
-            type: 'divider',
+            type: "divider",
           },
           {
-            type: 'input',
-            block_id: 'time_start_block',
+            type: "input",
+            block_id: "time_start_block",
             label: {
-              type: 'plain_text',
-              text: '시작 시간',
+              type: "plain_text",
+              text: "시작 시간",
             },
             element: {
-              type: 'timepicker',
-              action_id: 'time_start',
+              type: "timepicker",
+              action_id: "time_start",
               placeholder: {
-                type: 'plain_text',
-                text: '시간 선택',
+                type: "plain_text",
+                text: "시간 선택",
               },
             },
           },
           {
-            type: 'input',
-            block_id: 'time_end_block',
+            type: "input",
+            block_id: "time_end_block",
             label: {
-              type: 'plain_text',
-              text: '종료 시간',
+              type: "plain_text",
+              text: "종료 시간",
             },
             element: {
-              type: 'timepicker',
-              action_id: 'time_end',
+              type: "timepicker",
+              action_id: "time_end",
               placeholder: {
-                type: 'plain_text',
-                text: '시간 선택',
+                type: "plain_text",
+                text: "시간 선택",
               },
             },
           },
           {
-            type: 'input',
-            block_id: 'reason_block',
+            type: "input",
+            block_id: "reason_block",
             label: {
-              type: 'plain_text',
-              text: '진행 업무',
+              type: "plain_text",
+              text: "진행 업무",
             },
             element: {
-              type: 'plain_text_input',
-              action_id: 'reason',
+              type: "plain_text_input",
+              action_id: "reason",
               multiline: true,
               placeholder: {
-                type: 'plain_text',
-                text: '오늘 진행한 업무 리스트를 간략하게 작성해주세요.',
+                type: "plain_text",
+                text: "오늘 진행한 업무 리스트를 간략하게 작성해주세요.",
               },
             },
           },
@@ -144,9 +161,11 @@ const projectSelectionWorktimeCallback = async ({ ack, view, body, client, logge
       },
     });
 
-    logger.info(`Worktime entry modal opened for project ${firstProject} by user ${userId}`);
+    logger.info(
+      `Worktime entry modal opened for project ${firstProject} by user ${userId}`,
+    );
   } catch (error) {
-    logger.error('Error handling project selection for worktime:', error);
+    logger.error("Error handling project selection for worktime:", error);
     await ack();
   }
 };

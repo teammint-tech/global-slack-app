@@ -12,7 +12,13 @@ const worktimeEntrySubmissionCallback = async ({
   logger,
 }) => {
   try {
-    // Parse metadata first to get the current project index
+    // Extract form values
+    const formValues = view.state.values;
+    const timeStart = formValues.time_start_block.time_start.selected_time;
+    const timeEnd = formValues.time_end_block.time_end.selected_time;
+    const reason = formValues.reason_block.reason.value;
+
+    // Parse metadata
     const metadata = view.private_metadata
       ? JSON.parse(view.private_metadata)
       : {};
@@ -24,23 +30,6 @@ const worktimeEntrySubmissionCallback = async ({
       userName,
       workingPlace,
     } = metadata;
-
-    // Extract form values using dynamic block IDs
-    const formValues = view.state.values;
-
-    // Try to find the block with the current project index suffix, or fall back to the base block ID
-    const timeStartBlockId = `time_start_block_${currentProjectIndex}`;
-    const timeEndBlockId = `time_end_block_${currentProjectIndex}`;
-    const reasonBlockId = `reason_block_${currentProjectIndex}`;
-
-    const timeStart = (
-      formValues[timeStartBlockId] || formValues.time_start_block
-    )?.time_start?.selected_time;
-    const timeEnd = (formValues[timeEndBlockId] || formValues.time_end_block)
-      ?.time_end?.selected_time;
-    const reason = (formValues[reasonBlockId] || formValues.reason_block)
-      ?.reason?.value;
-
     logger.info("Parsed metadata:", {
       selectedProjects,
       currentProjectIndex,
@@ -161,7 +150,6 @@ const worktimeEntrySubmissionCallback = async ({
           `Opening modal for next project: ${nextProject} (${nextProjectIndex + 1}/${selectedProjects.length})`,
         );
 
-        // Use update to show next project modal (with unique block IDs to clear fields)
         await ack({
           response_action: "update",
           view: {
@@ -192,17 +180,7 @@ const worktimeEntrySubmissionCallback = async ({
                 type: "section",
                 text: {
                   type: "mrkdwn",
-                  text: `✅ *${projectInfo.name}* 기록 완료!`,
-                },
-              },
-              {
-                type: "divider",
-              },
-              {
-                type: "section",
-                text: {
-                  type: "mrkdwn",
-                  text: `*프로젝트:* ${nextProjectInfo.name}\\n*날짜:* ${createdDate}\\n*근무 장소:* ${workingPlaceLabel}`,
+                  text: `*프로젝트:* ${nextProjectInfo.name}\n*날짜:* ${createdDate}\n*근무 장소:* ${workingPlaceLabel}`,
                 },
               },
               {
@@ -210,7 +188,7 @@ const worktimeEntrySubmissionCallback = async ({
               },
               {
                 type: "input",
-                block_id: `time_start_block_${nextProjectIndex}`,
+                block_id: "time_start_block",
                 label: {
                   type: "plain_text",
                   text: "시작 시간",
@@ -226,7 +204,7 @@ const worktimeEntrySubmissionCallback = async ({
               },
               {
                 type: "input",
-                block_id: `time_end_block_${nextProjectIndex}`,
+                block_id: "time_end_block",
                 label: {
                   type: "plain_text",
                   text: "종료 시간",
@@ -242,7 +220,7 @@ const worktimeEntrySubmissionCallback = async ({
               },
               {
                 type: "input",
-                block_id: `reason_block_${nextProjectIndex}`,
+                block_id: "reason_block",
                 label: {
                   type: "plain_text",
                   text: "진행 업무",
@@ -263,36 +241,35 @@ const worktimeEntrySubmissionCallback = async ({
 
         logger.info(`Opened modal for next project: ${nextProject}`);
       } else {
-        // All projects processed - show confirmation modal
-        logger.info("All projects processed. Showing confirmation modal.");
+        // All projects processed - close ALL modals and send success message
+        logger.info(
+          "All projects processed. Closing ALL modals and sending success DM.",
+        );
 
-        // Show confirmation modal
+        // Close ALL modals in the stack using 'clear'
         await ack({
-          response_action: "update",
-          view: {
-            type: "modal",
-            callback_id: "worktime_completion_modal",
-            title: {
-              type: "plain_text",
-              text: "✅ 제출 완료",
-            },
-            close: {
-              type: "plain_text",
-              text: "닫기",
-            },
+          response_action: "clear",
+        });
+
+        // Send success message as DM instead of modal
+        try {
+          await client.chat.postMessage({
+            channel: userId,
+            text: "✅ 파트타임 근무 기록 완료",
             blocks: [
               {
                 type: "section",
                 text: {
                   type: "mrkdwn",
-                  text: `*✅ 모든 프로젝트의 파트타임 근무 기록이 성공적으로 제출되었습니다!*\n\n*제출된 프로젝트:*\n${selectedProjects.map((p, i) => `${i + 1}. ${PROJECT_INFO[p]?.name || p}`).join("\n")}\n\n*제출 시간:* ${new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}`,
+                  text: `*✅ 모든 프로젝트의 파트타임 근무 기록이 성공적으로 제출되었습니다!*\n\n*제출된 프로젝트 수:* ${selectedProjects.length}개\n*제출 시간:* ${new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}`,
                 },
               },
             ],
-          },
-        });
-
-        logger.info("Confirmation modal displayed to user");
+          });
+          logger.info("Success DM sent to user");
+        } catch (dmError) {
+          logger.error("Failed to send success DM:", dmError);
+        }
       }
     } catch (sheetsError) {
       logger.error("Failed to save to Google Sheets:", sheetsError);
