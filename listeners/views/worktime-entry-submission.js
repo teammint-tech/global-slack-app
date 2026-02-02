@@ -12,13 +12,7 @@ const worktimeEntrySubmissionCallback = async ({
   logger,
 }) => {
   try {
-    // Extract form values
-    const formValues = view.state.values;
-    const timeStart = formValues.time_start_block.time_start.selected_time;
-    const timeEnd = formValues.time_end_block.time_end.selected_time;
-    const reason = formValues.reason_block.reason.value;
-
-    // Parse metadata
+    // Parse metadata first to get current project index
     const metadata = view.private_metadata
       ? JSON.parse(view.private_metadata)
       : {};
@@ -30,6 +24,21 @@ const worktimeEntrySubmissionCallback = async ({
       userName,
       workingPlace,
     } = metadata;
+
+    // Extract form values using dynamic block IDs (with fallback for first project)
+    const formValues = view.state.values;
+    const timeStartBlockId = `time_start_block_${currentProjectIndex}`;
+    const timeEndBlockId = `time_end_block_${currentProjectIndex}`;
+    const reasonBlockId = `reason_block_${currentProjectIndex}`;
+
+    const timeStart = (
+      formValues[timeStartBlockId] || formValues.time_start_block
+    )?.time_start?.selected_time;
+    const timeEnd = (formValues[timeEndBlockId] || formValues.time_end_block)
+      ?.time_end?.selected_time;
+    const reason = (formValues[reasonBlockId] || formValues.reason_block)
+      ?.reason?.value;
+
     logger.info("Parsed metadata:", {
       selectedProjects,
       currentProjectIndex,
@@ -188,7 +197,7 @@ const worktimeEntrySubmissionCallback = async ({
               },
               {
                 type: "input",
-                block_id: "time_start_block",
+                block_id: `time_start_block_${nextProjectIndex}`,
                 label: {
                   type: "plain_text",
                   text: "시작 시간",
@@ -204,7 +213,7 @@ const worktimeEntrySubmissionCallback = async ({
               },
               {
                 type: "input",
-                block_id: "time_end_block",
+                block_id: `time_end_block_${nextProjectIndex}`,
                 label: {
                   type: "plain_text",
                   text: "종료 시간",
@@ -220,7 +229,7 @@ const worktimeEntrySubmissionCallback = async ({
               },
               {
                 type: "input",
-                block_id: "reason_block",
+                block_id: `reason_block_${nextProjectIndex}`,
                 label: {
                   type: "plain_text",
                   text: "진행 업무",
