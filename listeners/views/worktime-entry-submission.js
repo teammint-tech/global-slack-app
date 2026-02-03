@@ -258,7 +258,9 @@ const worktimeEntrySubmissionCallback = async ({
           },
         });
 
-        logger.info(`Opened modal for next project: ${nextProject}`);
+        logger.info(
+          `Opened modal for next pair: ${nextPair.project} - ${nextPair.taskCode}`,
+        );
       } else {
         // All projects processed - show confirmation modal
         logger.info("All projects processed. Showing confirmation modal.");
@@ -282,7 +284,7 @@ const worktimeEntrySubmissionCallback = async ({
                 type: "section",
                 text: {
                   type: "mrkdwn",
-                  text: `*✅ 모든 프로젝트의 파트타임 근무 기록이 성공적으로 제출되었습니다!*\n\n*제출된 프로젝트:*\n${selectedProjects.map((p, i) => `${i + 1}. ${PROJECT_INFO[p]?.name || p}`).join("\n")}\n\n*제출 시간:* ${new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}`,
+                  text: `*✅ 모든 프로젝트의 파트타임 근무 기록이 성공적으로 제출되었습니다!*\n\n*제출된 항목:*\n${projectTaskCodePairs.map((pair, i) => `${i + 1}. ${PROJECT_INFO[pair.project]?.name || pair.project} - ${pair.taskCode}`).join("\n")}\n\n*제출 시간:* ${new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}`,
                 },
               },
             ],
@@ -301,7 +303,7 @@ const worktimeEntrySubmissionCallback = async ({
                 type: "section",
                 text: {
                   type: "mrkdwn",
-                  text: `*✅ 모든 프로젝트의 파트타임 근무 기록이 성공적으로 제출되었습니다!*\n\n*제출된 프로젝트:*\n${selectedProjects.map((p, i) => `${i + 1}. ${PROJECT_INFO[p]?.name || p}`).join("\n")}\n\n*제출 시간:* ${new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}`,
+                  text: `*✅ 모든 프로젝트의 파트타임 근무 기록이 성공적으로 제출되었습니다!*\n\n*제출된 항목:*\n${projectTaskCodePairs.map((pair, i) => `${i + 1}. ${PROJECT_INFO[pair.project]?.name || pair.project} - ${pair.taskCode}`).join("\n")}\n\n*제출 시간:* ${new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}`,
                 },
               },
             ],
