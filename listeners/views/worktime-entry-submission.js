@@ -18,12 +18,14 @@ const worktimeEntrySubmissionCallback = async ({
       : {};
     const {
       projectTaskCodePairs = [],
-      currentPairIndex = 0,
+      currentPairIndex: rawPairIndex = 0,
       createdDate,
       userEmail,
       userName,
       workingPlace,
     } = metadata;
+
+    const currentPairIndex = parseInt(rawPairIndex, 10);
 
     // Extract form values using dynamic block IDs (with fallback for first entry)
     const formValues = view.state.values;
@@ -49,6 +51,13 @@ const worktimeEntrySubmissionCallback = async ({
 
     // Get current project-task code pair
     const currentPair = projectTaskCodePairs[currentPairIndex];
+
+    if (!currentPair) {
+      throw new Error(
+        `Invalid pair index ${currentPairIndex} for pairs length ${projectTaskCodePairs.length}`,
+      );
+    }
+
     const projectInfo = PROJECT_INFO[currentPair.project];
     const taskCode = currentPair.taskCode;
     const workingPlaceLabel = workingPlace
