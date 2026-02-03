@@ -3,21 +3,21 @@ import sheetsClient from "../../utils/googleSheetsClient.js";
 // 프로젝트 매핑 정보
 const PROJECT_INFO = {
   craver: {
-    code: "MTM2503360",
+    code: "MTM2601320",
     name: "Craver",
-    displayName: "MTM*크레이버코퍼레이션_SKIN1004_2503",
+    displayName: "MTM_크레이버코퍼레이션_SKIN1004_2601",
     taskCodeColumn: "craver",
   },
   lg: {
-    code: "MTN2501651",
+    code: "MTN2511221",
     name: "LG전자",
-    displayName: "SOM*엘지전자*LG전자YT_2501",
+    displayName: "THM_엘지전자_LG전자소셜_2511",
     taskCodeColumn: "lg",
   },
   encar: {
     code: "MTM2501940",
     name: "Encar",
-    displayName: "MTM*엔카닷컴_엔카_2501",
+    displayName: "MTM_엔카닷컴_엔카_2501",
     taskCodeColumn: "encar",
   },
 };

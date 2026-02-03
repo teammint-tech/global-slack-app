@@ -94,14 +94,21 @@ class GoogleSheetsClient {
       let range;
 
       if (hasProjectInfo) {
-        // Worktime format: Date, Email, Name, Project Code, Project Name, Start Time, End Time, Working Format, Reason, Timestamp
+        // Worktime format: Date, Email, Name, Project, Project Code, Project Name, Task Code, Start Time, End Time, Working Place, Notes, Timestamp
+        // Project field will be the simple name (Craver, LG전자, Encar)
+        const projectSimpleName =
+          timeData.project || projectName.split("_")[0] || "N/A";
+        const taskCode = timeData.taskCode || "N/A";
+
         values = [
           [
             date,
             email,
             name,
+            projectSimpleName,
             projectCode,
             projectName,
+            taskCode,
             startTime,
             endTime,
             workingFormat || "N/A",
@@ -109,7 +116,7 @@ class GoogleSheetsClient {
             timestamp,
           ],
         ];
-        range = `${tabName}!A:J`;
+        range = `${tabName}!A:L`;
       } else {
         // Overtime format: Date, Email, Name, Start Time, End Time, Reason, Timestamp
         values = [[date, email, name, startTime, endTime, reason, timestamp]];

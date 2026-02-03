@@ -94,7 +94,8 @@ const worktimeEntrySubmissionCallback = async ({
       date: createdDate,
       email: finalUserEmail,
       name: finalUserName,
-      projectCode: currentProject,
+      project: projectInfo?.name || currentProject, // Simple name (Craver, LG전자, Encar)
+      projectCode: projectInfo?.code || currentProject,
       projectName:
         projectInfo?.displayName || projectInfo?.name || currentProject,
       taskCode: taskCode || "N/A", // Add task code
