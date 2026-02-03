@@ -260,7 +260,7 @@ class GoogleSheetsClient {
    * @param {Object} options - Optional configuration
    * @param {string} options.spreadsheetId - Google Spreadsheet ID (default: from env)
    * @param {string} options.tabName - Tab name (default: from env)
-   * @returns {Object} - Object with task codes for each project { craver: [], lg: [], encar: [] }
+   * @returns {Object} - Object with task codes for each project { craver: [], lg: [], encar: [], globalTeam: [] }
    */
   async getTaskCodes(options = {}) {
     try {
@@ -275,13 +275,13 @@ class GoogleSheetsClient {
         throw new Error("Task codes spreadsheet ID is not configured");
       }
 
-      // Read columns A, B, C
-      const range = `${tabName}!A:C`;
+      // Read columns A, B, C, D
+      const range = `${tabName}!A:D`;
       const rows = await this.readSheetData(spreadsheetId, range);
 
       if (rows.length === 0) {
         console.warn("No task codes found in sheet");
-        return { craver: [], lg: [], encar: [] };
+        return { craver: [], lg: [], encar: [], globalTeam: [] };
       }
 
       // Extract task codes from each column, filtering out empty values
@@ -294,15 +294,19 @@ class GoogleSheetsClient {
       const encarCodes = rows
         .map((row) => row[2])
         .filter((code) => code && code.trim() !== "");
+      const globalTeamCodes = rows
+        .map((row) => row[3])
+        .filter((code) => code && code.trim() !== "");
 
       const taskCodes = {
         craver: craverCodes,
         lg: lgCodes,
         encar: encarCodes,
+        globalTeam: globalTeamCodes,
       };
 
       console.log(
-        `Fetched task codes - Craver: ${craverCodes.length}, LG: ${lgCodes.length}, Encar: ${encarCodes.length}`,
+        `Fetched task codes - Craver: ${craverCodes.length}, LG: ${lgCodes.length}, Encar: ${encarCodes.length}, GlobalTeam: ${globalTeamCodes.length}`,
       );
       return taskCodes;
     } catch (error) {

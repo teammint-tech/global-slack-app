@@ -20,6 +20,12 @@ const PROJECT_INFO = {
     displayName: "MTM_엔카닷컴_엔카_2501",
     taskCodeColumn: "encar",
   },
+  globalTeam: {
+    code: "MTX2501440",
+    name: "GlobalTeam",
+    displayName: "MTX_팀민트_글로벌팀_2501",
+    taskCodeColumn: "globalTeam",
+  },
 };
 
 // 근무 장소 라벨 매핑

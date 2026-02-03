@@ -1,3 +1,8 @@
+import {
+  PROJECT_INFO,
+  WORKING_PLACE_LABELS,
+} from "./project-selection-worktime.js";
+
 /**
  * Handler for task code selection modal submission
  * Creates an array of project-task_code pairs and opens time entry modals for each
@@ -53,29 +58,6 @@ const taskCodeSelectionCallback = async ({
 
     // Get first pair info
     const firstPair = projectTaskCodePairs[0];
-
-    const PROJECT_INFO = {
-      craver: {
-        code: "MTM2601320",
-        name: "Craver",
-        displayName: "MTM_크레이버코퍼레이션_SKIN1004_2601",
-      },
-      lg: {
-        code: "MTN2511221",
-        name: "LG전자",
-        displayName: "THM_엘지전자_LG전자소셜_2511",
-      },
-      encar: {
-        code: "MTM2501940",
-        name: "Encar",
-        displayName: "MTM_엔카닷컴_엔카_2501",
-      },
-    };
-
-    const WORKING_PLACE_LABELS = {
-      remote: "재택 근무",
-      office: "사무실 근무",
-    };
 
     const projectInfo = PROJECT_INFO[firstPair.project];
     const workingPlaceLabel =
