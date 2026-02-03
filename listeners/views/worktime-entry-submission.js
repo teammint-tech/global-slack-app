@@ -12,6 +12,7 @@ const worktimeEntrySubmissionCallback = async ({
   client,
   logger,
 }) => {
+  console.log("=== WORKTIME SUBMISSION HANDLER TRIGGERED ===");
   try {
     // Parse metadata first to get current pair index
     const metadata = view.private_metadata
@@ -356,6 +357,7 @@ const worktimeEntrySubmissionCallback = async ({
       });
     }
   } catch (error) {
+    console.error("=== WORKTIME SUBMISSION ERROR ===", error);
     debugLog("CAUGHT ERROR", { message: error.message, stack: error.stack });
     logger.error("Error handling worktime entry submission:", error);
     // Fallback acknowledgment in case of error
