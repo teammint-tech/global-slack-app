@@ -148,11 +148,11 @@ const projectSelectionWorktimeCallback = async ({
               text: "Task Code",
             },
             element: {
-              type: "static_select",
+              type: "multi_static_select",
               action_id: "task_code",
               placeholder: {
                 type: "plain_text",
-                text: "Select task code",
+                text: "Select task codes",
               },
               options:
                 taskCodeOptions.length > 0
@@ -203,6 +203,7 @@ const projectSelectionWorktimeCallback = async ({
           {
             type: "input",
             block_id: "reason_block",
+            optional: true,
             label: {
               type: "plain_text",
               text: "진행 업무",

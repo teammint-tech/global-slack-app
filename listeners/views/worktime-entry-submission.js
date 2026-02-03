@@ -40,8 +40,12 @@ const worktimeEntrySubmissionCallback = async ({
       ?.time_end?.selected_time;
     const reason = (formValues[reasonBlockId] || formValues.reason_block)
       ?.reason?.value;
-    const taskCode = (formValues[taskCodeBlockId] || formValues.task_code_block)
-      ?.task_code?.selected_option?.value;
+    const taskCodeSelection = (
+      formValues[taskCodeBlockId] || formValues.task_code_block
+    )?.task_code?.selected_options;
+    const taskCode = taskCodeSelection
+      ? taskCodeSelection.map((opt) => opt.value).join(", ")
+      : "";
 
     logger.info("Parsed metadata:", {
       selectedProjects,
@@ -211,11 +215,11 @@ const worktimeEntrySubmissionCallback = async ({
                   text: "Task Code",
                 },
                 element: {
-                  type: "static_select",
+                  type: "multi_static_select",
                   action_id: "task_code",
                   placeholder: {
                     type: "plain_text",
-                    text: "Select task code",
+                    text: "Select task codes",
                   },
                   options: (() => {
                     const nextProjectTaskCodes =
@@ -273,6 +277,7 @@ const worktimeEntrySubmissionCallback = async ({
               {
                 type: "input",
                 block_id: `reason_block_${nextProjectIndex}`,
+                optional: true,
                 label: {
                   type: "plain_text",
                   text: "진행 업무",
