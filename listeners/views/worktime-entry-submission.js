@@ -195,7 +195,10 @@ const worktimeEntrySubmissionCallback = async ({
                 type: "section",
                 text: {
                   type: "mrkdwn",
-                  text: `*프로젝트:* ${nextProjectInfo.displayName || nextProjectInfo.name}\\n*Task Code:* ${nextPair.taskCode}\\n*날짜:* ${createdDate}\\n*근무 장소:* ${workingPlaceLabel}`,
+                  text: `*프로젝트:* ${nextProjectInfo.displayName || nextProjectInfo.name}
+*Task Code:* ${nextPair.taskCode}
+*날짜:* ${createdDate}
+*근무 장소:* ${workingPlaceLabel}`,
                 },
               },
               {

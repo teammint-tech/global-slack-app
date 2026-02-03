@@ -117,7 +117,10 @@ const taskCodeSelectionCallback = async ({
             type: "section",
             text: {
               type: "mrkdwn",
-              text: `*프로젝트:* ${projectInfo.displayName}\\n*Task Code:* ${firstPair.taskCode}\\n*날짜:* ${createdDate}\\n*근무 장소:* ${workingPlaceLabel}`,
+              text: `*프로젝트:* ${projectInfo.displayName}
+*Task Code:* ${firstPair.taskCode}
+*날짜:* ${createdDate}
+*근무 장소:* ${workingPlaceLabel}`,
             },
           },
           {
