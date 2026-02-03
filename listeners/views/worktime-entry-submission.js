@@ -1,4 +1,5 @@
 import sheetsClient from "../../utils/googleSheetsClient.js";
+import debugLog from "../../utils/debugLogger.js";
 import {
   PROJECT_INFO,
   WORKING_PLACE_LABELS,
@@ -26,6 +27,7 @@ const worktimeEntrySubmissionCallback = async ({
     } = metadata;
 
     const currentPairIndex = parseInt(rawPairIndex, 10);
+    debugLog("Parsed index", { currentPairIndex, rawPairIndex });
 
     // Extract form values using consistent block IDs
     const formValues = view.state.values;
@@ -36,6 +38,8 @@ const worktimeEntrySubmissionCallback = async ({
     const timeStart = formValues[timeStartBlockId]?.time_start?.selected_time;
     const timeEnd = formValues[timeEndBlockId]?.time_end?.selected_time;
     const reason = formValues[reasonBlockId]?.reason?.value;
+
+    debugLog("Extracted values", { timeStart, timeEnd, reason });
 
     logger.info("Parsed metadata:", {
       projectTaskCodePairs,
@@ -121,6 +125,7 @@ const worktimeEntrySubmissionCallback = async ({
       }
 
       await sheetsClient.appendTimeRecord(worktimeData, spreadsheetId, tabName);
+      debugLog("Sheet appended");
       logger.info(
         `Worktime record saved to Google Sheets successfully for ${currentPair.project} - ${taskCode}`,
       );
@@ -156,6 +161,10 @@ const worktimeEntrySubmissionCallback = async ({
 
       // Check if there are more projects to process
       const nextPairIndex = currentPairIndex + 1;
+      debugLog("Next step check", {
+        nextPairIndex,
+        total: projectTaskCodePairs.length,
+      });
 
       logger.info("Checking for more project-task pairs:", {
         currentPairIndex,
@@ -273,6 +282,7 @@ const worktimeEntrySubmissionCallback = async ({
         // All projects processed - show confirmation modal
         logger.info("All projects processed. Showing confirmation modal.");
 
+        debugLog("All done, showing completion");
         // Show confirmation modal
         await ack({
           response_action: "update",
@@ -346,6 +356,7 @@ const worktimeEntrySubmissionCallback = async ({
       });
     }
   } catch (error) {
+    debugLog("CAUGHT ERROR", { message: error.message, stack: error.stack });
     logger.error("Error handling worktime entry submission:", error);
     // Fallback acknowledgment in case of error
     await ack();
