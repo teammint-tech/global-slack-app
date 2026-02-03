@@ -6,108 +6,108 @@ const worktimeEntryCommandCallback = async ({ ack, body, client, logger }) => {
     await client.views.open({
       trigger_id: body.trigger_id,
       view: {
-        type: 'modal',
-        callback_id: 'project_selection_worktime_modal',
+        type: "modal",
+        callback_id: "project_selection_worktime_modal",
         title: {
-          type: 'plain_text',
-          text: '프로젝트 선택',
+          type: "plain_text",
+          text: "프로젝트 선택",
         },
         submit: {
-          type: 'plain_text',
-          text: '다음',
+          type: "plain_text",
+          text: "다음",
         },
         close: {
-          type: 'plain_text',
-          text: '취소',
+          type: "plain_text",
+          text: "취소",
         },
         blocks: [
           {
-            type: 'input',
-            block_id: 'created_date_block',
+            type: "input",
+            block_id: "created_date_block",
             label: {
-              type: 'plain_text',
-              text: '날짜',
+              type: "plain_text",
+              text: "날짜",
             },
             element: {
-              type: 'datepicker',
-              action_id: 'created_date',
+              type: "datepicker",
+              action_id: "created_date",
               placeholder: {
-                type: 'plain_text',
-                text: '날짜 선택',
+                type: "plain_text",
+                text: "날짜 선택",
               },
             },
           },
           {
-            type: 'input',
-            block_id: 'working_place_block',
+            type: "input",
+            block_id: "working_place_block",
             label: {
-              type: 'plain_text',
-              text: '근무 장소',
+              type: "plain_text",
+              text: "근무 장소",
             },
             element: {
-              type: 'radio_buttons',
-              action_id: 'working_place_selection',
+              type: "radio_buttons",
+              action_id: "working_place_selection",
               initial_option: {
                 text: {
-                  type: 'plain_text',
-                  text: '재택 근무',
+                  type: "plain_text",
+                  text: "재택 근무",
                 },
-                value: 'remote',
+                value: "remote",
               },
               options: [
                 {
                   text: {
-                    type: 'plain_text',
-                    text: '재택 근무',
+                    type: "plain_text",
+                    text: "재택 근무",
                   },
-                  value: 'remote',
+                  value: "remote",
                 },
                 {
                   text: {
-                    type: 'plain_text',
-                    text: '사무실 근무',
+                    type: "plain_text",
+                    text: "사무실 근무",
                   },
-                  value: 'office',
+                  value: "office",
                 },
               ],
             },
           },
           {
-            type: 'input',
-            block_id: 'project_selection_block',
+            type: "input",
+            block_id: "project_selection_block",
             label: {
-              type: 'plain_text',
-              text: '진행 프로젝트',
+              type: "plain_text",
+              text: "진행 프로젝트",
             },
             element: {
-              type: 'multi_static_select',
-              action_id: 'selected_projects',
+              type: "multi_static_select",
+              action_id: "selected_projects",
               placeholder: {
-                type: 'plain_text',
-                text: '프로젝트를 선택하세요 (최대 3개)',
+                type: "plain_text",
+                text: "프로젝트를 선택하세요 (최대 3개)",
               },
               max_selected_items: 3,
               options: [
                 {
                   text: {
-                    type: 'plain_text',
-                    text: 'MTM*크레이버코퍼레이션_SKIN1004_2503',
+                    type: "plain_text",
+                    text: "Craver",
                   },
-                  value: 'MTM2503360',
+                  value: "craver",
                 },
                 {
                   text: {
-                    type: 'plain_text',
-                    text: 'SOM*엘지전자*LG전자YT_2501',
+                    type: "plain_text",
+                    text: "LG전자",
                   },
-                  value: 'MTN2501651',
+                  value: "lg",
                 },
                 {
                   text: {
-                    type: 'plain_text',
-                    text: 'MTM*엔카닷컴_엔카_2501',
+                    type: "plain_text",
+                    text: "Encar",
                   },
-                  value: 'MTM2501940',
+                  value: "encar",
                 },
               ],
             },
@@ -118,7 +118,7 @@ const worktimeEntryCommandCallback = async ({ ack, body, client, logger }) => {
 
     logger.info(`Project selection modal opened by user ${body.user_id}`);
   } catch (error) {
-    logger.error('Error opening project selection modal:', error);
+    logger.error("Error opening project selection modal:", error);
   }
 };
 
