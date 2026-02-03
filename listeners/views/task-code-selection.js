@@ -2,6 +2,7 @@ import {
   PROJECT_INFO,
   WORKING_PLACE_LABELS,
 } from "./project-selection-worktime.js";
+import { createWorktimeEntryView } from "./view-utils.js";
 
 /**
  * Handler for task code selection modal submission
@@ -30,6 +31,15 @@ const taskCodeSelectionCallback = async ({
     const projectTaskCodePairs = [];
 
     selectedProjects.forEach((projectKey) => {
+      // Skip task code selection for GlobalTeam (auto-assign)
+      if (projectKey === "globalTeam") {
+        projectTaskCodePairs.push({
+          project: projectKey,
+          taskCode: "General",
+        });
+        return;
+      }
+
       const blockId = `task_codes_${projectKey}`;
       const selectedTaskCodes =
         formValues[blockId]?.task_codes?.selected_options || [];
@@ -66,95 +76,14 @@ const taskCodeSelectionCallback = async ({
     // Acknowledge and update to time entry modal
     await ack({
       response_action: "update",
-      view: {
-        type: "modal",
-        callback_id: "worktime_entry_modal",
-        title: {
-          type: "plain_text",
-          text: "파트타임 근무 기록",
-        },
-        submit: {
-          type: "plain_text",
-          text: "제출",
-        },
-        close: {
-          type: "plain_text",
-          text: "취소",
-        },
-        private_metadata: JSON.stringify({
-          projectTaskCodePairs,
-          currentPairIndex: 0,
-          createdDate,
-          userEmail,
-          userName,
-          workingPlace,
-        }),
-        blocks: [
-          {
-            type: "section",
-            text: {
-              type: "mrkdwn",
-              text: `*프로젝트:* ${projectInfo.displayName}
-*작업 코드:* ${firstPair.taskCode}
-*날짜:* ${createdDate}
-*근무 장소:* ${workingPlaceLabel}`,
-            },
-          },
-          {
-            type: "divider",
-          },
-          {
-            type: "input",
-            block_id: "time_start_block",
-            label: {
-              type: "plain_text",
-              text: "시작 시간",
-            },
-            element: {
-              type: "timepicker",
-              action_id: "time_start",
-              placeholder: {
-                type: "plain_text",
-                text: "시간 선택",
-              },
-            },
-          },
-          {
-            type: "input",
-            block_id: "time_end_block",
-            label: {
-              type: "plain_text",
-              text: "종료 시간",
-            },
-            element: {
-              type: "timepicker",
-              action_id: "time_end",
-              placeholder: {
-                type: "plain_text",
-                text: "시간 선택",
-              },
-            },
-          },
-          {
-            type: "input",
-            block_id: "reason_block",
-            optional: true,
-            label: {
-              type: "plain_text",
-              text: "진행 업무",
-            },
-            element: {
-              type: "plain_text_input",
-              action_id: "reason",
-              multiline: true,
-              placeholder: {
-                type: "plain_text",
-                text: "오늘 진행한 업무 리스트를 간략하게 작성해주세요.",
-              },
-            },
-          },
-        ],
-      },
+      view: createWorktimeEntryView({
+        projectTaskCodePairs,
+        currentPairIndex: 0,
+        createdDate,
+        userEmail,
+        userName,
+        workingPlace,
+      }),
     });
 
     logger.info(

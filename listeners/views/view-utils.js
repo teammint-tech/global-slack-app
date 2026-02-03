@@ -1,0 +1,91 @@
+import {
+  PROJECT_INFO,
+  WORKING_PLACE_LABELS,
+} from "./project-selection-worktime.js";
+
+/**
+ * Creates the modal view for worktime entry submission
+ * @param {Object} params
+ * @param {Array} params.projectTaskCodePairs - Array of {project, taskCode} objects
+ * @param {number} params.currentPairIndex - Index of the current pair being processed
+ * @param {string} params.createdDate - Date of the worktime entry
+ * @param {string} params.userEmail - User's email
+ * @param {string} params.userName - User's name
+ * @param {string} params.workingPlace - Working place value (remote/office)
+ * @returns {Object} Slack modal view definition
+ */
+const createWorktimeEntryView = ({
+  projectTaskCodePairs,
+  currentPairIndex,
+  createdDate,
+  userEmail,
+  userName,
+  workingPlace,
+}) => {
+  const currentPair = projectTaskCodePairs[currentPairIndex];
+  const projectInfo = PROJECT_INFO[currentPair.project];
+  const workingPlaceLabel = WORKING_PLACE_LABELS[workingPlace] || workingPlace;
+
+  return {
+    type: "modal",
+    callback_id: "worktime_entry_modal",
+    title: { type: "plain_text", text: "파트타임 근무 기록" },
+    submit: { type: "plain_text", text: "제출" },
+    close: { type: "plain_text", text: "취소" },
+    private_metadata: JSON.stringify({
+      projectTaskCodePairs,
+      currentPairIndex,
+      createdDate,
+      userEmail,
+      userName,
+      workingPlace,
+    }),
+    blocks: [
+      {
+        type: "section",
+        text: {
+          type: "mrkdwn",
+          text: `*프로젝트:* ${projectInfo.displayName || projectInfo.name}\n*작업 코드:* ${currentPair.taskCode}\n*날짜:* ${createdDate}\n*근무 장소:* ${workingPlaceLabel}`,
+        },
+      },
+      { type: "divider" },
+      {
+        type: "input",
+        block_id: "time_start_block",
+        label: { type: "plain_text", text: "시작 시간" },
+        element: {
+          type: "timepicker",
+          action_id: "time_start",
+          placeholder: { type: "plain_text", text: "시간 선택" },
+        },
+      },
+      {
+        type: "input",
+        block_id: "time_end_block",
+        label: { type: "plain_text", text: "종료 시간" },
+        element: {
+          type: "timepicker",
+          action_id: "time_end",
+          placeholder: { type: "plain_text", text: "시간 선택" },
+        },
+      },
+      {
+        type: "input",
+        block_id: "reason_block",
+        optional: true,
+        label: { type: "plain_text", text: "진행 업무" },
+        element: {
+          type: "plain_text_input",
+          action_id: "reason",
+          multiline: true,
+          placeholder: {
+            type: "plain_text",
+            text: "오늘 진행한 업무 리스트를 간략하게 작성해주세요.",
+          },
+        },
+      },
+    ],
+  };
+};
+
+export { createWorktimeEntryView };

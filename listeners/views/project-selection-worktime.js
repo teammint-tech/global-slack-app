@@ -1,4 +1,5 @@
 import sheetsClient from "../../utils/googleSheetsClient.js";
+import { createWorktimeEntryView } from "./view-utils.js";
 
 // 프로젝트 매핑 정보
 const PROJECT_INFO = {
@@ -102,9 +103,14 @@ const projectSelectionWorktimeCallback = async ({
     const taskCodeBlocks = [];
 
     selectedProjects.forEach((project, index) => {
+      // Skip task code selection for GlobalTeam
+      if (project.value === "globalTeam") {
+        return;
+      }
+
       const projectInfo = PROJECT_INFO[project.value];
-      const projectTaskCodes = taskCodes[projectInfo.taskCodeColumn] || [];
-      const options = projectTaskCodes.map((code) => ({
+      const projectTaskCodePairs = taskCodes[projectInfo.taskCodeColumn] || [];
+      const options = projectTaskCodePairs.map((code) => ({
         text: { type: "plain_text", text: code },
         value: code,
       }));
@@ -152,6 +158,30 @@ const projectSelectionWorktimeCallback = async ({
         },
       });
     });
+
+    // If no task code blocks were created, it means only "GlobalTeam" was selected (or projects that don't need task codes)
+    if (taskCodeBlocks.length === 0) {
+      const projectTaskCodePairs = selectedProjects.map((p) => ({
+        project: p.value,
+        taskCode: "General",
+      }));
+
+      await ack({
+        response_action: "update",
+        view: createWorktimeEntryView({
+          projectTaskCodePairs,
+          currentPairIndex: 0,
+          createdDate,
+          userEmail,
+          userName,
+          workingPlace,
+        }),
+      });
+      logger.info(
+        `Directly opened time entry modal for projects ${selectedProjects.map((p) => p.value).join(", ")} by user ${userId}`,
+      );
+      return;
+    }
 
     // Acknowledge with update response to open task code selection modal
     await ack({
