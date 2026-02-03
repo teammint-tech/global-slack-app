@@ -3,6 +3,7 @@ import { timeEntrySubmissionCallback } from "./time-entry-submission.js";
 import { worktimeEntrySubmissionCallback } from "./worktime-entry-submission.js";
 import { projectSelectionOvertimeCallback } from "./project-selection-overtime.js";
 import { projectSelectionWorktimeCallback } from "./project-selection-worktime.js";
+import { taskCodeSelectionCallback } from "./task-code-selection.js";
 
 export const register = (app) => {
   app.view("sample_view_id", sampleViewCallback);
