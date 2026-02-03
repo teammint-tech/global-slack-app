@@ -115,7 +115,7 @@ const worktimeEntrySubmissionCallback = async ({
               type: "section",
               text: {
                 type: "mrkdwn",
-                text: `*프로젝트:* ${nextProjectInfo.displayName || nextProjectInfo.name}\n*Task Code:* ${nextPair.taskCode}\n*날짜:* ${createdDate}\n*근무 장소:* ${workingPlaceLabel}`,
+                text: `*프로젝트:* ${nextProjectInfo.displayName || nextProjectInfo.name}\n*작업 코드:* ${nextPair.taskCode}\n*날짜:* ${createdDate}\n*근무 장소:* ${workingPlaceLabel}`,
               },
             },
             { type: "divider" },
@@ -237,7 +237,7 @@ const worktimeEntrySubmissionCallback = async ({
                     type: "section",
                     text: {
                       type: "mrkdwn",
-                      text: `*⏰ 새로운 파트타임 근무 기록*\n\n*신청자:* ${finalData.name}\n*이메일:* ${finalData.email}\n*프로젝트:* ${finalData.projectName}\n*Task Code:* ${finalData.taskCode}\n*날짜:* ${finalData.date}\n*근무 장소:* ${finalData.workingFormat}\n*시작 시간:* ${finalData.startTime}\n*종료 시간:* ${finalData.endTime}\n*진행 업무:*\n${finalData.reason}`,
+                      text: `*⏰ 새로운 파트타임 근무 기록*\n\n*신청자:* ${finalData.name}\n*이메일:* ${finalData.email}\n*프로젝트:* ${finalData.projectName}\n*작업 코드:* ${finalData.taskCode}\n*날짜:* ${finalData.date}\n*근무 장소:* ${finalData.workingFormat}\n*시작 시간:* ${finalData.startTime}\n*종료 시간:* ${finalData.endTime}\n*진행 업무:*\n${finalData.reason}`,
                     },
                   },
                 ],

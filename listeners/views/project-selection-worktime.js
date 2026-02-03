@@ -122,7 +122,7 @@ const projectSelectionWorktimeCallback = async ({
         block_id: `task_codes_${project.value}`,
         label: {
           type: "plain_text",
-          text: "Task Codes",
+          text: "작업 코드",
         },
         element: {
           type: "multi_static_select",
@@ -155,7 +155,7 @@ const projectSelectionWorktimeCallback = async ({
         callback_id: "task_code_selection_modal",
         title: {
           type: "plain_text",
-          text: "Task Code 선택",
+          text: "작업 코드 선택",
         },
         submit: {
           type: "plain_text",
