@@ -51,13 +51,7 @@ const taskCodeSelectionCallback = async ({
       return;
     }
 
-    // Acknowledge and close the task code selection modal
-    await ack({
-      response_action: "clear",
-    });
-
-    // Open time entry modal for the first project-task code pair
-    const userId = body.user.id;
+    // Get first pair info
     const firstPair = projectTaskCodePairs[0];
 
     const PROJECT_INFO = {
@@ -87,8 +81,9 @@ const taskCodeSelectionCallback = async ({
     const workingPlaceLabel =
       WORKING_PLACE_LABELS[workingPlace] || workingPlace;
 
-    await client.views.open({
-      trigger_id: body.trigger_id,
+    // Acknowledge and update to time entry modal
+    await ack({
+      response_action: "update",
       view: {
         type: "modal",
         callback_id: "worktime_entry_modal",
