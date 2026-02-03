@@ -1,3 +1,5 @@
+import { PROJECT_INFO } from "../views/project-selection-worktime.js";
+
 const partTimeEntryShortcutCallback = async ({
   shortcut,
   ack,
@@ -91,32 +93,16 @@ const partTimeEntryShortcutCallback = async ({
               action_id: "selected_projects",
               placeholder: {
                 type: "plain_text",
-                text: "프로젝트를 선택하세요 (최대 3개)",
+                text: "프로젝트를 선택하세요",
               },
-              max_selected_items: 3,
-              options: [
-                {
-                  text: {
-                    type: "plain_text",
-                    text: "Craver",
-                  },
-                  value: "craver",
+              max_selected_items: Object.keys(PROJECT_INFO).length,
+              options: Object.entries(PROJECT_INFO).map(([key, info]) => ({
+                text: {
+                  type: "plain_text",
+                  text: info.name,
                 },
-                {
-                  text: {
-                    type: "plain_text",
-                    text: "LG전자",
-                  },
-                  value: "lg",
-                },
-                {
-                  text: {
-                    type: "plain_text",
-                    text: "Encar",
-                  },
-                  value: "encar",
-                },
-              ],
+                value: key,
+              })),
             },
           },
         ],
