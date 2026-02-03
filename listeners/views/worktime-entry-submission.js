@@ -27,19 +27,15 @@ const worktimeEntrySubmissionCallback = async ({
 
     const currentPairIndex = parseInt(rawPairIndex, 10);
 
-    // Extract form values using dynamic block IDs (with fallback for first entry)
+    // Extract form values using consistent block IDs
     const formValues = view.state.values;
-    const timeStartBlockId = `time_start_block_${currentPairIndex}`;
-    const timeEndBlockId = `time_end_block_${currentPairIndex}`;
-    const reasonBlockId = `reason_block_${currentPairIndex}`;
+    const timeStartBlockId = "time_start_block";
+    const timeEndBlockId = "time_end_block";
+    const reasonBlockId = "reason_block";
 
-    const timeStart = (
-      formValues[timeStartBlockId] || formValues.time_start_block
-    )?.time_start?.selected_time;
-    const timeEnd = (formValues[timeEndBlockId] || formValues.time_end_block)
-      ?.time_end?.selected_time;
-    const reason = (formValues[reasonBlockId] || formValues.reason_block)
-      ?.reason?.value;
+    const timeStart = formValues[timeStartBlockId]?.time_start?.selected_time;
+    const timeEnd = formValues[timeEndBlockId]?.time_end?.selected_time;
+    const reason = formValues[reasonBlockId]?.reason?.value;
 
     logger.info("Parsed metadata:", {
       projectTaskCodePairs,
@@ -218,7 +214,7 @@ const worktimeEntrySubmissionCallback = async ({
               },
               {
                 type: "input",
-                block_id: `time_start_block_${nextPairIndex}`,
+                block_id: "time_start_block",
                 label: {
                   type: "plain_text",
                   text: "시작 시간",
@@ -234,7 +230,7 @@ const worktimeEntrySubmissionCallback = async ({
               },
               {
                 type: "input",
-                block_id: `time_end_block_${nextPairIndex}`,
+                block_id: "time_end_block",
                 label: {
                   type: "plain_text",
                   text: "종료 시간",
@@ -250,7 +246,7 @@ const worktimeEntrySubmissionCallback = async ({
               },
               {
                 type: "input",
-                block_id: `reason_block_${nextPairIndex}`,
+                block_id: "reason_block",
                 optional: true,
                 label: {
                   type: "plain_text",
