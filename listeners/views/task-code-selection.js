@@ -35,7 +35,7 @@ const taskCodeSelectionCallback = async ({
       if (projectKey === "globalTeam") {
         projectTaskCodePairs.push({
           project: projectKey,
-          taskCode: "General",
+          taskCode: "",
         });
         return;
       }

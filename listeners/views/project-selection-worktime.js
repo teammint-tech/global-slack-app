@@ -163,7 +163,7 @@ const projectSelectionWorktimeCallback = async ({
     if (taskCodeBlocks.length === 0) {
       const projectTaskCodePairs = selectedProjects.map((p) => ({
         project: p.value,
-        taskCode: "General",
+        taskCode: "",
       }));
 
       await ack({
