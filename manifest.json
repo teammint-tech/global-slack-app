@@ -51,6 +51,12 @@
         "url": "https://global-teammint-vn-slack-app.vercel.app/api/slack/events",
         "description": "파트타임 근무 기록",
         "should_escape": false
+      },
+      {
+        "command": "/my-hour",
+        "url": "https://global-teammint-vn-slack-app.vercel.app/api/slack/events",
+        "description": "내 근무 시간 조회",
+        "should_escape": false
       }
     ]
   },

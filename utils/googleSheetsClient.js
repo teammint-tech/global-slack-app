@@ -61,7 +61,17 @@ class GoogleSheetsClient {
         await this.initialize();
       }
 
-      const { date, email, name, projectCode, projectName, startTime, endTime, workingFormat, reason } = timeData;
+      const {
+        date,
+        email,
+        name,
+        projectCode,
+        projectName,
+        startTime,
+        endTime,
+        workingFormat,
+        reason,
+      } = timeData;
 
       // 현재 시간 타임스탬프 추가 (베트남 시간 기준, 읽기 쉬운 형식)
       // Format: YYYY.MM.DD  HH:MM:SS (ICT)
@@ -71,7 +81,7 @@ class GoogleSheetsClient {
       const isoString = ictTime.toISOString();
 
       // Extract date and time components
-      const datePart = isoString.substring(0, 10).replace(/-/g, '.'); // YYYY.MM.DD
+      const datePart = isoString.substring(0, 10).replace(/-/g, "."); // YYYY.MM.DD
       const timePart = isoString.substring(11, 19); // HH:MM:SS
 
       // Combine with double space and prefix with single quote to force text format in Google Sheets
@@ -86,14 +96,23 @@ class GoogleSheetsClient {
       if (hasProjectInfo) {
         // Worktime format: Date, Email, Name, Project Code, Project Name, Start Time, End Time, Working Format, Reason, Timestamp
         values = [
-          [date, email, name, projectCode, projectName, startTime, endTime, workingFormat || 'N/A', reason, timestamp],
+          [
+            date,
+            email,
+            name,
+            projectCode,
+            projectName,
+            startTime,
+            endTime,
+            workingFormat || "N/A",
+            reason,
+            timestamp,
+          ],
         ];
         range = `${tabName}!A:J`;
       } else {
         // Overtime format: Date, Email, Name, Start Time, End Time, Reason, Timestamp
-        values = [
-          [date, email, name, startTime, endTime, reason, timestamp],
-        ];
+        values = [[date, email, name, startTime, endTime, reason, timestamp]];
         range = `${tabName}!A:G`;
       }
 
@@ -109,10 +128,120 @@ class GoogleSheetsClient {
 
       const response = await this.sheets.spreadsheets.values.append(request);
 
-      console.log(`Time record appended to ${tabName} successfully (${hasProjectInfo ? 'with' : 'without'} project info):`, response.data);
+      console.log(
+        `Time record appended to ${tabName} successfully (${hasProjectInfo ? "with" : "without"} project info):`,
+        response.data,
+      );
       return response.data;
     } catch (error) {
       console.error(`Error appending time record to ${tabName}:`, error);
+      throw error;
+    }
+  }
+
+  /**
+   * 시트에서 데이터 읽기 (범위 지정)
+   * Read data from a sheet (with specified range)
+   *
+   * @param {string} spreadsheetId - Google Spreadsheet ID
+   * @param {string} range - Range to read (e.g., "Worktime!A:L")
+   * @returns {Array} - Array of rows from the sheet
+   */
+  async readSheetData(spreadsheetId, range) {
+    try {
+      if (!this.sheets) {
+        await this.initialize();
+      }
+
+      const response = await this.sheets.spreadsheets.values.get({
+        spreadsheetId,
+        range,
+      });
+
+      const rows = response.data.values || [];
+      console.log(`Read ${rows.length} rows from ${range}`);
+      return rows;
+    } catch (error) {
+      console.error(`Error reading data from ${range}:`, error);
+      throw error;
+    }
+  }
+
+  /**
+   * 사용자 이메일로 근무 시간 레코드 조회
+   * Get worktime records filtered by user email
+   *
+   * @param {string} email - User's email address
+   * @param {Object} options - Optional filters
+   * @param {string} options.spreadsheetId - Google Spreadsheet ID (default: from env)
+   * @param {string} options.tabName - Tab name (default: "Worktime")
+   * @param {number} options.limit - Maximum number of records to return
+   * @returns {Array} - Array of worktime records for the user
+   */
+  async getWorktimeRecords(email, options = {}) {
+    try {
+      const spreadsheetId =
+        options.spreadsheetId || process.env.GOOGLE_WORKTIME_SPREADSHEET_ID;
+      const tabName =
+        options.tabName || process.env.GOOGLE_WORKTIME_TAB_NAME || "Worktime";
+      const limit = options.limit || 20;
+
+      if (!spreadsheetId) {
+        throw new Error(
+          "GOOGLE_WORKTIME_SPREADSHEET_ID environment variable is not set",
+        );
+      }
+
+      // Read all data from the worktime sheet
+      const range = `${tabName}!A:L`; // Covers all columns in the CSV
+      const rows = await this.readSheetData(spreadsheetId, range);
+
+      if (rows.length === 0) {
+        return [];
+      }
+
+      // First row is headers
+      const headers = rows[0];
+      const dataRows = rows.slice(1);
+
+      // Find email column index (should be column 1, index 1)
+      const emailColumnIndex = headers.findIndex(
+        (h) => h && h.toLowerCase().includes("email"),
+      );
+
+      if (emailColumnIndex === -1) {
+        throw new Error("Email column not found in sheet headers");
+      }
+
+      // Filter rows by email (case-insensitive)
+      const userRecords = dataRows
+        .filter((row) => {
+          const rowEmail = row[emailColumnIndex];
+          return rowEmail && rowEmail.toLowerCase() === email.toLowerCase();
+        })
+        .map((row) => {
+          // Map row data to object with named properties
+          return {
+            date: row[0] || "",
+            email: row[1] || "",
+            name: row[2] || "",
+            projectCode: row[3] || "",
+            projectName: row[4] || "",
+            startTime: row[5] || "",
+            endTime: row[6] || "",
+            workingPlace: row[7] || "",
+            taskSummary: row[8] || "",
+            createdAt: row[9] || "",
+            workingDuration: row[10] || "",
+            displayName: row[11] || row[2] || "", // Fallback to name column if second name column is empty
+          };
+        })
+        .slice(0, limit); // Limit results
+
+      console.log(`Found ${userRecords.length} worktime records for ${email}`);
+      return userRecords;
+    } catch (error) {
+      console.error(`Error fetching worktime records for ${email}:`, error);
       throw error;
     }
   }
