@@ -89,32 +89,77 @@ const projectSelectionWorktimeCallback = async ({
       // Continue with empty task codes - will show empty dropdown
     }
 
-    // Open time entry modal for the first project
-    const firstProject = selectedProjects[0].value;
-    const projectInfo = PROJECT_INFO[firstProject];
     const workingPlaceLabel =
       WORKING_PLACE_LABELS[workingPlace] || workingPlace;
 
-    // Get task codes for the current project
-    const projectTaskCodes = taskCodes[projectInfo.taskCodeColumn] || [];
-    const taskCodeOptions = projectTaskCodes.map((code) => ({
-      text: { type: "plain_text", text: code },
-      value: code,
-    }));
+    // Build task code selection blocks for each selected project
+    const taskCodeBlocks = [];
 
-    // Acknowledge with update response to replace the project selection modal
+    selectedProjects.forEach((project, index) => {
+      const projectInfo = PROJECT_INFO[project.value];
+      const projectTaskCodes = taskCodes[projectInfo.taskCodeColumn] || [];
+      const options = projectTaskCodes.map((code) => ({
+        text: { type: "plain_text", text: code },
+        value: code,
+      }));
+
+      if (index > 0) {
+        taskCodeBlocks.push({
+          type: "divider",
+        });
+      }
+
+      taskCodeBlocks.push({
+        type: "section",
+        text: {
+          type: "mrkdwn",
+          text: `*${projectInfo.displayName}*`,
+        },
+      });
+
+      taskCodeBlocks.push({
+        type: "input",
+        block_id: `task_codes_${project.value}`,
+        label: {
+          type: "plain_text",
+          text: "Task Codes",
+        },
+        element: {
+          type: "multi_static_select",
+          action_id: "task_codes",
+          placeholder: {
+            type: "plain_text",
+            text: "Select task codes for this project",
+          },
+          options:
+            options.length > 0
+              ? options
+              : [
+                  {
+                    text: {
+                      type: "plain_text",
+                      text: "No task codes available",
+                    },
+                    value: "none",
+                  },
+                ],
+        },
+      });
+    });
+
+    // Acknowledge with update response to open task code selection modal
     await ack({
       response_action: "update",
       view: {
         type: "modal",
-        callback_id: "worktime_entry_modal",
+        callback_id: "task_code_selection_modal",
         title: {
           type: "plain_text",
-          text: "파트타임 근무 기록",
+          text: "Task Code 선택",
         },
         submit: {
           type: "plain_text",
-          text: "제출",
+          text: "다음",
         },
         close: {
           type: "plain_text",
@@ -122,108 +167,17 @@ const projectSelectionWorktimeCallback = async ({
         },
         private_metadata: JSON.stringify({
           selectedProjects: selectedProjects.map((p) => p.value),
-          currentProjectIndex: 0,
           createdDate,
           userEmail,
           userName,
           workingPlace,
-          taskCodes: taskCodes, // Store task codes for next modal
         }),
-        blocks: [
-          {
-            type: "section",
-            text: {
-              type: "mrkdwn",
-              text: `*프로젝트:* ${projectInfo.name}\n*날짜:* ${createdDate}\n*근무 장소:* ${workingPlaceLabel}`,
-            },
-          },
-          {
-            type: "divider",
-          },
-          {
-            type: "input",
-            block_id: "task_code_block",
-            label: {
-              type: "plain_text",
-              text: "Task Code",
-            },
-            element: {
-              type: "multi_static_select",
-              action_id: "task_code",
-              placeholder: {
-                type: "plain_text",
-                text: "Select task codes",
-              },
-              options:
-                taskCodeOptions.length > 0
-                  ? taskCodeOptions
-                  : [
-                      {
-                        text: {
-                          type: "plain_text",
-                          text: "No task codes available",
-                        },
-                        value: "none",
-                      },
-                    ],
-            },
-          },
-          {
-            type: "input",
-            block_id: "time_start_block",
-            label: {
-              type: "plain_text",
-              text: "시작 시간",
-            },
-            element: {
-              type: "timepicker",
-              action_id: "time_start",
-              placeholder: {
-                type: "plain_text",
-                text: "시간 선택",
-              },
-            },
-          },
-          {
-            type: "input",
-            block_id: "time_end_block",
-            label: {
-              type: "plain_text",
-              text: "종료 시간",
-            },
-            element: {
-              type: "timepicker",
-              action_id: "time_end",
-              placeholder: {
-                type: "plain_text",
-                text: "시간 선택",
-              },
-            },
-          },
-          {
-            type: "input",
-            block_id: "reason_block",
-            optional: true,
-            label: {
-              type: "plain_text",
-              text: "진행 업무",
-            },
-            element: {
-              type: "plain_text_input",
-              action_id: "reason",
-              multiline: true,
-              placeholder: {
-                type: "plain_text",
-                text: "오늘 진행한 업무 리스트를 간략하게 작성해주세요.",
-              },
-            },
-          },
-        ],
+        blocks: taskCodeBlocks,
       },
     });
 
     logger.info(
-      `Worktime entry modal opened for project ${firstProject} by user ${userId}`,
+      `Task code selection modal opened for projects ${selectedProjects.map((p) => p.value).join(", ")} by user ${userId}`,
     );
   } catch (error) {
     logger.error("Error handling project selection for worktime:", error);

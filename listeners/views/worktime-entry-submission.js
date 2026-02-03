@@ -12,26 +12,24 @@ const worktimeEntrySubmissionCallback = async ({
   logger,
 }) => {
   try {
-    // Parse metadata first to get current project index
+    // Parse metadata first to get current pair index
     const metadata = view.private_metadata
       ? JSON.parse(view.private_metadata)
       : {};
     const {
-      selectedProjects = [],
-      currentProjectIndex = 0,
+      projectTaskCodePairs = [],
+      currentPairIndex = 0,
       createdDate,
       userEmail,
       userName,
       workingPlace,
-      taskCodes = { craver: [], lg: [], encar: [] }, // Task codes from metadata
     } = metadata;
 
-    // Extract form values using dynamic block IDs (with fallback for first project)
+    // Extract form values using dynamic block IDs (with fallback for first entry)
     const formValues = view.state.values;
-    const timeStartBlockId = `time_start_block_${currentProjectIndex}`;
-    const timeEndBlockId = `time_end_block_${currentProjectIndex}`;
-    const reasonBlockId = `reason_block_${currentProjectIndex}`;
-    const taskCodeBlockId = `task_code_block_${currentProjectIndex}`;
+    const timeStartBlockId = `time_start_block_${currentPairIndex}`;
+    const timeEndBlockId = `time_end_block_${currentPairIndex}`;
+    const reasonBlockId = `reason_block_${currentPairIndex}`;
 
     const timeStart = (
       formValues[timeStartBlockId] || formValues.time_start_block
@@ -40,24 +38,19 @@ const worktimeEntrySubmissionCallback = async ({
       ?.time_end?.selected_time;
     const reason = (formValues[reasonBlockId] || formValues.reason_block)
       ?.reason?.value;
-    const taskCodeSelection = (
-      formValues[taskCodeBlockId] || formValues.task_code_block
-    )?.task_code?.selected_options;
-    const taskCode = taskCodeSelection
-      ? taskCodeSelection.map((opt) => opt.value).join(", ")
-      : "";
 
     logger.info("Parsed metadata:", {
-      selectedProjects,
-      currentProjectIndex,
-      totalProjects: selectedProjects.length,
+      projectTaskCodePairs,
+      currentPairIndex,
+      totalPairs: projectTaskCodePairs.length,
       workingPlace,
       createdDate,
     });
 
-    // Get current project and working place label
-    const currentProject = selectedProjects[currentProjectIndex];
-    const projectInfo = PROJECT_INFO[currentProject];
+    // Get current project-task code pair
+    const currentPair = projectTaskCodePairs[currentPairIndex];
+    const projectInfo = PROJECT_INFO[currentPair.project];
+    const taskCode = currentPair.taskCode;
     const workingPlaceLabel = workingPlace
       ? WORKING_PLACE_LABELS[workingPlace] || workingPlace
       : "N/A";
@@ -98,11 +91,11 @@ const worktimeEntrySubmissionCallback = async ({
       date: createdDate,
       email: finalUserEmail,
       name: finalUserName,
-      project: projectInfo?.name || currentProject, // Simple name (Craver, LG전자, Encar)
-      projectCode: projectInfo?.code || currentProject,
+      project: projectInfo?.name || currentPair.project, // Simple name (Craver, LG전자, Encar)
+      projectCode: projectInfo?.code || currentPair.project,
       projectName:
-        projectInfo?.displayName || projectInfo?.name || currentProject,
-      taskCode: taskCode || "N/A", // Add task code
+        projectInfo?.displayName || projectInfo?.name || currentPair.project,
+      taskCode: taskCode,
       startTime: timeStart,
       endTime: timeEnd,
       workingFormat: workingPlaceLabel,
@@ -123,7 +116,9 @@ const worktimeEntrySubmissionCallback = async ({
       }
 
       await sheetsClient.appendTimeRecord(worktimeData, spreadsheetId, tabName);
-      logger.info("Worktime record saved to Google Sheets successfully");
+      logger.info(
+        `Worktime record saved to Google Sheets successfully for ${currentPair.project} - ${taskCode}`,
+      );
 
       // Send notifications to configured recipients
       const recipients =
@@ -152,22 +147,22 @@ const worktimeEntrySubmissionCallback = async ({
       }
 
       // Check if there are more projects to process
-      const nextProjectIndex = currentProjectIndex + 1;
+      const nextPairIndex = currentPairIndex + 1;
 
-      logger.info("Checking for more projects:", {
-        currentProjectIndex,
-        nextProjectIndex,
-        totalProjects: selectedProjects.length,
-        hasMoreProjects: nextProjectIndex < selectedProjects.length,
+      logger.info("Checking for more project-task pairs:", {
+        currentPairIndex,
+        nextPairIndex,
+        totalPairs: projectTaskCodePairs.length,
+        hasMorePairs: nextPairIndex < projectTaskCodePairs.length,
       });
 
-      if (nextProjectIndex < selectedProjects.length) {
-        // Open modal for next project
-        const nextProject = selectedProjects[nextProjectIndex];
-        const nextProjectInfo = PROJECT_INFO[nextProject];
+      if (nextPairIndex < projectTaskCodePairs.length) {
+        // Open modal for next project-task code pair
+        const nextPair = projectTaskCodePairs[nextPairIndex];
+        const nextProjectInfo = PROJECT_INFO[nextPair.project];
 
         logger.info(
-          `Opening modal for next project: ${nextProject} (${nextProjectIndex + 1}/${selectedProjects.length})`,
+          `Opening modal for next pair: ${nextPair.project} - ${nextPair.taskCode} (${nextPairIndex + 1}/${projectTaskCodePairs.length})`,
         );
 
         await ack({
@@ -188,20 +183,19 @@ const worktimeEntrySubmissionCallback = async ({
               text: "취소",
             },
             private_metadata: JSON.stringify({
-              selectedProjects,
-              currentProjectIndex: nextProjectIndex,
+              projectTaskCodePairs,
+              currentPairIndex: nextPairIndex,
               createdDate,
               userEmail: finalUserEmail,
               userName: finalUserName,
               workingPlace,
-              taskCodes: taskCodes, // Pass task codes to next modal
             }),
             blocks: [
               {
                 type: "section",
                 text: {
                   type: "mrkdwn",
-                  text: `*프로젝트:* ${nextProjectInfo.displayName || nextProjectInfo.name}\n*날짜:* ${createdDate}\n*근무 장소:* ${workingPlaceLabel}`,
+                  text: `*프로젝트:* ${nextProjectInfo.displayName || nextProjectInfo.name}\\n*Task Code:* ${nextPair.taskCode}\\n*날짜:* ${createdDate}\\n*근무 장소:* ${workingPlaceLabel}`,
                 },
               },
               {
@@ -209,42 +203,7 @@ const worktimeEntrySubmissionCallback = async ({
               },
               {
                 type: "input",
-                block_id: `task_code_block_${nextProjectIndex}`,
-                label: {
-                  type: "plain_text",
-                  text: "Task Code",
-                },
-                element: {
-                  type: "multi_static_select",
-                  action_id: "task_code",
-                  placeholder: {
-                    type: "plain_text",
-                    text: "Select task codes",
-                  },
-                  options: (() => {
-                    const nextProjectTaskCodes =
-                      taskCodes[nextProjectInfo.taskCodeColumn] || [];
-                    const options = nextProjectTaskCodes.map((code) => ({
-                      text: { type: "plain_text", text: code },
-                      value: code,
-                    }));
-                    return options.length > 0
-                      ? options
-                      : [
-                          {
-                            text: {
-                              type: "plain_text",
-                              text: "No task codes available",
-                            },
-                            value: "none",
-                          },
-                        ];
-                  })(),
-                },
-              },
-              {
-                type: "input",
-                block_id: `time_start_block_${nextProjectIndex}`,
+                block_id: `time_start_block_${nextPairIndex}`,
                 label: {
                   type: "plain_text",
                   text: "시작 시간",
@@ -260,7 +219,7 @@ const worktimeEntrySubmissionCallback = async ({
               },
               {
                 type: "input",
-                block_id: `time_end_block_${nextProjectIndex}`,
+                block_id: `time_end_block_${nextPairIndex}`,
                 label: {
                   type: "plain_text",
                   text: "종료 시간",
@@ -276,7 +235,7 @@ const worktimeEntrySubmissionCallback = async ({
               },
               {
                 type: "input",
-                block_id: `reason_block_${nextProjectIndex}`,
+                block_id: `reason_block_${nextPairIndex}`,
                 optional: true,
                 label: {
                   type: "plain_text",
