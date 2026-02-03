@@ -98,23 +98,23 @@ const partTimeEntryShortcutCallback = async ({
                 {
                   text: {
                     type: "plain_text",
-                    text: "MTM*크레이버코퍼레이션_SKIN1004_2503",
+                    text: "Craver",
                   },
-                  value: "MTM2503360",
+                  value: "craver",
                 },
                 {
                   text: {
                     type: "plain_text",
-                    text: "SOM*엘지전자*LG전자YT_2501",
+                    text: "LG전자",
                   },
-                  value: "MTN2501651",
+                  value: "lg",
                 },
                 {
                   text: {
                     type: "plain_text",
-                    text: "MTM*엔카닷컴_엔카_2501",
+                    text: "Encar",
                   },
-                  value: "MTM2501940",
+                  value: "encar",
                 },
               ],
             },

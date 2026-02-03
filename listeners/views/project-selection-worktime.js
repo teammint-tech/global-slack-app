@@ -1,11 +1,25 @@
+import sheetsClient from "../../utils/googleSheetsClient.js";
+
 // 프로젝트 매핑 정보
 const PROJECT_INFO = {
-  MTM2503360: {
+  craver: {
     code: "MTM2503360",
-    name: "MTM*크레이버코퍼레이션_SKIN1004_2503",
+    name: "Craver",
+    displayName: "MTM*크레이버코퍼레이션_SKIN1004_2503",
+    taskCodeColumn: "craver",
   },
-  MTN2501651: { code: "MTN2501651", name: "SOM*엘지전자*LG전자YT_2501" },
-  MTM2501940: { code: "MTM2501940", name: "MTM*엔카닷컴_엔카_2501" },
+  lg: {
+    code: "MTN2501651",
+    name: "LG전자",
+    displayName: "SOM*엘지전자*LG전자YT_2501",
+    taskCodeColumn: "lg",
+  },
+  encar: {
+    code: "MTM2501940",
+    name: "Encar",
+    displayName: "MTM*엔카닷컴_엔카_2501",
+    taskCodeColumn: "encar",
+  },
 };
 
 // 근무 장소 라벨 매핑
@@ -65,11 +79,28 @@ const projectSelectionWorktimeCallback = async ({
     const userName =
       userInfo.user.profile.real_name || userInfo.user.name || "N/A";
 
+    // Fetch task codes from Google Sheets
+    let taskCodes = { craver: [], lg: [], encar: [] };
+    try {
+      taskCodes = await sheetsClient.getTaskCodes();
+      logger.info("Task codes fetched successfully");
+    } catch (error) {
+      logger.error("Failed to fetch task codes:", error);
+      // Continue with empty task codes - will show empty dropdown
+    }
+
     // Open time entry modal for the first project
     const firstProject = selectedProjects[0].value;
     const projectInfo = PROJECT_INFO[firstProject];
     const workingPlaceLabel =
       WORKING_PLACE_LABELS[workingPlace] || workingPlace;
+
+    // Get task codes for the current project
+    const projectTaskCodes = taskCodes[projectInfo.taskCodeColumn] || [];
+    const taskCodeOptions = projectTaskCodes.map((code) => ({
+      text: { type: "plain_text", text: code },
+      value: code,
+    }));
 
     // Acknowledge with update response to replace the project selection modal
     await ack({
@@ -96,6 +127,7 @@ const projectSelectionWorktimeCallback = async ({
           userEmail,
           userName,
           workingPlace,
+          taskCodes: taskCodes, // Store task codes for next modal
         }),
         blocks: [
           {
@@ -107,6 +139,34 @@ const projectSelectionWorktimeCallback = async ({
           },
           {
             type: "divider",
+          },
+          {
+            type: "input",
+            block_id: "task_code_block",
+            label: {
+              type: "plain_text",
+              text: "Task Code",
+            },
+            element: {
+              type: "static_select",
+              action_id: "task_code",
+              placeholder: {
+                type: "plain_text",
+                text: "Select task code",
+              },
+              options:
+                taskCodeOptions.length > 0
+                  ? taskCodeOptions
+                  : [
+                      {
+                        text: {
+                          type: "plain_text",
+                          text: "No task codes available",
+                        },
+                        value: "none",
+                      },
+                    ],
+            },
           },
           {
             type: "input",

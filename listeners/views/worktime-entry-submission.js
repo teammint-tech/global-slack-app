@@ -23,6 +23,7 @@ const worktimeEntrySubmissionCallback = async ({
       userEmail,
       userName,
       workingPlace,
+      taskCodes = { craver: [], lg: [], encar: [] }, // Task codes from metadata
     } = metadata;
 
     // Extract form values using dynamic block IDs (with fallback for first project)
@@ -30,6 +31,7 @@ const worktimeEntrySubmissionCallback = async ({
     const timeStartBlockId = `time_start_block_${currentProjectIndex}`;
     const timeEndBlockId = `time_end_block_${currentProjectIndex}`;
     const reasonBlockId = `reason_block_${currentProjectIndex}`;
+    const taskCodeBlockId = `task_code_block_${currentProjectIndex}`;
 
     const timeStart = (
       formValues[timeStartBlockId] || formValues.time_start_block
@@ -38,6 +40,8 @@ const worktimeEntrySubmissionCallback = async ({
       ?.time_end?.selected_time;
     const reason = (formValues[reasonBlockId] || formValues.reason_block)
       ?.reason?.value;
+    const taskCode = (formValues[taskCodeBlockId] || formValues.task_code_block)
+      ?.task_code?.selected_option?.value;
 
     logger.info("Parsed metadata:", {
       selectedProjects,
@@ -91,7 +95,9 @@ const worktimeEntrySubmissionCallback = async ({
       email: finalUserEmail,
       name: finalUserName,
       projectCode: currentProject,
-      projectName: projectInfo?.name || currentProject,
+      projectName:
+        projectInfo?.displayName || projectInfo?.name || currentProject,
+      taskCode: taskCode || "N/A", // Add task code
       startTime: timeStart,
       endTime: timeEnd,
       workingFormat: workingPlaceLabel,
@@ -103,7 +109,7 @@ const worktimeEntrySubmissionCallback = async ({
     // Write to Google Sheets
     try {
       const spreadsheetId = process.env.GOOGLE_SPREADSHEET_ID_WORKTIME;
-      const tabName = "Worktime";
+      const tabName = "Worktime ver2";
 
       if (!spreadsheetId) {
         throw new Error(
@@ -128,7 +134,7 @@ const worktimeEntrySubmissionCallback = async ({
                 type: "section",
                 text: {
                   type: "mrkdwn",
-                  text: `*⏰ 새로운 파트타임 근무 기록*\n\n*신청자:* ${finalUserName}\n*이메일:* ${finalUserEmail}\n*프로젝트:* ${projectInfo?.name || currentProject}\n*날짜:* ${createdDate}\n*근무 장소:* ${workingPlaceLabel}\n*시작 시간:* ${timeStart}\n*종료 시간:* ${timeEnd}\n*진행 업무:*\n${reason}`,
+                  text: `*⏰ 새로운 파트타임 근무 기록*\n\n*신청자:* ${finalUserName}\n*이메일:* ${finalUserEmail}\n*프로젝트:* ${projectInfo?.displayName || projectInfo?.name || currentProject}\n*Task Code:* ${taskCode || "N/A"}\n*날짜:* ${createdDate}\n*근무 장소:* ${workingPlaceLabel}\n*시작 시간:* ${timeStart}\n*종료 시간:* ${timeEnd}\n*진행 업무:*\n${reason}`,
                 },
               },
             ],
@@ -183,17 +189,53 @@ const worktimeEntrySubmissionCallback = async ({
               userEmail: finalUserEmail,
               userName: finalUserName,
               workingPlace,
+              taskCodes: taskCodes, // Pass task codes to next modal
             }),
             blocks: [
               {
                 type: "section",
                 text: {
                   type: "mrkdwn",
-                  text: `*프로젝트:* ${nextProjectInfo.name}\n*날짜:* ${createdDate}\n*근무 장소:* ${workingPlaceLabel}`,
+                  text: `*프로젝트:* ${nextProjectInfo.displayName || nextProjectInfo.name}\n*날짜:* ${createdDate}\n*근무 장소:* ${workingPlaceLabel}`,
                 },
               },
               {
                 type: "divider",
+              },
+              {
+                type: "input",
+                block_id: `task_code_block_${nextProjectIndex}`,
+                label: {
+                  type: "plain_text",
+                  text: "Task Code",
+                },
+                element: {
+                  type: "static_select",
+                  action_id: "task_code",
+                  placeholder: {
+                    type: "plain_text",
+                    text: "Select task code",
+                  },
+                  options: (() => {
+                    const nextProjectTaskCodes =
+                      taskCodes[nextProjectInfo.taskCodeColumn] || [];
+                    const options = nextProjectTaskCodes.map((code) => ({
+                      text: { type: "plain_text", text: code },
+                      value: code,
+                    }));
+                    return options.length > 0
+                      ? options
+                      : [
+                          {
+                            text: {
+                              type: "plain_text",
+                              text: "No task codes available",
+                            },
+                            value: "none",
+                          },
+                        ];
+                  })(),
+                },
               },
               {
                 type: "input",

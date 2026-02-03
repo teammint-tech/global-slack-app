@@ -247,6 +247,64 @@ class GoogleSheetsClient {
   }
 
   /**
+   * Task Code 정보를 구글 시트에서 가져오기
+   * Fetch task codes from Google Sheets for project selection
+   *
+   * @param {Object} options - Optional configuration
+   * @param {string} options.spreadsheetId - Google Spreadsheet ID (default: from env)
+   * @param {string} options.tabName - Tab name (default: from env)
+   * @returns {Object} - Object with task codes for each project { craver: [], lg: [], encar: [] }
+   */
+  async getTaskCodes(options = {}) {
+    try {
+      const spreadsheetId =
+        options.spreadsheetId ||
+        process.env.GOOGLE_TASK_CODES_SPREADSHEET_ID ||
+        "1rE8c0ciGPbNcf0xDOucpnosM25AkQrarVu9DFISGSu4";
+      const tabName =
+        options.tabName || process.env.GOOGLE_TASK_CODES_TAB_NAME || "Sheet1";
+
+      if (!spreadsheetId) {
+        throw new Error("Task codes spreadsheet ID is not configured");
+      }
+
+      // Read columns A, B, C
+      const range = `${tabName}!A:C`;
+      const rows = await this.readSheetData(spreadsheetId, range);
+
+      if (rows.length === 0) {
+        console.warn("No task codes found in sheet");
+        return { craver: [], lg: [], encar: [] };
+      }
+
+      // Extract task codes from each column, filtering out empty values
+      const craverCodes = rows
+        .map((row) => row[0])
+        .filter((code) => code && code.trim() !== "");
+      const lgCodes = rows
+        .map((row) => row[1])
+        .filter((code) => code && code.trim() !== "");
+      const encarCodes = rows
+        .map((row) => row[2])
+        .filter((code) => code && code.trim() !== "");
+
+      const taskCodes = {
+        craver: craverCodes,
+        lg: lgCodes,
+        encar: encarCodes,
+      };
+
+      console.log(
+        `Fetched task codes - Craver: ${craverCodes.length}, LG: ${lgCodes.length}, Encar: ${encarCodes.length}`,
+      );
+      return taskCodes;
+    } catch (error) {
+      console.error("Error fetching task codes:", error);
+      throw error;
+    }
+  }
+
+  /**
    * 시트의 헤더 행 설정 (초기 설정용)
    * Set up header row in the sheet (for initial setup)
    *
