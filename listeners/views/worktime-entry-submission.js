@@ -1,24 +1,13 @@
-import sheetsClient from "../../utils/googleSheetsClient.js";
-import debugLog from "../../utils/debugLogger.js";
-import {
-  PROJECT_INFO,
-  WORKING_PLACE_LABELS,
-} from "./project-selection-worktime.js";
-import { createWorktimeEntryView } from "./view-utils.js";
+import debugLog from '../../utils/debugLogger.js';
+import sheetsClient from '../../utils/googleSheetsClient.js';
+import { PROJECT_INFO, WORKING_PLACE_LABELS } from './project-selection-worktime.js';
+import { createWorktimeEntryView } from './view-utils.js';
 
-const worktimeEntrySubmissionCallback = async ({
-  ack,
-  view,
-  body,
-  client,
-  logger,
-}) => {
-  debugLog("=== WORKTIME SUBMISSION HANDLER TRIGGERED ===");
+const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger }) => {
+  debugLog('=== WORKTIME SUBMISSION HANDLER TRIGGERED ===');
   try {
     // 1. Parse Metadata & Extract Values
-    const metadata = view.private_metadata
-      ? JSON.parse(view.private_metadata)
-      : {};
+    const metadata = view.private_metadata ? JSON.parse(view.private_metadata) : {};
     let {
       projectTaskCodePairs = [],
       currentPairIndex: rawPairIndex = 0,
@@ -27,20 +16,19 @@ const worktimeEntrySubmissionCallback = async ({
       userName,
       workingPlace,
       uploadResults = [],
+      previousEndTime,
     } = metadata;
 
-    const currentPairIndex = parseInt(rawPairIndex, 10);
+    const currentPairIndex = Number.parseInt(rawPairIndex, 10);
     const formValues = view.state.values;
 
-    const timeStart =
-      formValues.time_start_block?.time_start?.selected_time;
-    const timeEnd =
-      formValues.time_end_block?.time_end?.selected_time;
+    const timeStart = formValues.time_start_block?.time_start?.selected_time;
+    const timeEnd = formValues.time_end_block?.time_end?.selected_time;
     const reason = formValues.reason_block?.reason?.value;
 
     const userId = body.user.id;
 
-    debugLog("Workflow State", {
+    debugLog('Workflow State', {
       currentPairIndex,
       totalPairs: projectTaskCodePairs.length,
       previousResults: uploadResults.length,
@@ -53,17 +41,14 @@ const worktimeEntrySubmissionCallback = async ({
     }
 
     const projectInfo = PROJECT_INFO[currentPair.project];
-    const workingPlaceLabel = workingPlace
-      ? WORKING_PLACE_LABELS[workingPlace] || workingPlace
-      : "N/A";
+    const workingPlaceLabel = workingPlace ? WORKING_PLACE_LABELS[workingPlace] || workingPlace : 'N/A';
 
     // 사용자 정보 없으면 Slack에서 가져오기
     if (!userEmail || !userName) {
-      debugLog("Fetching user info from Slack", { userId });
+      debugLog('Fetching user info from Slack', { userId });
       const userInfo = await client.users.info({ user: userId });
-      userEmail = userInfo.user.profile.email || "N/A";
-      userName =
-        userInfo.user.profile.real_name || userInfo.user.name || "N/A";
+      userEmail = userInfo.user.profile.email || 'N/A';
+      userName = userInfo.user.profile.real_name || userInfo.user.name || 'N/A';
     }
 
     const entryData = {
@@ -72,8 +57,7 @@ const worktimeEntrySubmissionCallback = async ({
       name: userName,
       project: projectInfo?.name || currentPair.project,
       projectCode: projectInfo?.code || currentPair.project,
-      projectName:
-        projectInfo?.displayName || projectInfo?.name || currentPair.project,
+      projectName: projectInfo?.displayName || projectInfo?.name || currentPair.project,
       taskCode: currentPair.taskCode,
       startTime: timeStart,
       endTime: timeEnd,
@@ -83,18 +67,18 @@ const worktimeEntrySubmissionCallback = async ({
 
     // 3. 즉시 Google Sheets에 업로드 (서버리스 환경 호환)
     const spreadsheetId = process.env.GOOGLE_SPREADSHEET_ID_WORKTIME;
-    const tabName = "Worktime ver2";
+    const tabName = 'Worktime ver2';
     let uploadSuccess = false;
 
     debugLog(`Uploading entry ${currentPairIndex + 1}/${projectTaskCodePairs.length}`, {
-      spreadsheetId: spreadsheetId ? `${spreadsheetId.substring(0, 8)}...` : "MISSING",
+      spreadsheetId: spreadsheetId ? `${spreadsheetId.substring(0, 8)}...` : 'MISSING',
       tabName,
       taskCode: entryData.taskCode,
       projectCode: entryData.projectCode,
     });
 
     if (!spreadsheetId) {
-      debugLog("ERROR: Missing GOOGLE_SPREADSHEET_ID_WORKTIME env var");
+      debugLog('ERROR: Missing GOOGLE_SPREADSHEET_ID_WORKTIME env var');
     } else {
       try {
         await sheetsClient.appendTimeRecord(entryData, spreadsheetId, tabName);
@@ -122,7 +106,7 @@ const worktimeEntrySubmissionCallback = async ({
       debugLog(`Showing next pair: ${nextPairIndex}`);
 
       await ack({
-        response_action: "update",
+        response_action: 'update',
         view: createWorktimeEntryView({
           projectTaskCodePairs,
           currentPairIndex: nextPairIndex,
@@ -141,7 +125,7 @@ const worktimeEntrySubmissionCallback = async ({
     const successCount = uploadResults.filter((r) => r.success).length;
     const failedResults = uploadResults.filter((r) => !r.success);
 
-    debugLog("=== ALL UPLOADS COMPLETE ===", {
+    debugLog('=== ALL UPLOADS COMPLETE ===', {
       total: uploadResults.length,
       success: successCount,
       failed: failedResults.length,
@@ -150,23 +134,23 @@ const worktimeEntrySubmissionCallback = async ({
 
     const resultText =
       failedResults.length === 0
-        ? `*✅ 모든 파트타임 근무 기록이 성공적으로 저장되었습니다!*\n\n*제출된 항목:*\n${uploadResults.map((r, i) => `${i + 1}. ${PROJECT_INFO[r.project]?.name || r.project} - ${r.taskCode}`).join("\n")}\n\n*제출 시간:* ${new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}`
-        : `*⚠️ 일부 기록 저장에 실패했습니다.*\n\n*성공:* ${successCount}건\n*실패:* ${failedResults.length}건\n\n*실패 항목:*\n${failedResults.map((f) => `- ${PROJECT_INFO[f.project]?.name || f.project} / ${f.taskCode}`).join("\n")}\n\n잠시 후 다시 시도하거나 관리자에게 문의해주세요.`;
+        ? `*✅ 모든 파트타임 근무 기록이 성공적으로 저장되었습니다!*\n\n*제출된 항목:*\n${uploadResults.map((r, i) => `${i + 1}. ${PROJECT_INFO[r.project]?.name || r.project} - ${r.taskCode}`).join('\n')}\n\n*제출 시간:* ${new Date().toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })}`
+        : `*⚠️ 일부 기록 저장에 실패했습니다.*\n\n*성공:* ${successCount}건\n*실패:* ${failedResults.length}건\n\n*실패 항목:*\n${failedResults.map((f) => `- ${PROJECT_INFO[f.project]?.name || f.project} / ${f.taskCode}`).join('\n')}\n\n잠시 후 다시 시도하거나 관리자에게 문의해주세요.`;
 
     await ack({
-      response_action: "update",
+      response_action: 'update',
       view: {
-        type: "modal",
-        callback_id: "worktime_completion_modal",
+        type: 'modal',
+        callback_id: 'worktime_completion_modal',
         title: {
-          type: "plain_text",
-          text: failedResults.length === 0 ? "✅ 제출 완료" : "⚠️ 일부 실패",
+          type: 'plain_text',
+          text: failedResults.length === 0 ? '✅ 제출 완료' : '⚠️ 일부 실패',
         },
-        close: { type: "plain_text", text: "닫기" },
+        close: { type: 'plain_text', text: '닫기' },
         blocks: [
           {
-            type: "section",
-            text: { type: "mrkdwn", text: resultText },
+            type: 'section',
+            text: { type: 'mrkdwn', text: resultText },
           },
         ],
       },
@@ -174,39 +158,35 @@ const worktimeEntrySubmissionCallback = async ({
 
     // 6. 알림 전송 (ack 이후, 핸들러 리턴 전에 실행)
     if (successCount > 0) {
-      const recipients =
-        process.env.TIME_ENTRY_NOTIFICATION_RECIPIENTS?.split(",") || [];
+      const recipients = process.env.TIME_ENTRY_NOTIFICATION_RECIPIENTS?.split(',') || [];
 
       const notificationText = uploadResults
         .filter((r) => r.success)
-        .map(
-          (r) =>
-            `- *${PROJECT_INFO[r.project]?.name || r.project}* / ${r.taskCode} (${r.startTime}~${r.endTime})`,
-        )
-        .join("\n");
+        .map((r) => `- *${PROJECT_INFO[r.project]?.name || r.project}* / ${r.taskCode} (${r.startTime}~${r.endTime})`)
+        .join('\n');
 
       for (const recipientId of recipients) {
         try {
           await client.chat.postMessage({
             channel: recipientId.trim(),
-            text: `새로운 파트타임 근무 기록이 접수되었습니다`,
+            text: '새로운 파트타임 근무 기록이 접수되었습니다',
             blocks: [
               {
-                type: "section",
+                type: 'section',
                 text: {
-                  type: "mrkdwn",
+                  type: 'mrkdwn',
                   text: `*⏰ 새로운 파트타임 근무 기록 (${successCount}건)*\n\n*신청자:* ${userName}\n*이메일:* ${userEmail}\n*날짜:* ${createdDate}\n\n${notificationText}`,
                 },
               },
             ],
           });
         } catch (e) {
-          debugLog("Notification send error", e);
+          debugLog('Notification send error', e);
         }
       }
     }
   } catch (error) {
-    debugLog("HANDLER CRITICAL ERROR", error);
+    debugLog('HANDLER CRITICAL ERROR', error);
     await ack();
   }
 };
