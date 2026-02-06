@@ -22,6 +22,7 @@ const createWorktimeEntryView = ({
   userName,
   workingPlace,
   uploadResults = [],
+  previousEndTime,
 }) => {
   const currentPair = projectTaskCodePairs[currentPairIndex];
   const projectInfo = PROJECT_INFO[currentPair.project];
@@ -58,7 +59,9 @@ const createWorktimeEntryView = ({
         element: {
           type: "timepicker",
           action_id: "time_start",
-          placeholder: { type: "plain_text", text: "시간 선택" },
+          ...(previousEndTime
+            ? { initial_time: previousEndTime }
+            : { placeholder: { type: "plain_text", text: "시간 선택" } }),
         },
       },
       {

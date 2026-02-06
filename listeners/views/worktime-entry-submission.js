@@ -131,6 +131,7 @@ const worktimeEntrySubmissionCallback = async ({
           userName,
           workingPlace,
           uploadResults,
+          previousEndTime: timeEnd,
         }),
       });
       return;
