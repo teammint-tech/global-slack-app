@@ -132,44 +132,81 @@ const worktimeEntrySubmissionCallback = async ({
 
     (async () => {
       try {
-        console.log(`Starting Batch Upload of ${allEntries.length} entries...`);
+        debugLog("=== BATCH UPLOAD START ===", {
+          totalEntries: allEntries.length,
+          userId,
+          entries: allEntries.map((e) => ({
+            project: e.project,
+            taskCode: e.taskCode,
+            date: e.date,
+          })),
+        });
 
         // Fetch user info once if missing
         let finalEmail = userEmail;
         let finalName = userName;
         if (!finalEmail || !finalName) {
+          debugLog("Fetching user info from Slack", { userId });
           const userInfo = await client.users.info({ user: userId });
           finalEmail = userInfo.user.profile.email || "N/A";
           finalName =
             userInfo.user.profile.real_name || userInfo.user.name || "N/A";
+          debugLog("User info fetched", { finalEmail, finalName });
         }
 
         const spreadsheetId = process.env.GOOGLE_SPREADSHEET_ID_WORKTIME;
         const tabName = "Worktime ver2";
-        if (!spreadsheetId) throw new Error("Missing Spreadsheet ID");
+        debugLog("Upload config", {
+          spreadsheetId: spreadsheetId ? `${spreadsheetId.substring(0, 8)}...` : "MISSING",
+          tabName,
+          hasSpreadsheetId: !!spreadsheetId,
+        });
+        if (!spreadsheetId) throw new Error("Missing GOOGLE_SPREADSHEET_ID_WORKTIME env var");
 
         const failedEntries = [];
 
         // 순차적으로 업로드하여 API 경합 방지
-        for (const entry of allEntries) {
+        for (let i = 0; i < allEntries.length; i++) {
+          const entry = allEntries[i];
           const finalData = {
             ...entry,
             email: entry.email || finalEmail,
             name: entry.name || finalName,
           };
 
+          debugLog(`Uploading entry ${i + 1}/${allEntries.length}`, {
+            project: finalData.project,
+            projectCode: finalData.projectCode,
+            projectName: finalData.projectName,
+            taskCode: finalData.taskCode,
+            date: finalData.date,
+            startTime: finalData.startTime,
+            endTime: finalData.endTime,
+          });
+
           try {
-            await sheetsClient.appendTimeRecord(finalData, spreadsheetId, tabName);
-            console.log(`Uploaded: ${finalData.projectName} - ${finalData.taskCode}`);
+            const result = await sheetsClient.appendTimeRecord(finalData, spreadsheetId, tabName);
+            debugLog(`Upload SUCCESS ${i + 1}/${allEntries.length}`, {
+              taskCode: finalData.taskCode,
+              updatedRange: result?.updates?.updatedRange,
+            });
           } catch (uploadError) {
-            console.error(`Failed to upload entry: ${finalData.taskCode}`, uploadError);
+            debugLog(`Upload FAILED ${i + 1}/${allEntries.length}`, {
+              taskCode: finalData.taskCode,
+              error: uploadError.message,
+              code: uploadError.code,
+              status: uploadError.response?.status,
+              responseData: uploadError.response?.data,
+            });
             failedEntries.push(finalData);
           }
         }
 
-        debugLog("Batch Upload Complete", {
+        debugLog("=== BATCH UPLOAD COMPLETE ===", {
           total: allEntries.length,
+          success: allEntries.length - failedEntries.length,
           failed: failedEntries.length,
+          failedTasks: failedEntries.map((f) => f.taskCode),
         });
 
         // 알림 전송 (모든 성공 항목을 하나의 메시지로)
@@ -250,8 +287,7 @@ const worktimeEntrySubmissionCallback = async ({
           });
         }
       } catch (bgError) {
-        console.error("BATCH UPLOAD ERROR", bgError);
-        debugLog("BATCH UPLOAD ERROR", bgError.message);
+        debugLog("BATCH UPLOAD CRITICAL ERROR", bgError);
 
         await client.chat.postMessage({
           channel: userId,

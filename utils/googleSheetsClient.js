@@ -1,5 +1,6 @@
 import { google } from "googleapis";
 import dotenv from "dotenv";
+import debugLog from "./debugLogger.js";
 
 dotenv.config();
 
@@ -26,6 +27,12 @@ class GoogleSheetsClient {
 
     this._initPromise = (async () => {
       try {
+        debugLog("Sheets API initializing", {
+          serviceAccountEmail: process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
+          hasPrivateKey: !!process.env.GOOGLE_PRIVATE_KEY,
+          privateKeyLength: process.env.GOOGLE_PRIVATE_KEY?.length || 0,
+        });
+
         const auth = new google.auth.GoogleAuth({
           credentials: {
             client_email: process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
@@ -37,12 +44,12 @@ class GoogleSheetsClient {
         this.auth = await auth.getClient();
         this.sheets = google.sheets({ version: "v4", auth: this.auth });
 
-        console.log("Google Sheets API initialized successfully");
+        debugLog("Sheets API initialized successfully");
         return true;
       } catch (error) {
         // 초기화 실패 시 다음 호출에서 재시도 가능하도록 초기화
         this._initPromise = null;
-        console.error("Failed to initialize Google Sheets API:", error);
+        debugLog("Sheets API initialization FAILED", error);
         throw error;
       }
     })();
@@ -67,10 +74,20 @@ class GoogleSheetsClient {
    * @param {string} spreadsheetId - Google Spreadsheet ID
    * @param {string} tabName - 시트 탭 이름 (Sheet tab name)
    */
-  async appendTimeRecord(timeData, spreadsheetId, tabName) {
+  async appendTimeRecord(timeData, spreadsheetId, tabName, retries = 2) {
+    debugLog("appendTimeRecord called", {
+      spreadsheetId,
+      tabName,
+      taskCode: timeData.taskCode,
+      projectCode: timeData.projectCode,
+      sheetsInitialized: !!this.sheets,
+    });
+
     try {
       if (!this.sheets) {
+        debugLog("Sheets not initialized, calling initialize()");
         await this.initialize();
+        debugLog("Initialize complete", { sheetsReady: !!this.sheets });
       }
 
       const {
@@ -107,7 +124,6 @@ class GoogleSheetsClient {
 
       if (hasProjectInfo) {
         // Worktime format: Date, Email, Name, Project, Project Code, Project Name, Task Code, Start Time, End Time, Working Place, Notes, Timestamp
-        // Project field will be the simple name (Craver, LG전자, Encar)
         const projectSimpleName =
           timeData.project || projectName.split("_")[0] || "N/A";
         const taskCode = timeData.taskCode || "N/A";
@@ -145,24 +161,48 @@ class GoogleSheetsClient {
         },
       };
 
+      debugLog("Sheets API request", {
+        spreadsheetId,
+        range,
+        values,
+        hasProjectInfo,
+      });
+
       const response = await this.sheets.spreadsheets.values.append(request);
 
-      console.log(
-        `Time record appended to ${tabName} successfully (${hasProjectInfo ? "with" : "without"} project info):`,
-        response.data,
-      );
+      debugLog("Sheets API success", {
+        updatedRange: response.data.updates?.updatedRange,
+        updatedRows: response.data.updates?.updatedRows,
+        taskCode: timeData.taskCode,
+      });
       return response.data;
     } catch (error) {
-      console.error(`Error appending time record to ${tabName}:`, {
+      const errorInfo = {
         message: error.message,
         code: error.code,
         status: error.response?.status,
         statusText: error.response?.statusText,
+        responseData: error.response?.data,
         errors: error.errors,
         spreadsheetId,
         tabName,
         taskCode: timeData.taskCode,
-      });
+      };
+      debugLog("appendTimeRecord FAILED", errorInfo);
+
+      // 일시적 오류(429, 500, 503)에 대해 재시도
+      const retryableStatus = [429, 500, 503];
+      const status = error.response?.status || error.code;
+      if (retries > 0 && retryableStatus.includes(status)) {
+        const delay = (3 - retries) * 2000; // 2초, 4초 대기
+        debugLog(`Retrying in ${delay}ms (${retries} retries left)`, {
+          status,
+          taskCode: timeData.taskCode,
+        });
+        await new Promise((r) => setTimeout(r, delay));
+        return this.appendTimeRecord(timeData, spreadsheetId, tabName, retries - 1);
+      }
+
       throw error;
     }
   }
