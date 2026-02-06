@@ -11,31 +11,43 @@ class GoogleSheetsClient {
   constructor() {
     this.auth = null;
     this.sheets = null;
+    this._initPromise = null;
   }
 
   /**
-   * 서비스 계정으로 인증 초기화
-   * Initialize authentication with service account credentials
+   * 서비스 계정으로 인증 초기화 (동시 호출 방지 포함)
+   * Initialize authentication with service account credentials (with concurrent call guard)
    */
   async initialize() {
-    try {
-      const auth = new google.auth.GoogleAuth({
-        credentials: {
-          client_email: process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
-          private_key: process.env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g, "\n"),
-        },
-        scopes: ["https://www.googleapis.com/auth/spreadsheets"],
-      });
-
-      this.auth = await auth.getClient();
-      this.sheets = google.sheets({ version: "v4", auth: this.auth });
-
-      console.log("Google Sheets API initialized successfully");
-      return true;
-    } catch (error) {
-      console.error("Failed to initialize Google Sheets API:", error);
-      throw error;
+    // 이미 초기화 중이면 기존 Promise 재사용하여 경합 조건 방지
+    if (this._initPromise) {
+      return this._initPromise;
     }
+
+    this._initPromise = (async () => {
+      try {
+        const auth = new google.auth.GoogleAuth({
+          credentials: {
+            client_email: process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
+            private_key: process.env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g, "\n"),
+          },
+          scopes: ["https://www.googleapis.com/auth/spreadsheets"],
+        });
+
+        this.auth = await auth.getClient();
+        this.sheets = google.sheets({ version: "v4", auth: this.auth });
+
+        console.log("Google Sheets API initialized successfully");
+        return true;
+      } catch (error) {
+        // 초기화 실패 시 다음 호출에서 재시도 가능하도록 초기화
+        this._initPromise = null;
+        console.error("Failed to initialize Google Sheets API:", error);
+        throw error;
+      }
+    })();
+
+    return this._initPromise;
   }
 
   /**
@@ -141,7 +153,16 @@ class GoogleSheetsClient {
       );
       return response.data;
     } catch (error) {
-      console.error(`Error appending time record to ${tabName}:`, error);
+      console.error(`Error appending time record to ${tabName}:`, {
+        message: error.message,
+        code: error.code,
+        status: error.response?.status,
+        statusText: error.response?.statusText,
+        errors: error.errors,
+        spreadsheetId,
+        tabName,
+        taskCode: timeData.taskCode,
+      });
       throw error;
     }
   }
