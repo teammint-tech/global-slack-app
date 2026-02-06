@@ -1,5 +1,52 @@
-import sheetsClient from "../../utils/googleSheetsClient.js";
 import { createWorktimeEntryView } from "./view-utils.js";
+
+// 프로젝트별 고정 작업 코드 목록
+const TASK_CODES = {
+  craver: [
+    "Craver_RD가공_DR",
+    "Craver_RD가공_GSA",
+    "Craver_최적화액션_GSA",
+    "Craver_모니터링_TIKTOK",
+    "Craver_리포팅_TIKTOK",
+    "Craver_PPT가공_MR",
+    "Craver_PPT가공_CR",
+    "Craver_경쟁사조사_MR",
+    "Craver_SNS조사_MR",
+    "Craver_양식업데이트_DR",
+    "Craver_경쟁사가공_MR",
+    "Craver_RD가공_빅쿼리",
+    "Craver_양식업데이트_빅쿼리",
+    "Craver_세팅_TIKTOK",
+    "Craver_세팅_META",
+    "Craver_기타_기타업무",
+  ],
+  lg: [
+    "LG전자_PPT작성_게재보고",
+    "LG전자_PPT작성_정산",
+    "LG전자_양식업데이트_DR",
+    "LG전자_RD가공_DR",
+    "LG전자_CHECK_YT Studio",
+    "LG전자_RD가공_세그먼트",
+    "LG전자_세팅_YT",
+    "LG전자_기타_기타업무",
+    "LG전자_업데이트_RawData",
+  ],
+  encar: [
+    "Encar_RD가공_MR",
+    "Encar_PPT작성_MR",
+    "Encar_RD가공_모바일인덱스",
+    "Encar_경쟁사조사_앱삭제율",
+    "Encar_경쟁사조사_순위",
+    "Encar_RD가공_센서타워",
+    "Encar_RD가공_리서치애드",
+    "Encar_경쟁사조사_DAILY",
+    "Encar_RD가공_WR",
+    "Encar_WR가공_WR",
+    "Encar_RD가공_DR",
+    "Encar_기타_기타업무",
+  ],
+  globalTeam: [],
+};
 
 // 프로젝트 매핑 정보
 const PROJECT_INFO = {
@@ -86,15 +133,8 @@ const projectSelectionWorktimeCallback = async ({
     const userName =
       userInfo.user.profile.real_name || userInfo.user.name || "N/A";
 
-    // Fetch task codes from Google Sheets
-    let taskCodes = { craver: [], lg: [], encar: [] };
-    try {
-      taskCodes = await sheetsClient.getTaskCodes();
-      logger.info("Task codes fetched successfully");
-    } catch (error) {
-      logger.error("Failed to fetch task codes:", error);
-      // Continue with empty task codes - will show empty dropdown
-    }
+    // 고정 작업 코드 목록 사용
+    const taskCodes = TASK_CODES;
 
     const workingPlaceLabel =
       WORKING_PLACE_LABELS[workingPlace] || workingPlace;
@@ -221,4 +261,4 @@ const projectSelectionWorktimeCallback = async ({
   }
 };
 
-export { projectSelectionWorktimeCallback, PROJECT_INFO, WORKING_PLACE_LABELS };
+export { projectSelectionWorktimeCallback, PROJECT_INFO, WORKING_PLACE_LABELS, TASK_CODES };
