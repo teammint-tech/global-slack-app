@@ -345,17 +345,20 @@ class GoogleSheetsClient {
         return { craver: [], lg: [], encar: [], globalTeam: [] };
       }
 
-      // Extract task codes from each column, filtering out empty values
-      const craverCodes = rows
+      // 첫 번째 행(헤더)을 제외하고 작업 코드 추출
+      // Skip header row, then extract task codes from each column
+      const dataRows = rows.slice(1);
+
+      const craverCodes = dataRows
         .map((row) => row[0])
         .filter((code) => code && code.trim() !== "");
-      const lgCodes = rows
+      const lgCodes = dataRows
         .map((row) => row[1])
         .filter((code) => code && code.trim() !== "");
-      const encarCodes = rows
+      const encarCodes = dataRows
         .map((row) => row[2])
         .filter((code) => code && code.trim() !== "");
-      const globalTeamCodes = rows
+      const globalTeamCodes = dataRows
         .map((row) => row[3])
         .filter((code) => code && code.trim() !== "");
 

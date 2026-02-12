@@ -1,4 +1,5 @@
 import { createWorktimeEntryView } from "./view-utils.js";
+import sheetsClient from "../../utils/googleSheetsClient.js";
 
 // 프로젝트별 고정 작업 코드 목록
 const TASK_CODES = {
@@ -133,8 +134,15 @@ const projectSelectionWorktimeCallback = async ({
     const userName =
       userInfo.user.profile.real_name || userInfo.user.name || "N/A";
 
-    // 고정 작업 코드 목록 사용
-    const taskCodes = TASK_CODES;
+    // Google Sheets에서 작업 코드 가져오기 (실패 시 고정 목록 사용)
+    let taskCodes;
+    try {
+      taskCodes = await sheetsClient.getTaskCodes();
+      logger.info("Task codes fetched from Google Sheets");
+    } catch (fetchError) {
+      logger.warn("Failed to fetch task codes from Google Sheets, using fallback:", fetchError.message);
+      taskCodes = TASK_CODES;
+    }
 
     const workingPlaceLabel =
       WORKING_PLACE_LABELS[workingPlace] || workingPlace;
