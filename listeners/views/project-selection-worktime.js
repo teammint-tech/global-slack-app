@@ -47,6 +47,7 @@ const TASK_CODES = {
     "Encar_기타_기타업무",
   ],
   globalTeam: [],
+  outback: [],
 };
 
 // 프로젝트 매핑 정보
@@ -74,6 +75,12 @@ const PROJECT_INFO = {
     name: "GlobalTeam",
     displayName: "MTX_팀민트_글로벌팀_2501",
     taskCodeColumn: "globalTeam",
+  },
+  outback: {
+    code: "MTN2602012",
+    name: "Outback",
+    displayName: "THM_아웃백스테이크하우스_아웃백_2602",
+    taskCodeColumn: "outback",
   },
 };
 
