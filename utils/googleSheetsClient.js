@@ -336,17 +336,16 @@ class GoogleSheetsClient {
         throw new Error("Task codes spreadsheet ID is not configured");
       }
 
-      // Read columns A, B, C, D
-      const range = `${tabName}!A:D`;
+      // A~E 열 읽기 (A=craver, B=lg, C=encar, D=globalTeam, E=outback)
+      const range = `${tabName}!A:E`;
       const rows = await this.readSheetData(spreadsheetId, range);
 
       if (rows.length === 0) {
         console.warn("No task codes found in sheet");
-        return { craver: [], lg: [], encar: [], globalTeam: [] };
+        return { craver: [], lg: [], encar: [], globalTeam: [], outback: [] };
       }
 
       // 첫 번째 행(헤더)을 제외하고 작업 코드 추출
-      // Skip header row, then extract task codes from each column
       const dataRows = rows.slice(1);
 
       const craverCodes = dataRows
@@ -361,16 +360,20 @@ class GoogleSheetsClient {
       const globalTeamCodes = dataRows
         .map((row) => row[3])
         .filter((code) => code && code.trim() !== "");
+      const outbackCodes = dataRows
+        .map((row) => row[4])
+        .filter((code) => code && code.trim() !== "");
 
       const taskCodes = {
         craver: craverCodes,
         lg: lgCodes,
         encar: encarCodes,
         globalTeam: globalTeamCodes,
+        outback: outbackCodes,
       };
 
       console.log(
-        `Fetched task codes - Craver: ${craverCodes.length}, LG: ${lgCodes.length}, Encar: ${encarCodes.length}, GlobalTeam: ${globalTeamCodes.length}`,
+        `Fetched task codes - Craver: ${craverCodes.length}, LG: ${lgCodes.length}, Encar: ${encarCodes.length}, GlobalTeam: ${globalTeamCodes.length}, Outback: ${outbackCodes.length}`,
       );
       return taskCodes;
     } catch (error) {
