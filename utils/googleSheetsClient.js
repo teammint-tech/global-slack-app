@@ -345,8 +345,8 @@ class GoogleSheetsClient {
         return { craver: [], lg: [], encar: [], globalTeam: [], outback: [] };
       }
 
-      // 첫 번째 행(헤더)을 제외하고 작업 코드 추출
-      const dataRows = rows.slice(1);
+      // 헤더 없이 첫 번째 행부터 작업 코드 추출
+      const dataRows = rows;
 
       const craverCodes = dataRows
         .map((row) => row[0])
