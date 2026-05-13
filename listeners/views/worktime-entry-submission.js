@@ -3,6 +3,23 @@ import sheetsClient from '../../utils/googleSheetsClient.js';
 import { PROJECT_INFO, WORKING_PLACE_LABELS } from './project-selection-worktime.js';
 import { createWorktimeEntryView } from './view-utils.js';
 
+// Dedup guard: locks (userId, pairIndex, startTime, endTime) for 3s to block double-clicks
+const _inFlight = new Map();
+const DEDUPE_TTL_MS = 3000;
+
+const _acquireSubmit = (key) => {
+  if (_inFlight.has(key)) return false;
+  _inFlight.set(key, true);
+  setTimeout(() => _inFlight.delete(key), DEDUPE_TTL_MS);
+  return true;
+};
+
+// "HH:MM" -> minutes as integer
+const _toMinutes = (t) => {
+  const [h, m] = t.split(':').map(Number);
+  return h * 60 + m;
+};
+
 const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger }) => {
   debugLog('=== WORKTIME SUBMISSION HANDLER TRIGGERED ===');
   try {
@@ -27,6 +44,28 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
     const reason = formValues.reason_block?.reason?.value;
 
     const userId = body.user.id;
+
+    // Guard: block duplicate submissions from double-click
+    const submitKey = `${userId}:${currentPairIndex}:${timeStart}:${timeEnd}`;
+    if (!_acquireSubmit(submitKey)) {
+      debugLog('Duplicate submission blocked', { submitKey });
+      await ack();
+      return;
+    }
+
+    // Guard: block negative or zero duration (wrong AM/PM selection)
+    if (timeStart && timeEnd) {
+      const durationMinutes = _toMinutes(timeEnd) - _toMinutes(timeStart);
+      if (durationMinutes <= 0) {
+        await ack({
+          response_action: 'errors',
+          errors: {
+            time_end_block: 'AM/PM 선택을 다시 확인해주세요. 종료 시간이 시작 시간보다 빠릅니다.',
+          },
+        });
+        return;
+      }
+    }
 
     debugLog('Workflow State', {
       currentPairIndex,
