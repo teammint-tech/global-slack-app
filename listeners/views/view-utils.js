@@ -1,4 +1,7 @@
-import { PROJECT_INFO, WORKING_PLACE_LABELS } from './project-selection-worktime.js';
+import {
+  PROJECT_INFO,
+  WORKING_PLACE_LABELS,
+} from "./project-selection-worktime.js";
 
 /**
  * Creates the modal view for worktime entry submission
@@ -26,11 +29,11 @@ const createWorktimeEntryView = ({
   const workingPlaceLabel = WORKING_PLACE_LABELS[workingPlace] || workingPlace;
 
   return {
-    type: 'modal',
-    callback_id: 'worktime_entry_modal',
-    title: { type: 'plain_text', text: '파트타임 근무 기록' },
-    submit: { type: 'plain_text', text: '제출' },
-    close: { type: 'plain_text', text: '취소' },
+    type: "modal",
+    callback_id: "worktime_entry_modal",
+    title: { type: "plain_text", text: "파트타임 근무 기록" },
+    submit: { type: "plain_text", text: "제출" },
+    close: { type: "plain_text", text: "취소" },
     private_metadata: JSON.stringify({
       projectTaskCodePairs,
       currentPairIndex,
@@ -43,53 +46,58 @@ const createWorktimeEntryView = ({
     }),
     blocks: [
       {
-        type: 'section',
+        type: "section",
         text: {
-          type: 'mrkdwn',
+          type: "mrkdwn",
           text: `*프로젝트:* ${projectInfo.displayName || projectInfo.name}\n*작업 코드:* ${currentPair.taskCode}\n*날짜:* ${createdDate}\n*근무 장소:* ${workingPlaceLabel}`,
         },
       },
-      { type: 'divider' },
+      { type: "divider" },
       {
-        type: 'input',
-        block_id: 'time_start_block',
-        label: { type: 'plain_text', text: '시작 시간' },
+        type: "input",
+        block_id: "time_start_block",
+        label: { type: "plain_text", text: "시작 시간" },
         element: {
-          type: 'timepicker',
-          action_id: 'time_start',
+          type: "timepicker",
+          action_id: "time_start",
           ...(previousEndTime
             ? { initial_time: previousEndTime }
-            : { placeholder: { type: 'plain_text', text: '시간 선택' } }),
+            : { placeholder: { type: "plain_text", text: "시간 선택" } }),
         },
       },
       {
-        type: 'input',
-        block_id: 'time_end_block',
-        label: { type: 'plain_text', text: '종료 시간' },
+        type: "input",
+        block_id: "time_end_block",
+        label: { type: "plain_text", text: "종료 시간" },
         element: {
-          type: 'timepicker',
-          action_id: 'time_end',
-          placeholder: { type: 'plain_text', text: '시간 선택' },
+          type: "timepicker",
+          action_id: "time_end",
+          placeholder: { type: "plain_text", text: "시간 선택" },
         },
       },
       {
-        type: 'input',
-        block_id: 'reason_block',
+        type: "input",
+        block_id: "reason_block",
         optional: true,
-        label: { type: 'plain_text', text: '진행 업무' },
+        label: { type: "plain_text", text: "진행 업무" },
         element: {
-          type: 'plain_text_input',
-          action_id: 'reason',
+          type: "plain_text_input",
+          action_id: "reason",
           multiline: true,
           placeholder: {
-            type: 'plain_text',
-            text: '오늘 진행한 업무 리스트를 간략하게 작성해주세요.',
+            type: "plain_text",
+            text: "오늘 진행한 업무 리스트를 간략하게 작성해주세요.",
           },
         },
       },
       {
-        type: 'context',
-        elements: [{ type: 'mrkdwn', text: 'Slack 언어를 한국어로 설정하면 24시간제로 표시됩니다.' }],
+        type: "context",
+        elements: [
+          {
+            type: "mrkdwn",
+            text: ":꾸벅곰: Slack 언어를 한국어로 설정하면 24시간제로 표시됩니다.",
+          },
+        ],
       },
     ],
   };
