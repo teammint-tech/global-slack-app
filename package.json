@@ -1,27 +1,41 @@
 {
-  "name": "global-teammint-vn-slack-app",
-  "version": "1.0.0",
-  "description": "Slack app for Global TeamMint VN time tracking",
-  "main": "app.js",
-  "type": "module",
-  "scripts": {
-    "start": "node app.js",
-    "dev": "nodemon app.js",
-    "vercel-build": "echo 'Build completed'"
-  },
-  "keywords": [
-    "slack",
-    "bolt",
-    "teammint"
-  ],
-  "author": "",
-  "license": "MIT",
-  "dependencies": {
-    "@slack/bolt": "^3.17.1",
-    "dotenv": "^16.3.1",
-    "googleapis": "^169.0.0"
-  },
-  "devDependencies": {
-    "nodemon": "^3.1.11"
-  }
+    "name": "global-teammint-vn-slack-app",
+    "version": "1.0.0",
+    "description": "Slack app for Global TeamMint VN time tracking",
+    "main": "app.js",
+    "type": "module",
+    "scripts": {
+        "start": "node app.js",
+        "dev": "nodemon app.js",
+        "next:dev": "next dev",
+        "next:build": "next build",
+        "next:start": "next start",
+        "build": "next build"
+    },
+    "keywords": [
+        "slack",
+        "bolt",
+        "teammint"
+    ],
+    "author": "",
+    "license": "MIT",
+    "dependencies": {
+        "@slack/bolt": "^3.17.1",
+        "dotenv": "^16.3.1",
+        "googleapis": "^169.0.0",
+        "next": "16.2.6",
+        "react": "19.2.4",
+        "react-dom": "19.2.4"
+    },
+    "devDependencies": {
+        "@tailwindcss/postcss": "^4",
+        "@types/node": "^20",
+        "@types/react": "^19",
+        "@types/react-dom": "^19",
+        "eslint": "^9",
+        "eslint-config-next": "16.2.6",
+        "nodemon": "^3.1.11",
+        "tailwindcss": "^4",
+        "typescript": "^5"
+    }
 }

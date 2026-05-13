@@ -1,0 +1,3 @@
+module.exports=[28557,a=>{"use strict";var b=a.i(87924);a.s(["default",0,function({children:a}){return(0,b.jsx)("button",{className:"cursor-pointer inline-flex items-center gap-2 px-7 py-3.5 text-base font-semibold rounded-xl",type:"button",style:{background:"rgba(255,255,255,0.05)",border:"1px solid rgba(255,255,255,0.08)",color:"#F8FAFC",transition:"background 160ms ease-out, border-color 160ms ease-out"},onMouseEnter:a=>{let b=a.currentTarget;b.style.background="rgba(255,255,255,0.09)",b.style.borderColor="rgba(255,255,255,0.16)"},onMouseLeave:a=>{let b=a.currentTarget;b.style.background="rgba(255,255,255,0.05)",b.style.borderColor="rgba(255,255,255,0.08)"},children:a})}])}];
+
+//# sourceMappingURL=app_components_SecondaryButton_tsx_0lnf-uu._.js.map
