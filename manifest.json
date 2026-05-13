@@ -58,12 +58,6 @@
                 "description": "\ub0b4 \uadfc\ubb34 \uc2dc\uac04 \uc870\ud68c",
                 "should_escape": false
             },
-            {
-                "command": "/part-time-edit",
-                "url": "https://global-teammint-vn-slack-app.vercel.app/api/slack/events",
-                "description": "\ud30c\ud2b8\ud0c0\uc784 \uadfc\ubb34 \uae30\ub85d \uc218\uc815",
-                "should_escape": false
-            }
         ]
     },
     "oauth_config": {
