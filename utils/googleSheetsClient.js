@@ -315,6 +315,34 @@ class GoogleSheetsClient {
   }
 
   /**
+   * Fetch existing worktime entries for a specific user+date (for overlap checking)
+   * Returns minimal [{startTime, endTime}] from the "Worktime ver2" tab
+   *
+   * @param {string} email
+   * @param {string} date - "YYYY-MM-DD" or whatever format is stored in col A
+   * @param {string} spreadsheetId
+   * @returns {Array<{startTime: string, endTime: string}>}
+   */
+  async getWorktimeEntriesForDate(email, date, spreadsheetId) {
+    try {
+      if (!this.sheets) await this.initialize();
+
+      const tabName = 'Worktime ver2';
+      const rows = await this.readSheetData(spreadsheetId, `${tabName}!A:I`);
+      if (rows.length <= 1) return [];
+
+      // col A=date, col B=email, col H=startTime(idx 7), col I=endTime(idx 8)
+      return rows.slice(1)
+        .filter((row) => row[0] === date && row[1]?.toLowerCase() === email.toLowerCase())
+        .map((row) => ({ startTime: row[7] || '', endTime: row[8] || '' }))
+        .filter((r) => r.startTime && r.endTime);
+    } catch (error) {
+      debugLog('getWorktimeEntriesForDate failed', error);
+      return []; // non-fatal: skip overlap check if fetch fails
+    }
+  }
+
+  /**
    * Task Code 정보를 구글 시트에서 가져오기
    * Fetch task codes from Google Sheets for project selection
    *

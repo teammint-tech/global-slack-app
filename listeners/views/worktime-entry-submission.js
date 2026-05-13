@@ -20,6 +20,17 @@ const _toMinutes = (t) => {
   return h * 60 + m;
 };
 
+// Returns true if [newStart, newEnd) overlaps any existing record
+const _hasOverlap = (existingRecords, newStart, newEnd) => {
+  const s = _toMinutes(newStart);
+  const e = _toMinutes(newEnd);
+  return existingRecords.some(({ startTime, endTime }) => {
+    const es = _toMinutes(startTime);
+    const ee = _toMinutes(endTime);
+    return s < ee && e > es;
+  });
+};
+
 const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger }) => {
   debugLog('=== WORKTIME SUBMISSION HANDLER TRIGGERED ===');
   try {
@@ -67,6 +78,26 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
       }
     }
 
+    // Guard: warn if new time range overlaps an existing entry for the same user+date
+    const spreadsheetId = process.env.GOOGLE_SPREADSHEET_ID_WORKTIME;
+    if (timeStart && timeEnd && spreadsheetId) {
+      const existingEntries = await sheetsClient.getWorktimeEntriesForDate(
+        userEmail || (await client.users.info({ user: userId })).user.profile.email,
+        createdDate,
+        spreadsheetId,
+      );
+      if (_hasOverlap(existingEntries, timeStart, timeEnd)) {
+        await ack({
+          response_action: 'errors',
+          errors: {
+            time_end_block:
+              `이미 ${createdDate}에 겹치는 시간대 기록이 있습니다. 시간을 다시 확인해주세요.`,
+          },
+        });
+        return;
+      }
+    }
+
     debugLog('Workflow State', {
       currentPairIndex,
       totalPairs: projectTaskCodePairs.length,
@@ -105,7 +136,6 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
     };
 
     // 3. 즉시 Google Sheets에 업로드 (서버리스 환경 호환)
-    const spreadsheetId = process.env.GOOGLE_SPREADSHEET_ID_WORKTIME;
     const tabName = 'Worktime ver2';
     let uploadSuccess = false;
 
