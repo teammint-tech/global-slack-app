@@ -18,7 +18,7 @@ const createWorktimeEntryView = ({
   userEmail,
   userName,
   workingPlace,
-  uploadResults = [],
+  bufferedEntries = [],
   previousEndTime,
 }) => {
   const currentPair = projectTaskCodePairs[currentPairIndex];
@@ -38,7 +38,7 @@ const createWorktimeEntryView = ({
       userEmail,
       userName,
       workingPlace,
-      uploadResults,
+      bufferedEntries,
       previousEndTime,
     }),
     blocks: [

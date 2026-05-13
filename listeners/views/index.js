@@ -1,6 +1,7 @@
 import { sampleViewCallback } from "./sample-view.js";
 import { timeEntrySubmissionCallback } from "./time-entry-submission.js";
 import { worktimeEntrySubmissionCallback } from "./worktime-entry-submission.js";
+import { worktimeConfirmationSubmissionCallback } from "./worktime-confirmation-submission.js";
 import { projectSelectionOvertimeCallback } from "./project-selection-overtime.js";
 import { projectSelectionWorktimeCallback } from "./project-selection-worktime.js";
 import { taskCodeSelectionCallback } from "./task-code-selection.js";
@@ -18,4 +19,5 @@ export const register = (app) => {
   app.view("task_code_selection_modal", taskCodeSelectionCallback);
   app.view("time_entry_modal", timeEntrySubmissionCallback);
   app.view("worktime_entry_modal", worktimeEntrySubmissionCallback);
+  app.view("worktime_confirmation_modal", worktimeConfirmationSubmissionCallback);
 };
