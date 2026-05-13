@@ -331,9 +331,17 @@ class GoogleSheetsClient {
       const rows = await this.readSheetData(spreadsheetId, `${tabName}!A:I`);
       if (rows.length <= 1) return [];
 
+      // Sheet stores dates as "2026. 5. 13" — normalize to "YYYY-MM-DD" for comparison
+      const normalizeDate = (d) => {
+        if (!d) return '';
+        const m = d.replace(/\s/g, '').match(/^(\d{4})\.(\d{1,2})\.(\d{1,2})$/);
+        if (!m) return d;
+        return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+      };
+
       // col A=date, col B=email, col H=startTime(idx 7), col I=endTime(idx 8)
       return rows.slice(1)
-        .filter((row) => row[0] === date && row[1]?.toLowerCase() === email.toLowerCase())
+        .filter((row) => normalizeDate(row[0]) === date && row[1]?.toLowerCase() === email.toLowerCase())
         .map((row) => ({ startTime: row[7] || '', endTime: row[8] || '' }))
         .filter((r) => r.startTime && r.endTime);
     } catch (error) {

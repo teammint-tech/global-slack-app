@@ -14,8 +14,19 @@ const _acquireSubmit = (key) => {
   return true;
 };
 
-// "HH:MM" -> minutes as integer
+// "HH:MM" or Korean sheet format "오전 H:MM:SS" / "오후 H:MM:SS" -> minutes as integer
 const _toMinutes = (t) => {
+  if (!t) return 0;
+  // Korean locale: "오전 12:00:00" (AM) or "오후 1:30:00" (PM)
+  const koMatch = t.match(/^(오전|오후)\s+(\d{1,2}):(\d{2})/);
+  if (koMatch) {
+    const isPm = koMatch[1] === '오후';
+    let h = Number(koMatch[2]);
+    const min = Number(koMatch[3]);
+    if (isPm && h !== 12) h += 12;
+    if (!isPm && h === 12) h = 0; // 오전 12:xx = midnight
+    return h * 60 + min;
+  }
   const [h, m] = t.split(':').map(Number);
   return h * 60 + m;
 };
