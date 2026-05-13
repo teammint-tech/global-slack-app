@@ -39,10 +39,12 @@ const worktimeEditSelectionCallback = async ({ ack, view }) => {
       blocks: [
         {
           type: 'section',
-          text: {
-            type: 'mrkdwn',
-            text: `*날짜:* ${entry.date}  *작업 코드:* ${entry.taskCode}`,
-          },
+          fields: [
+            { type: 'mrkdwn', text: `*날짜:*\n${entry.date}` },
+            { type: 'mrkdwn', text: `*프로젝트:*\n${entry.projectName || entry.project || '-'}` },
+            { type: 'mrkdwn', text: `*프로젝트 코드:*\n${entry.projectCode || '-'}` },
+            { type: 'mrkdwn', text: `*작업 코드:*\n${entry.taskCode}` },
+          ],
         },
         { type: 'divider' },
         {

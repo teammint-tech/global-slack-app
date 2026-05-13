@@ -60,7 +60,7 @@ const worktimeEditSubmissionCallback = async ({ ack, view, body, client }) => {
 
   await client.chat.postMessage({
     channel: userId,
-    text: `*✅ 기록이 수정되었습니다.*\n*날짜:* ${entry.date}  *작업 코드:* ${entry.taskCode}\n*시간:* ${newStartTime} ~ ${newEndTime}`,
+    text: `*:확인1: 기록이 수정되었습니다.*\n*날짜:* ${entry.date}  *작업 코드:* ${entry.taskCode}\n*시간:* ${newStartTime} ~ ${newEndTime}`,
   });
 };
 
