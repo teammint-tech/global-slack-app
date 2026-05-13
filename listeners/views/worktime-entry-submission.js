@@ -81,7 +81,7 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
         await ack({
           response_action: 'errors',
           errors: {
-            time_end_block: 'AM/PM 선택을 다시 확인해주세요. 종료 시간이 시작 시간보다 빠릅니다.',
+            time_end_block: '종료 시간이 시작 시간보다 빠릅니다. 시간을 다시 확인해주세요.',
           },
         });
         return;

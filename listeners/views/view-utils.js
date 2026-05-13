@@ -87,6 +87,10 @@ const createWorktimeEntryView = ({
           },
         },
       },
+      {
+        type: 'context',
+        elements: [{ type: 'mrkdwn', text: 'Slack 언어를 한국어로 설정하면 24시간제로 표시됩니다.' }],
+      },
     ],
   };
 };

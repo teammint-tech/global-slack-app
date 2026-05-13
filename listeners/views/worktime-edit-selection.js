@@ -48,10 +48,6 @@ const worktimeEditSelectionCallback = async ({ ack, view }) => {
         },
         { type: 'divider' },
         {
-          type: 'context',
-          elements: [{ type: 'mrkdwn', text: 'Slack 언어를 한국어로 설정하면 24시간제로 표시됩니다.' }],
-        },
-        {
           type: 'input',
           block_id: 'time_start_block',
           label: { type: 'plain_text', text: '시작 시간' },
