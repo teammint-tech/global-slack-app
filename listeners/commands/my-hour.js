@@ -1,22 +1,7 @@
 import sheetsClient from "../../utils/googleSheetsClient.js";
 
-/**
- * /my-hour command handler
- * Displays the user's personal worktime records from Google Sheets
- */
-const myHourCommandCallback = async ({
-  command,
-  ack,
-  respond,
-  client,
-  logger,
-}) => {
-  try {
-    // Acknowledge the command immediately
-    await ack();
-
-    // Get user's email from their Slack profile
-    const userId = command.user_id;
+// Shared logic: fetch and respond with worktime records for a given userId
+const respondWithMyHour = async ({ userId, respond, client, logger }) => {
 
     try {
       const userInfo = await client.users.info({ user: userId });
@@ -140,29 +125,26 @@ const myHourCommandCallback = async ({
     } catch (error) {
       logger.error("Error fetching worktime records:", error);
 
-      // Provide user-friendly error message
-      let errorMessage =
-        "❌ Sorry, there was an error retrieving your worktime records.";
-
+      let errorMessage = "❌ Sorry, there was an error retrieving your worktime records.";
       if (error.message?.includes("GOOGLE_WORKTIME_SPREADSHEET_ID")) {
-        errorMessage +=
-          "\n\n_The worktime spreadsheet is not configured. Please contact your administrator._";
+        errorMessage += "\n\n_The worktime spreadsheet is not configured. Please contact your administrator._";
       } else if (error.message?.includes("Email column not found")) {
-        errorMessage +=
-          "\n\n_The worktime sheet format is incorrect. Please contact your administrator._";
+        errorMessage += "\n\n_The worktime sheet format is incorrect. Please contact your administrator._";
       } else {
-        errorMessage +=
-          "\n\n_Please try again later or contact your administrator if the problem persists._";
+        errorMessage += "\n\n_Please try again later or contact your administrator if the problem persists._";
       }
 
-      await respond({
-        text: errorMessage,
-        response_type: "ephemeral",
-      });
+      await respond({ text: errorMessage, response_type: "ephemeral" });
     }
+};
+
+const myHourCommandCallback = async ({ command, ack, respond, client, logger }) => {
+  try {
+    await ack();
+    await respondWithMyHour({ userId: command.user_id, respond, client, logger });
   } catch (error) {
     logger.error("Error in my-hour command:", error);
   }
 };
 
-export { myHourCommandCallback };
+export { myHourCommandCallback, respondWithMyHour };

@@ -1,6 +1,7 @@
 import { PROJECT_INFO } from "../views/project-selection-worktime.js";
 import sheetsClient from "../../utils/googleSheetsClient.js";
 import debugLog from "../../utils/debugLogger.js";
+import { respondWithMyHour } from "./my-hour.js";
 
 const _openEditModal = async ({ body, client, logger }) => {
   const userId = body.user_id;
@@ -64,12 +65,19 @@ const _openEditModal = async ({ body, client, logger }) => {
   debugLog("worktime-edit modal opened", { userEmail, entryCount: entries.length });
 };
 
-const worktimeEntryCommandCallback = async ({ ack, body, client, logger }) => {
+const worktimeEntryCommandCallback = async ({ ack, body, respond, client, logger }) => {
   try {
     await ack();
 
-    if (body.text?.trim().toLowerCase() === "edit") {
+    const arg = body.text?.trim().toLowerCase();
+
+    if (arg === "edit") {
       await _openEditModal({ body, client, logger });
+      return;
+    }
+
+    if (arg === "my-hour") {
+      await respondWithMyHour({ userId: body.user_id, respond, client, logger });
       return;
     }
 
