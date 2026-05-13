@@ -15,7 +15,12 @@ const _toHHMM = (t) => {
   return t.substring(0, 5);
 };
 
-const _pad = (str, len) => String(str ?? "").substring(0, len).padEnd(len);
+// Pad accounting for double-width Korean characters
+const _pad = (str, len) => {
+  const s = String(str ?? "").substring(0, len);
+  const width = [...s].reduce((w, c) => w + (c.charCodeAt(0) > 0x3000 ? 2 : 1), 0);
+  return s + " ".repeat(Math.max(0, len - width));
+};
 
 // Shared logic: fetch and respond with worktime records for a given userId
 const respondWithMyHour = async ({ userId, respond, client, logger }) => {
@@ -41,11 +46,11 @@ const respondWithMyHour = async ({ userId, respond, client, logger }) => {
     }
 
     // Build monospace table rows
-    const header = `${_pad("날짜", 12)}${_pad("작업 코드", 32)}${_pad("시간", 13)}근무 장소`;
-    const divider = "-".repeat(header.length);
+    const header = `${_pad("날짜", 14)}${_pad("작업 코드", 40)}${_pad("시간", 13)}근무 장소`;
+    const divider = "-".repeat(75);
     const rows = records.map((r) => {
       const time = `${_toHHMM(r.startTime)}~${_toHHMM(r.endTime)}`;
-      return `${_pad(r.date, 12)}${_pad(r.taskCode, 32)}${_pad(time, 13)}${r.workingPlace}`;
+      return `${_pad(r.date, 14)}${_pad(r.taskCode, 40)}${_pad(time, 13)}${r.workingPlace}`;
     });
 
     const tableText = ["```", header, divider, ...rows, "```"].join("\n");
