@@ -1,0 +1,175 @@
+@import "tailwindcss";
+
+:root {
+  --bg-primary: #0A0F1E;
+  --bg-surface: #111827;
+  --bg-surface-2: #1a2235;
+  --color-mint: #10B981;
+  --color-mint-dim: #059669;
+  --color-orange: #F97316;
+  --color-orange-dim: #EA6C0A;
+  --text-primary: #F8FAFC;
+  --text-muted: #94A3B8;
+  --text-dim: #64748B;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-mint: rgba(16, 185, 129, 0.3);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+@theme inline {
+  --color-background: var(--bg-primary);
+  --color-foreground: var(--text-primary);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+/* Noise texture overlay */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Glow blob */
+.glow-blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(120px);
+  opacity: 0.15;
+  pointer-events: none;
+}
+
+/* Command card hover */
+.cmd-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  transition: border-color 200ms var(--ease-out),
+              transform 200ms var(--ease-out),
+              box-shadow 200ms var(--ease-out);
+}
+
+.cmd-card:hover {
+  border-color: var(--border-mint);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 32px rgba(16, 185, 129, 0.12),
+              0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+/* Step dot pulse */
+@keyframes pulse-ring {
+  0% { transform: scale(0.95); opacity: 0.6; }
+  50% { transform: scale(1.05); opacity: 1; }
+  100% { transform: scale(0.95); opacity: 0.6; }
+}
+
+.step-dot {
+  animation: pulse-ring 2s ease-in-out infinite;
+}
+
+/* CTA button */
+.btn-cta {
+  background: var(--color-orange);
+  color: #fff;
+  border-radius: 12px;
+  font-weight: 600;
+  transition: background 160ms ease-out,
+              transform 160ms ease-out,
+              box-shadow 160ms ease-out;
+  box-shadow: 0 4px 16px rgba(249, 115, 22, 0.35),
+              0 1px 4px rgba(0, 0, 0, 0.3);
+}
+
+.btn-cta:hover {
+  background: var(--color-orange-dim);
+  box-shadow: 0 6px 24px rgba(249, 115, 22, 0.45),
+              0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+.btn-cta:active {
+  transform: scale(0.97);
+  box-shadow: 0 2px 8px rgba(249, 115, 22, 0.3);
+}
+
+/* Mint badge */
+.badge-mint {
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  color: var(--color-mint);
+  border-radius: 100px;
+}
+
+/* Code chip */
+.code-chip {
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.2);
+  color: var(--color-mint);
+  font-family: ui-monospace, "SF Mono", "Fira Code", monospace;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* Scroll reveal */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-up {
+  animation: fade-up 0.5s var(--ease-out) both;
+}
+
+.fade-up-1 { animation-delay: 0.05s; }
+.fade-up-2 { animation-delay: 0.1s; }
+.fade-up-3 { animation-delay: 0.15s; }
+.fade-up-4 { animation-delay: 0.2s; }
+
+/* Divider line */
+.divider {
+  border: none;
+  height: 1px;
+  background: var(--border);
+}
+
+/* Gradient text */
+.text-gradient {
+  background: linear-gradient(135deg, #10B981 0%, #34D399 50%, #6EE7B7 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
