@@ -418,9 +418,13 @@ class GoogleSheetsClient {
         })
         .map((row) => ({
           date: normalizeDate(row[0]),
+          project: row[3] || '',
+          projectCode: row[4] || '',
+          projectName: row[5] || '',
           taskCode: row[6] || '',
           startTime: row[7] || '',
           endTime: row[8] || '',
+          workingFormat: row[9] || '',
           reason: row[10] || '',
         }));
     } catch (error) {
