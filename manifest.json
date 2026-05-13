@@ -1,91 +1,85 @@
 {
-    "_metadata": {
-        "major_version": 1,
-        "minor_version": 1
+  "display_information": {
+    "name": "팀민트 Global Team (VN)",
+    "description": "초과근무 및 파트타임 근무 시간을 쉽게 기록하고 관리할 수 있는 슬랙 앱입니다.",
+    "background_color": "#000000",
+    "long_description": "글로벌 팀민트 VN 팀을 위한 슬랙 애플리케이션으로, 초과근무와 파트타임 근무 시간을 손쉽게 기록할 수 있습니다. /request-overtime 명령어로 초과근무를, /part-time 명령어로 파트타임 근무를 신청하면 날짜와 시간을 선택할 수 있는 편리한 폼이 나타나며, 모든 데이터는 자동으로 구글 시트에 저장됩니다. 팀 관리자와 실시간으로 공유되어 효율적인 시간 관리를 지원합니다."
+  },
+  "features": {
+    "app_home": {
+      "home_tab_enabled": true,
+      "messages_tab_enabled": true,
+      "messages_tab_read_only_enabled": false
     },
-    "display_information": {
-        "name": "\ud300\ubbfc\ud2b8 Global Team (VN)",
-        "description": "\ucd08\uacfc\uadfc\ubb34 \ubc0f \ud30c\ud2b8\ud0c0\uc784 \uadfc\ubb34 \uc2dc\uac04\uc744 \uc27d\uac8c \uae30\ub85d\ud558\uace0 \uad00\ub9ac\ud560 \uc218 \uc788\ub294 \uc2ac\ub799 \uc571\uc785\ub2c8\ub2e4.",
-        "background_color": "#000000",
-        "long_description": "\uae00\ub85c\ubc8c \ud300\ubbfc\ud2b8 VN \ud300\uc744 \uc704\ud55c \uc2ac\ub799 \uc560\ud50c\ub9ac\ucf00\uc774\uc158\uc73c\ub85c, \ucd08\uacfc\uadfc\ubb34\uc640 \ud30c\ud2b8\ud0c0\uc784 \uadfc\ubb34 \uc2dc\uac04\uc744 \uc190\uc27d\uac8c \uae30\ub85d\ud560 \uc218 \uc788\uc2b5\ub2c8\ub2e4. /request-overtime \uba85\ub839\uc5b4\ub85c \ucd08\uacfc\uadfc\ubb34\ub97c, /part-time \uba85\ub839\uc5b4\ub85c \ud30c\ud2b8\ud0c0\uc784 \uadfc\ubb34\ub97c \uc2e0\uccad\ud558\uba74 \ub0a0\uc9dc\uc640 \uc2dc\uac04\uc744 \uc120\ud0dd\ud560 \uc218 \uc788\ub294 \ud3b8\ub9ac\ud55c \ud3fc\uc774 \ub098\ud0c0\ub098\uba70, \ubaa8\ub4e0 \ub370\uc774\ud130\ub294 \uc790\ub3d9\uc73c\ub85c \uad6c\uae00 \uc2dc\ud2b8\uc5d0 \uc800\uc7a5\ub429\ub2c8\ub2e4. \ud300 \uad00\ub9ac\uc790\uc640 \uc2e4\uc2dc\uac04\uc73c\ub85c \uacf5\uc720\ub418\uc5b4 \ud6a8\uc728\uc801\uc778 \uc2dc\uac04 \uad00\ub9ac\ub97c \uc9c0\uc6d0\ud569\ub2c8\ub2e4."
+    "bot_user": {
+      "display_name": "팀민트 Global Team (VN)",
+      "always_online": true
     },
-    "features": {
-        "app_home": {
-            "home_tab_enabled": true,
-            "messages_tab_enabled": false,
-            "messages_tab_read_only_enabled": true
-        },
-        "bot_user": {
-            "display_name": "TeamMint Global Team (VN)",
-            "always_online": false
-        },
-        "shortcuts": [
-            {
-                "name": "Run sample shortcut",
-                "type": "global",
-                "callback_id": "sample_shortcut_id",
-                "description": "Runs a sample shortcut"
-            },
-            {
-                "name": "\ucd08\uacfc\uadfc\ubb34 \uc694\uccad",
-                "type": "global",
-                "callback_id": "overtime_request_shortcut",
-                "description": "\ucd08\uacfc\uadfc\ubb34 \uc2dc\uac04\uc744 \ube60\ub974\uac8c \uae30\ub85d\ud569\ub2c8\ub2e4"
-            },
-            {
-                "name": "\ud30c\ud2b8\ud0c0\uc784 \uadfc\ubb34 \uae30\ub85d",
-                "type": "global",
-                "callback_id": "part_time_entry_shortcut",
-                "description": "\ud30c\ud2b8\ud0c0\uc784 \uadfc\ubb34 \uc2dc\uac04\uc744 \ube60\ub974\uac8c \uae30\ub85d\ud569\ub2c8\ub2e4"
-            }
-        ],
-        "slash_commands": [
-            {
-                "command": "/request-overtime",
-                "url": "https://global-teammint-vn-slack-app.vercel.app/api/slack/events",
-                "description": "\ucd08\uacfc\uadfc\ubb34 \uc694\uccad",
-                "should_escape": false
-            },
-            {
-                "command": "/part-time",
-                "url": "https://global-teammint-vn-slack-app.vercel.app/api/slack/events",
-                "description": "\ud30c\ud2b8\ud0c0\uc784 \uadfc\ubb34 \uae30\ub85d",
-                "should_escape": false
-            },
-            {
-                "command": "/my-hour",
-                "url": "https://global-teammint-vn-slack-app.vercel.app/api/slack/events",
-                "description": "\ub0b4 \uadfc\ubb34 \uc2dc\uac04 \uc870\ud68c",
-                "should_escape": false
-            },
-        ]
+    "shortcuts": [
+      {
+        "name": "초과근무 요청",
+        "type": "global",
+        "callback_id": "overtime_request_shortcut",
+        "description": "초과근무 시간을 빠르게 기록합니다"
+      },
+      {
+        "name": "파트타임 근무 기록",
+        "type": "global",
+        "callback_id": "part_time_entry_shortcut",
+        "description": "파트타임 근무 시간을 빠르게 기록합니다"
+      }
+    ],
+    "slash_commands": [
+      {
+        "command": "/request-overtime",
+        "url": "https://global-teammint-vn-slack-app.vercel.app/api/slack/events",
+        "description": "초과근무 요청",
+        "should_escape": false
+      },
+      {
+        "command": "/part-time",
+        "url": "https://global-teammint-vn-slack-app.vercel.app/api/slack/events",
+        "description": "파트타임 근무 기록",
+        "usage_hint": "[edit] [my-hour]",
+        "should_escape": false
+      }
+    ]
+  },
+  "oauth_config": {
+    "scopes": {
+      "bot": [
+        "mpim:history",
+        "app_mentions:read",
+        "assistant:write",
+        "channels:history",
+        "chat:write",
+        "commands",
+        "im:history",
+        "im:write",
+        "incoming-webhook",
+        "users:read",
+        "users:read.email"
+      ]
     },
-    "oauth_config": {
-        "scopes": {
-            "bot": [
-                "channels:history",
-                "chat:write",
-                "commands",
-                "im:write",
-                "users:read",
-                "users:read.email"
-            ]
-        }
+    "pkce_enabled": false
+  },
+  "settings": {
+    "event_subscriptions": {
+      "request_url": "https://global-teammint-vn-slack-app.vercel.app/api/slack/events",
+      "bot_events": [
+        "app_home_opened",
+        "app_mention",
+        "message.channels",
+        "message.im"
+      ]
     },
-    "settings": {
-        "event_subscriptions": {
-            "request_url": "https://global-teammint-vn-slack-app.vercel.app/api/slack/events",
-            "bot_events": [
-                "app_home_opened",
-                "message.channels"
-            ]
-        },
-        "interactivity": {
-            "request_url": "https://global-teammint-vn-slack-app.vercel.app/api/slack/events",
-            "is_enabled": true
-        },
-        "org_deploy_enabled": true,
-        "socket_mode_enabled": false,
-        "token_rotation_enabled": false
-    }
+    "interactivity": {
+      "is_enabled": true,
+      "request_url": "https://global-teammint-vn-slack-app.vercel.app/api/slack/events"
+    },
+    "org_deploy_enabled": true,
+    "socket_mode_enabled": false,
+    "token_rotation_enabled": false,
+    "is_mcp_enabled": false
+  }
 }

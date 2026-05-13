@@ -38,14 +38,15 @@ Slack app for Global TeamMint VN built with **@slack/bolt** (v3.17.1) using Sock
 
 ---
 
-### `/my-hour` (View My Worktime Records)
+### Registered Commands Summary
 
-**Entry point:** `listeners/commands/my-hour.js`
-
-**Files:**
-
-1. `listeners/commands/my-hour.js` - Fetches user email, queries Google Sheets, displays formatted blocks
-2. `utils/googleSheetsClient.js` - `getWorktimeRecords(email)` method
+| Command | Handler file | Notes |
+|---------|-------------|-------|
+| `/part-time` | `listeners/commands/worktime-entry.js` | Opens project selection modal |
+| `/part-time edit` | `listeners/commands/worktime-entry.js` | Subcommand via `body.text === "edit"` |
+| `/part-time my-hour` | `listeners/commands/worktime-entry.js` | Subcommand via `body.text === "my-hour"`, delegates to `my-hour.js` |
+| `/request-overtime` | `listeners/commands/time-entry.js` | |
+| `/sample-command` | `listeners/commands/sample-command.js` | Template only |
 
 ---
 
@@ -78,8 +79,9 @@ Slack app for Global TeamMint VN built with **@slack/bolt** (v3.17.1) using Sock
 
 | File | Mode | Use |
 |------|------|-----|
-| `app.js` | Socket Mode | Production |
+| `app.js` | Socket Mode | Local Slack dev |
 | `app-oauth.js` | OAuth/HTTP | Development |
+| `api/slack/events.js` | HTTP/Serverless | Vercel production (Bolt + ExpressReceiver) |
 
 ## Environment Variables
 
@@ -100,8 +102,28 @@ Slack app for Global TeamMint VN built with **@slack/bolt** (v3.17.1) using Sock
 ## Development
 
 ```bash
-npm run dev    # Start app locally (Socket Mode)
+npm run dev          # Start Slack app locally (Socket Mode via nodemon)
+npm run next:dev     # Start Next.js landing page locally
+npm run next:build   # Build Next.js for production
 ```
+
+## Landing Page (Next.js)
+
+Root of the repo doubles as a Next.js app deployed to Vercel.
+
+| Path | Purpose |
+|------|---------|
+| `app/` | Next.js App Router pages |
+| `app/page.tsx` | Landing page (`/`) |
+| `app/layout.tsx` | Root layout, Plus Jakarta Sans font |
+| `app/globals.css` | Design tokens, animations |
+| `app/components/` | Client components |
+| `public/` | Static assets |
+| `next.config.ts` | Next.js config |
+| `tsconfig.json` | TypeScript config |
+| `postcss.config.mjs` | Tailwind CSS v4 |
+
+Vercel routes: `/` serves the Next.js landing page; `/api/slack/events` serves the Bolt serverless handler.
 
 ## Git Conventions
 
