@@ -1,5 +1,22 @@
 import sheetsClient from "../../utils/googleSheetsClient.js";
 
+// Korean sheet time "오전 H:MM:SS" / "오후 H:MM:SS" -> "HH:MM"
+const _toHHMM = (t) => {
+  if (!t) return "--:--";
+  const ko = t.match(/^(오전|오후)\s+(\d{1,2}):(\d{2})/);
+  if (ko) {
+    const isPm = ko[1] === "오후";
+    let h = Number(ko[2]);
+    const m = Number(ko[3]);
+    if (isPm && h !== 12) h += 12;
+    if (!isPm && h === 12) h = 0;
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+  }
+  return t.substring(0, 5);
+};
+
+const _pad = (str, len) => String(str ?? "").substring(0, len).padEnd(len);
+
 // Shared logic: fetch and respond with worktime records for a given userId
 const respondWithMyHour = async ({ userId, respond, client, logger }) => {
   try {
@@ -23,6 +40,19 @@ const respondWithMyHour = async ({ userId, respond, client, logger }) => {
       return;
     }
 
+    // Build monospace table rows
+    const header = `${_pad("날짜", 12)}${_pad("작업 코드", 32)}${_pad("시간", 13)}근무 장소`;
+    const divider = "-".repeat(header.length);
+    const rows = records.map((r) => {
+      const time = `${_toHHMM(r.startTime)}~${_toHHMM(r.endTime)}`;
+      return `${_pad(r.date, 12)}${_pad(r.taskCode, 32)}${_pad(time, 13)}${r.workingPlace}`;
+    });
+
+    const tableText = ["```", header, divider, ...rows, "```"].join("\n");
+
+    const firstDate = records[records.length - 1].date;
+    const lastDate = records[0].date;
+
     const blocks = [
       {
         type: "header",
@@ -32,45 +62,25 @@ const respondWithMyHour = async ({ userId, respond, client, logger }) => {
         type: "section",
         text: {
           type: "mrkdwn",
-          text: `*${userName}* (${userEmail})\n최근 ${records.length}건`,
+          text: `*${userName}* (${userEmail})  최근 ${records.length}건`,
         },
       },
-      { type: "divider" },
-    ];
-
-    records.forEach((record, index) => {
-      const reason = record.reason?.length > 100
-        ? record.reason.substring(0, 100) + "..."
-        : record.reason;
-
-      const lines = [
-        `*${record.date}*  ${record.projectName || record.projectCode}  ${record.taskCode}`,
-        `${record.startTime} ~ ${record.endTime}  ${record.workingPlace}`,
-        reason ? reason : null,
-      ].filter(Boolean).join("\n");
-
-      blocks.push({ type: "section", text: { type: "mrkdwn", text: lines } });
-
-      if (index < records.length - 1) {
-        blocks.push({ type: "divider" });
-      }
-    });
-
-    const firstDate = records[records.length - 1].date;
-    const lastDate = records[0].date;
-    blocks.push(
+      { type: "section", text: { type: "mrkdwn", text: tableText } },
       { type: "divider" },
       {
         type: "context",
         elements: [{ type: "mrkdwn", text: `:calendar: Date range: ${firstDate} - ${lastDate}` }],
-      }
-    );
+      },
+    ];
 
     await respond({ blocks, text: "파트타임 근무 기록", response_type: "ephemeral" });
     logger.info(`Sent worktime records to ${userEmail}`);
   } catch (error) {
     logger.error("Error fetching worktime records:", error);
-    await respond({ text: "근무 기록을 불러오는 중 오류가 발생했습니다. 관리자에게 문의해주세요.", response_type: "ephemeral" });
+    await respond({
+      text: "근무 기록을 불러오는 중 오류가 발생했습니다. 관리자에게 문의해주세요.",
+      response_type: "ephemeral",
+    });
   }
 };
 
