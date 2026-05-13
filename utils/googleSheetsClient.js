@@ -315,6 +315,121 @@ class GoogleSheetsClient {
   }
 
   /**
+   * Overwrite a single row in the sheet by 1-based row index
+   *
+   * @param {number} rowIndex - 1-based row number in the sheet
+   * @param {Object} entryData - same shape as appendTimeRecord entryData
+   * @param {string} spreadsheetId
+   * @param {string} tabName
+   */
+  async updateTimeRecord(rowIndex, entryData, spreadsheetId, tabName) {
+    if (!this.sheets) await this.initialize();
+
+    const now = new Date();
+    const ictTime = new Date(now.getTime() + 7 * 60 * 60 * 1000);
+    const iso = ictTime.toISOString();
+    const timestamp = `'${iso.substring(0, 10).replace(/-/g, '.')}  ${iso.substring(11, 19)}`;
+
+    const { date, email, name, project, projectCode, projectName, taskCode, startTime, endTime, workingFormat, reason } = entryData;
+    const values = [[date, email, name, project, projectCode, projectName, taskCode, startTime, endTime, workingFormat || 'N/A', reason, timestamp]];
+
+    await this.sheets.spreadsheets.values.update({
+      spreadsheetId,
+      range: `'${tabName}'!A${rowIndex}:L${rowIndex}`,
+      valueInputOption: 'USER_ENTERED',
+      resource: { values },
+    });
+  }
+
+  /**
+   * Find the sheet row index (1-based) for a given entry by composite key
+   * Returns -1 if not found
+   *
+   * @param {string} email
+   * @param {string} date - normalized YYYY-MM-DD
+   * @param {string} taskCode
+   * @param {string} startTime - HH:MM (Slack timepicker format)
+   * @param {string} spreadsheetId
+   */
+  async findWorktimeRowIndex(email, date, taskCode, startTime, spreadsheetId) {
+    try {
+      if (!this.sheets) await this.initialize();
+
+      const tabName = 'Worktime ver2';
+      const rows = await this.readSheetData(spreadsheetId, `'${tabName}'!A:I`);
+
+      const normalizeDate = (d) => {
+        if (!d) return '';
+        const m = d.replace(/\s/g, '').match(/^(\d{4})\.(\d{1,2})\.(\d{1,2})$/);
+        if (!m) return d;
+        return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+      };
+
+      // col A=date(0), B=email(1), G=taskCode(6), H=startTime(7)
+      // rows[0] is header, so data rows start at index 1 → sheet row = index + 1
+      for (let i = 1; i < rows.length; i++) {
+        const row = rows[i];
+        if (
+          normalizeDate(row[0]) === date &&
+          row[1]?.toLowerCase() === email.toLowerCase() &&
+          row[6] === taskCode &&
+          row[7] === startTime
+        ) {
+          return i + 1; // 1-based sheet row index
+        }
+      }
+      return -1;
+    } catch (error) {
+      debugLog('findWorktimeRowIndex failed', error);
+      return -1;
+    }
+  }
+
+  /**
+   * Fetch last 7 days of worktime entries for a user (for /part-time edit)
+   * Returns [{rowLabel, date, taskCode, startTime, endTime, reason}]
+   *
+   * @param {string} email
+   * @param {string} spreadsheetId
+   */
+  async getRecentWorktimeEntries(email, spreadsheetId) {
+    try {
+      if (!this.sheets) await this.initialize();
+
+      const tabName = 'Worktime ver2';
+      const rows = await this.readSheetData(spreadsheetId, `'${tabName}'!A:L`);
+      if (rows.length <= 1) return [];
+
+      const normalizeDate = (d) => {
+        if (!d) return '';
+        const m = d.replace(/\s/g, '').match(/^(\d{4})\.(\d{1,2})\.(\d{1,2})$/);
+        if (!m) return d;
+        return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+      };
+
+      const cutoff = new Date();
+      cutoff.setDate(cutoff.getDate() - 7);
+      const cutoffStr = cutoff.toISOString().substring(0, 10);
+
+      return rows.slice(1)
+        .filter((row) => {
+          const d = normalizeDate(row[0]);
+          return row[1]?.toLowerCase() === email.toLowerCase() && d >= cutoffStr;
+        })
+        .map((row) => ({
+          date: normalizeDate(row[0]),
+          taskCode: row[6] || '',
+          startTime: row[7] || '',
+          endTime: row[8] || '',
+          reason: row[10] || '',
+        }));
+    } catch (error) {
+      debugLog('getRecentWorktimeEntries failed', error);
+      return [];
+    }
+  }
+
+  /**
    * Fetch existing worktime entries for a specific user+date (for overlap checking)
    * Returns minimal [{startTime, endTime}] from the "Worktime ver2" tab
    *
