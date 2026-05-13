@@ -2,140 +2,76 @@ import sheetsClient from "../../utils/googleSheetsClient.js";
 
 // Shared logic: fetch and respond with worktime records for a given userId
 const respondWithMyHour = async ({ userId, respond, client, logger }) => {
+  try {
+    const userInfo = await client.users.info({ user: userId });
+    const userEmail = userInfo.user?.profile?.email;
+    const userName = userInfo.user?.profile?.real_name || userInfo.user?.name;
 
-    try {
-      const userInfo = await client.users.info({ user: userId });
-      const userEmail = userInfo.user?.profile?.email;
-      const userName = userInfo.user?.profile?.real_name || userInfo.user?.name;
+    if (!userEmail) {
+      await respond({ text: "이메일 주소를 불러올 수 없습니다.", response_type: "ephemeral" });
+      return;
+    }
 
-      if (!userEmail) {
-        await respond({
-          text: "❌ Could not retrieve your email address from your Slack profile.",
-          response_type: "ephemeral",
-        });
-        return;
-      }
+    logger.info(`Fetching worktime records for ${userEmail}`);
+    const records = await sheetsClient.getWorktimeRecords(userEmail, { limit: 20 });
 
-      // Fetch worktime records from Google Sheets
-      logger.info(`Fetching worktime records for ${userEmail}`);
-      const records = await sheetsClient.getWorktimeRecords(userEmail, {
-        limit: 20,
-      });
-
-      if (records.length === 0) {
-        await respond({
-          text: `📊 No worktime records found for ${userEmail}.\n\nThis could mean:\n• You haven't logged any worktime yet\n• Your email in Slack doesn't match the email in the worktime sheet`,
-          response_type: "ephemeral",
-        });
-        return;
-      }
-
-      // Calculate total hours
-      const totalHours = records.reduce((sum, record) => {
-        const hours = parseFloat(record.workingDuration) || 0;
-        return sum + hours;
-      }, 0);
-
-      // Format the response with Slack Block Kit
-      const blocks = [
-        {
-          type: "header",
-          text: {
-            type: "plain_text",
-            text: "📊 Your Worktime Records",
-            emoji: true,
-          },
-        },
-        {
-          type: "section",
-          text: {
-            type: "mrkdwn",
-            text: `*👤 ${userName}*\n📧 ${userEmail}\n⏱️ *Total Hours:* ${totalHours.toFixed(2)} hours\n📝 *Showing:* ${records.length} most recent entries`,
-          },
-        },
-        {
-          type: "divider",
-        },
-      ];
-
-      // Add each record
-      records.forEach((record, index) => {
-        // Truncate task summary if too long
-        const taskSummary =
-          record.taskSummary.length > 150
-            ? record.taskSummary.substring(0, 150) + "..."
-            : record.taskSummary;
-
-        // Determine working place emoji
-        const placeEmoji = record.workingPlace.includes("재택") ? "🏠" : "🏢";
-
-        const recordText = [
-          `*📅 ${record.date}* | ${placeEmoji} ${record.workingPlace}`,
-          `⏰ ${record.startTime} - ${record.endTime} *(${record.workingDuration} hours)*`,
-          `📁 ${record.projectName || record.projectCode}`,
-          record.taskSummary ? `📝 ${taskSummary}` : "",
-        ]
-          .filter(Boolean)
-          .join("\n");
-
-        blocks.push({
-          type: "section",
-          text: {
-            type: "mrkdwn",
-            text: recordText,
-          },
-        });
-
-        // Add divider between records (but not after the last one)
-        if (index < records.length - 1) {
-          blocks.push({
-            type: "divider",
-          });
-        }
-      });
-
-      // Add footer with date range
-      if (records.length > 0) {
-        const firstDate = records[records.length - 1].date;
-        const lastDate = records[0].date;
-
-        blocks.push(
-          {
-            type: "divider",
-          },
-          {
-            type: "context",
-            elements: [
-              {
-                type: "mrkdwn",
-                text: `📆 Date range: ${firstDate} - ${lastDate}`,
-              },
-            ],
-          },
-        );
-      }
-
+    if (records.length === 0) {
       await respond({
-        blocks,
-        text: `Your Worktime Records - Total: ${totalHours.toFixed(2)} hours`,
+        text: `최근 파트타임 기록이 없습니다. (${userEmail})`,
         response_type: "ephemeral",
       });
-
-      logger.info(`Successfully sent worktime records to ${userEmail}`);
-    } catch (error) {
-      logger.error("Error fetching worktime records:", error);
-
-      let errorMessage = "❌ Sorry, there was an error retrieving your worktime records.";
-      if (error.message?.includes("GOOGLE_WORKTIME_SPREADSHEET_ID")) {
-        errorMessage += "\n\n_The worktime spreadsheet is not configured. Please contact your administrator._";
-      } else if (error.message?.includes("Email column not found")) {
-        errorMessage += "\n\n_The worktime sheet format is incorrect. Please contact your administrator._";
-      } else {
-        errorMessage += "\n\n_Please try again later or contact your administrator if the problem persists._";
-      }
-
-      await respond({ text: errorMessage, response_type: "ephemeral" });
+      return;
     }
+
+    const blocks = [
+      {
+        type: "header",
+        text: { type: "plain_text", text: "파트타임 근무 기록", emoji: false },
+      },
+      {
+        type: "section",
+        text: {
+          type: "mrkdwn",
+          text: `*${userName}* (${userEmail})\n최근 ${records.length}건`,
+        },
+      },
+      { type: "divider" },
+    ];
+
+    records.forEach((record, index) => {
+      const reason = record.reason?.length > 100
+        ? record.reason.substring(0, 100) + "..."
+        : record.reason;
+
+      const lines = [
+        `*${record.date}*  ${record.projectName || record.projectCode}  ${record.taskCode}`,
+        `${record.startTime} ~ ${record.endTime}  ${record.workingPlace}`,
+        reason ? reason : null,
+      ].filter(Boolean).join("\n");
+
+      blocks.push({ type: "section", text: { type: "mrkdwn", text: lines } });
+
+      if (index < records.length - 1) {
+        blocks.push({ type: "divider" });
+      }
+    });
+
+    const firstDate = records[records.length - 1].date;
+    const lastDate = records[0].date;
+    blocks.push(
+      { type: "divider" },
+      {
+        type: "context",
+        elements: [{ type: "mrkdwn", text: `:calendar: Date range: ${firstDate} - ${lastDate}` }],
+      }
+    );
+
+    await respond({ blocks, text: "파트타임 근무 기록", response_type: "ephemeral" });
+    logger.info(`Sent worktime records to ${userEmail}`);
+  } catch (error) {
+    logger.error("Error fetching worktime records:", error);
+    await respond({ text: "근무 기록을 불러오는 중 오류가 발생했습니다. 관리자에게 문의해주세요.", response_type: "ephemeral" });
+  }
 };
 
 const myHourCommandCallback = async ({ command, ack, respond, client, logger }) => {

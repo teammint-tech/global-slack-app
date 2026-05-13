@@ -249,62 +249,38 @@ class GoogleSheetsClient {
   async getWorktimeRecords(email, options = {}) {
     try {
       const spreadsheetId =
-        options.spreadsheetId || process.env.GOOGLE_WORKTIME_SPREADSHEET_ID;
-      const tabName =
-        options.tabName || process.env.GOOGLE_WORKTIME_TAB_NAME || "Worktime";
+        options.spreadsheetId || process.env.GOOGLE_SPREADSHEET_ID_WORKTIME;
+      const tabName = options.tabName || 'Worktime ver2';
       const limit = options.limit || 20;
 
       if (!spreadsheetId) {
-        throw new Error(
-          "GOOGLE_WORKTIME_SPREADSHEET_ID environment variable is not set",
-        );
+        throw new Error("GOOGLE_SPREADSHEET_ID_WORKTIME environment variable is not set");
       }
 
-      // Read all data from the worktime sheet
-      const range = `${tabName}!A:L`; // Covers all columns in the CSV
-      const rows = await this.readSheetData(spreadsheetId, range);
+      // A=date, B=email, C=name, D=project, E=projectCode, F=projectName,
+      // G=taskCode, H=startTime, I=endTime, J=workingFormat, K=reason, L=timestamp
+      const rows = await this.readSheetData(spreadsheetId, `'${tabName}'!A:L`);
+      if (rows.length <= 1) return [];
 
-      if (rows.length === 0) {
-        return [];
-      }
-
-      // First row is headers
-      const headers = rows[0];
       const dataRows = rows.slice(1);
 
-      // Find email column index (should be column 1, index 1)
-      const emailColumnIndex = headers.findIndex(
-        (h) => h && h.toLowerCase().includes("email"),
-      );
-
-      if (emailColumnIndex === -1) {
-        throw new Error("Email column not found in sheet headers");
-      }
-
-      // Filter rows by email (case-insensitive)
       const userRecords = dataRows
-        .filter((row) => {
-          const rowEmail = row[emailColumnIndex];
-          return rowEmail && rowEmail.toLowerCase() === email.toLowerCase();
-        })
-        .map((row) => {
-          // Map row data to object with named properties
-          return {
-            date: row[0] || "",
-            email: row[1] || "",
-            name: row[2] || "",
-            projectCode: row[3] || "",
-            projectName: row[4] || "",
-            startTime: row[5] || "",
-            endTime: row[6] || "",
-            workingPlace: row[7] || "",
-            taskSummary: row[8] || "",
-            createdAt: row[9] || "",
-            workingDuration: row[10] || "",
-            displayName: row[11] || row[2] || "", // Fallback to name column if second name column is empty
-          };
-        })
-        .slice(0, limit); // Limit results
+        .filter((row) => row[1]?.toLowerCase() === email.toLowerCase())
+        .map((row) => ({
+          date: row[0] || "",
+          email: row[1] || "",
+          name: row[2] || "",
+          project: row[3] || "",
+          projectCode: row[4] || "",
+          projectName: row[5] || "",
+          taskCode: row[6] || "",
+          startTime: row[7] || "",
+          endTime: row[8] || "",
+          workingPlace: row[9] || "",
+          reason: row[10] || "",
+        }))
+        .slice(-limit)
+        .reverse();
 
       console.log(`Found ${userRecords.length} worktime records for ${email}`);
       return userRecords;
