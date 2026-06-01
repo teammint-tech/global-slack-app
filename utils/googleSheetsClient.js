@@ -440,14 +440,14 @@ class GoogleSheetsClient {
         return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
       };
 
-      // col A=date, col B=email, col H=startTime(idx 7), col I=endTime(idx 8)
+      // col A=date, col B=email, col G=taskCode(idx 6), col H=startTime(idx 7), col I=endTime(idx 8)
       return rows.slice(1)
         .filter((row) => normalizeDate(row[0]) === date && row[1]?.toLowerCase() === email.toLowerCase())
-        .map((row) => ({ startTime: row[7] || '', endTime: row[8] || '' }))
+        .map((row) => ({ taskCode: row[6] || '', startTime: row[7] || '', endTime: row[8] || '' }))
         .filter((r) => r.startTime && r.endTime);
     } catch (error) {
       debugLog('getWorktimeEntriesForDate failed', error);
-      return []; // non-fatal: skip overlap check if fetch fails
+      throw error;
     }
   }
 

@@ -30,15 +30,30 @@ const _toMinutes = (t) => {
   return h * 60 + m;
 };
 
-// Returns true if [newStart, newEnd) overlaps any existing record
-const _hasOverlap = (existingRecords, newStart, newEnd) => {
+// Returns overlapping records from existingRecords for [newStart, newEnd)
+const _getOverlaps = (existingRecords, newStart, newEnd) => {
   const s = _toMinutes(newStart);
   const e = _toMinutes(newEnd);
-  return existingRecords.some(({ startTime, endTime }) => {
+  return existingRecords.filter(({ startTime, endTime }) => {
     const es = _toMinutes(startTime);
     const ee = _toMinutes(endTime);
     return s < ee && e > es;
   });
+};
+
+// Korean sheet time "오전/오후 H:MM:SS" -> "HH:MM"
+const _fmtTime = (t) => {
+  if (!t) return '--:--';
+  const ko = t.match(/^(오전|오후)\s+(\d{1,2}):(\d{2})/);
+  if (ko) {
+    const isPm = ko[1] === '오후';
+    let h = Number(ko[2]);
+    const m = Number(ko[3]);
+    if (isPm && h !== 12) h += 12;
+    if (!isPm && h === 12) h = 0;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  }
+  return t.substring(0, 5);
 };
 
 const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger }) => {
@@ -88,19 +103,30 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
       }
     }
 
-    // Guard: warn if new time range overlaps an existing entry for the same user+date
+    // Guard: block if new time range overlaps an existing entry for the same user+date
     const spreadsheetId = process.env.GOOGLE_SPREADSHEET_ID_WORKTIME;
     if (timeStart && timeEnd && spreadsheetId) {
-      const existingEntries = await sheetsClient.getWorktimeEntriesForDate(
-        userEmail || (await client.users.info({ user: userId })).user.profile.email,
-        createdDate,
-        spreadsheetId,
-      );
-      if (_hasOverlap(existingEntries, timeStart, timeEnd)) {
+      const emailForCheck = userEmail || (await client.users.info({ user: userId })).user.profile.email;
+      let existingEntries;
+      try {
+        existingEntries = await sheetsClient.getWorktimeEntriesForDate(emailForCheck, createdDate, spreadsheetId);
+      } catch (fetchErr) {
+        debugLog('Overlap check fetch failed — blocking submission', fetchErr);
         await ack({
           response_action: 'errors',
           errors: {
-            time_end_block: `이미 ${createdDate}에 겹치는 시간대 기록이 있습니다. 시간을 다시 확인해주세요.`,
+            time_end_block: '기존 기록을 확인하는 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.',
+          },
+        });
+        return;
+      }
+      const overlaps = _getOverlaps(existingEntries, timeStart, timeEnd).slice(-10);
+      if (overlaps.length > 0) {
+        const lines = overlaps.map((r) => `• ${_fmtTime(r.startTime)}~${_fmtTime(r.endTime)}  ${r.taskCode}`).join('\n');
+        await ack({
+          response_action: 'errors',
+          errors: {
+            time_end_block: `이미 ${createdDate}에 겹치는 기록이 있습니다:\n${lines}`,
           },
         });
         return;
