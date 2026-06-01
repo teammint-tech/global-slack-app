@@ -34,11 +34,14 @@ const respondWithMyHour = async ({ userId, respond, client, logger }) => {
       return;
     }
 
-    // 이번 달 1일부터 오늘까지 조회
+    // 이번 달 1일부터 말일까지 조회 (말일은 다음달 0일로 계산)
     const now = new Date();
-    const startDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
-    const endDate = now.toISOString().slice(0, 10);
-    const monthLabel = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    const year = now.getFullYear();
+    const month = now.getMonth() + 1;
+    const lastDay = new Date(year, month, 0).getDate();
+    const startDate = `${year}-${String(month).padStart(2, "0")}-01`;
+    const endDate = `${year}-${String(month).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
+    const monthLabel = `${year}-${String(month).padStart(2, "0")}`;
 
     logger.info(`Fetching worktime records for ${userEmail} (${startDate} ~ ${endDate})`);
     const records = await sheetsClient.getWorktimeRecords(userEmail, { startDate, endDate });
