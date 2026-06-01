@@ -251,7 +251,9 @@ class GoogleSheetsClient {
       const spreadsheetId =
         options.spreadsheetId || process.env.GOOGLE_SPREADSHEET_ID_WORKTIME;
       const tabName = options.tabName || 'Worktime ver2';
-      const limit = options.limit || 20;
+      const limit = options.limit || null;
+      const startDate = options.startDate || null;
+      const endDate = options.endDate || null;
 
       if (!spreadsheetId) {
         throw new Error("GOOGLE_SPREADSHEET_ID_WORKTIME environment variable is not set");
@@ -264,7 +266,7 @@ class GoogleSheetsClient {
 
       const dataRows = rows.slice(1);
 
-      const userRecords = dataRows
+      let userRecords = dataRows
         .filter((row) => row[1]?.toLowerCase() === email.toLowerCase())
         .map((row) => ({
           date: row[0] || "",
@@ -278,9 +280,13 @@ class GoogleSheetsClient {
           endTime: row[8] || "",
           workingPlace: row[9] || "",
           reason: row[10] || "",
-        }))
-        .slice(-limit)
-        .reverse();
+        }));
+
+      if (startDate) userRecords = userRecords.filter((r) => r.date >= startDate);
+      if (endDate) userRecords = userRecords.filter((r) => r.date <= endDate);
+      if (limit) userRecords = userRecords.slice(-limit);
+
+      userRecords = userRecords.reverse();
 
       console.log(`Found ${userRecords.length} worktime records for ${email}`);
       return userRecords;
@@ -434,14 +440,14 @@ class GoogleSheetsClient {
         return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
       };
 
-      // col A=date, col B=email, col H=startTime(idx 7), col I=endTime(idx 8)
+      // col A=date, col B=email, col G=taskCode(idx 6), col H=startTime(idx 7), col I=endTime(idx 8)
       return rows.slice(1)
         .filter((row) => normalizeDate(row[0]) === date && row[1]?.toLowerCase() === email.toLowerCase())
-        .map((row) => ({ startTime: row[7] || '', endTime: row[8] || '' }))
+        .map((row) => ({ taskCode: row[6] || '', startTime: row[7] || '', endTime: row[8] || '' }))
         .filter((r) => r.startTime && r.endTime);
     } catch (error) {
       debugLog('getWorktimeEntriesForDate failed', error);
-      return []; // non-fatal: skip overlap check if fetch fails
+      throw error;
     }
   }
 
