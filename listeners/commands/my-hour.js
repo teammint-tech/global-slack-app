@@ -34,8 +34,14 @@ const respondWithMyHour = async ({ userId, respond, client, logger }) => {
       return;
     }
 
-    logger.info(`Fetching worktime records for ${userEmail}`);
-    const records = await sheetsClient.getWorktimeRecords(userEmail, { limit: 20 });
+    // 이번 달 1일부터 오늘까지 조회
+    const now = new Date();
+    const startDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
+    const endDate = now.toISOString().slice(0, 10);
+    const monthLabel = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+
+    logger.info(`Fetching worktime records for ${userEmail} (${startDate} ~ ${endDate})`);
+    const records = await sheetsClient.getWorktimeRecords(userEmail, { startDate, endDate });
 
     if (records.length === 0) {
       await respond({
@@ -67,14 +73,14 @@ const respondWithMyHour = async ({ userId, respond, client, logger }) => {
         type: "section",
         text: {
           type: "mrkdwn",
-          text: `*${userName}* (${userEmail})  최근 ${records.length}건`,
+          text: `*${userName}* (${userEmail})  이번 달 ${records.length}건`,
         },
       },
       { type: "section", text: { type: "mrkdwn", text: tableText } },
       { type: "divider" },
       {
         type: "context",
-        elements: [{ type: "mrkdwn", text: `:calendar: Date range: ${firstDate} - ${lastDate}` }],
+        elements: [{ type: "mrkdwn", text: `:calendar: 이번 달 (${monthLabel}): ${firstDate} - ${lastDate}` }],
       },
     ];
 

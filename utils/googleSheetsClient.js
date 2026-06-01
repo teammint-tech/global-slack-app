@@ -251,7 +251,9 @@ class GoogleSheetsClient {
       const spreadsheetId =
         options.spreadsheetId || process.env.GOOGLE_SPREADSHEET_ID_WORKTIME;
       const tabName = options.tabName || 'Worktime ver2';
-      const limit = options.limit || 20;
+      const limit = options.limit || null;
+      const startDate = options.startDate || null;
+      const endDate = options.endDate || null;
 
       if (!spreadsheetId) {
         throw new Error("GOOGLE_SPREADSHEET_ID_WORKTIME environment variable is not set");
@@ -264,7 +266,7 @@ class GoogleSheetsClient {
 
       const dataRows = rows.slice(1);
 
-      const userRecords = dataRows
+      let userRecords = dataRows
         .filter((row) => row[1]?.toLowerCase() === email.toLowerCase())
         .map((row) => ({
           date: row[0] || "",
@@ -278,9 +280,13 @@ class GoogleSheetsClient {
           endTime: row[8] || "",
           workingPlace: row[9] || "",
           reason: row[10] || "",
-        }))
-        .slice(-limit)
-        .reverse();
+        }));
+
+      if (startDate) userRecords = userRecords.filter((r) => r.date >= startDate);
+      if (endDate) userRecords = userRecords.filter((r) => r.date <= endDate);
+      if (limit) userRecords = userRecords.slice(-limit);
+
+      userRecords = userRecords.reverse();
 
       console.log(`Found ${userRecords.length} worktime records for ${email}`);
       return userRecords;
