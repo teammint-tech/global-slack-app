@@ -266,10 +266,18 @@ class GoogleSheetsClient {
 
       const dataRows = rows.slice(1);
 
+      // "2026. 6. 1" -> "2026-06-01"
+      const normalizeDate = (d) => {
+        if (!d) return '';
+        const m = d.replace(/\s/g, '').match(/^(\d{4})\.(\d{1,2})\.(\d{1,2})$/);
+        if (!m) return d;
+        return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+      };
+
       let userRecords = dataRows
         .filter((row) => row[1]?.toLowerCase() === email.toLowerCase())
         .map((row) => ({
-          date: row[0] || "",
+          date: normalizeDate(row[0]),
           email: row[1] || "",
           name: row[2] || "",
           project: row[3] || "",
