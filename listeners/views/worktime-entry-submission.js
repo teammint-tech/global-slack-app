@@ -208,7 +208,7 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
             type: 'section',
             text: {
               type: 'mrkdwn',
-              text: `아래 내용을 확인 후 제출해주세요.\n\n*날짜:* ${createdDate}\n*근무자:* ${userName}\n\n${summaryLines}`,
+              text: `아래 내용을 확인 후 제출해주세요.\n\n*날짜:* ${createdDate}\n*근무자:* ${userName}\n*이메일:* ${userEmail}\n\n${summaryLines}`,
             },
           },
           {
