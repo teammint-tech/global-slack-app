@@ -120,7 +120,7 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
         });
         return;
       }
-      const overlaps = _getOverlaps(existingEntries, timeStart, timeEnd).slice(-10);
+      const overlaps = _getOverlaps([...existingEntries, ...bufferedEntries], timeStart, timeEnd).slice(-10);
       if (overlaps.length > 0) {
         const lines = overlaps.map((r) => `• ${_fmtTime(r.startTime)}~${_fmtTime(r.endTime)}  ${r.taskCode}`).join('\n');
         await ack({
