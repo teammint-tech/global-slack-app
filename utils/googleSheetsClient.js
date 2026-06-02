@@ -437,7 +437,7 @@ class GoogleSheetsClient {
       if (!this.sheets) await this.initialize();
 
       const tabName = 'Worktime ver2';
-      const rows = await this.readSheetData(spreadsheetId, `${tabName}!A:I`);
+      const rows = await this.readSheetData(spreadsheetId, `'${tabName}'!A:I`);
       if (rows.length <= 1) return [];
 
       // Sheet stores dates as "2026. 5. 13" — normalize to "YYYY-MM-DD" for comparison
