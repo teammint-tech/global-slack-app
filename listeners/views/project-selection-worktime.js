@@ -48,6 +48,11 @@ const TASK_CODES = {
   ],
   globalTeam: [],
   outback: [],
+  hana: [
+    "하나은행_브랜딩_RD가공_DR",
+    "하나은행_브랜딩_코멘트 작성_DR",
+    "하나은행_브랜딩_세팅_지면 디타겟팅",
+  ]
 };
 
 // 프로젝트 매핑 정보
@@ -81,6 +86,12 @@ const PROJECT_INFO = {
     name: "Outback",
     displayName: "THM_아웃백스테이크하우스_아웃백_2602",
     taskCodeColumn: "outback",
+  },
+  hana: {
+    code: "MTN2601242",
+    name: "하나은행",
+    displayName: "THM_하나은행_하나은행_2601",
+    taskCodeColumn: "hana",
   },
 };
 

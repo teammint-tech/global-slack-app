@@ -481,13 +481,13 @@ class GoogleSheetsClient {
         throw new Error("Task codes spreadsheet ID is not configured");
       }
 
-      // A~E 열 읽기 (A=craver, B=lg, C=encar, D=globalTeam, E=outback)
-      const range = `${tabName}!A:E`;
+      // A~F 열 읽기 (A=craver, B=lg, C=encar, D=globalTeam, E=outback, F=hana)
+      const range = `${tabName}!A:F`;
       const rows = await this.readSheetData(spreadsheetId, range);
 
       if (rows.length === 0) {
         console.warn("No task codes found in sheet");
-        return { craver: [], lg: [], encar: [], globalTeam: [], outback: [] };
+        return { craver: [], lg: [], encar: [], globalTeam: [], outback: [], hana: [] };
       }
 
       // 헤더 없이 첫 번째 행부터 작업 코드 추출
@@ -508,6 +508,9 @@ class GoogleSheetsClient {
       const outbackCodes = dataRows
         .map((row) => row[4])
         .filter((code) => code && code.trim() !== "");
+      const hanaCodes = dataRows
+        .map((row) => row[5])
+        .filter((code) => code && code.trim() !== "");
 
       const taskCodes = {
         craver: craverCodes,
@@ -515,10 +518,11 @@ class GoogleSheetsClient {
         encar: encarCodes,
         globalTeam: globalTeamCodes,
         outback: outbackCodes,
+        hana: hanaCodes,
       };
 
       console.log(
-        `Fetched task codes - Craver: ${craverCodes.length}, LG: ${lgCodes.length}, Encar: ${encarCodes.length}, GlobalTeam: ${globalTeamCodes.length}, Outback: ${outbackCodes.length}`,
+        `Fetched task codes - Craver: ${craverCodes.length}, LG: ${lgCodes.length}, Encar: ${encarCodes.length}, GlobalTeam: ${globalTeamCodes.length}, Outback: ${outbackCodes.length}, Hana: ${hanaCodes.length}`,
       );
       return taskCodes;
     } catch (error) {
