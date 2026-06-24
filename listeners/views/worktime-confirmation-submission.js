@@ -28,6 +28,14 @@ const _hasOverlap = (existing, start, end) => {
   });
 };
 
+const _makeResultView = ({ isAllSuccess, resultText }) => ({
+  type: 'modal',
+  callback_id: 'worktime_result_modal',
+  title: { type: 'plain_text', text: isAllSuccess ? '제출 완료' : '일부 실패' },
+  close: { type: 'plain_text', text: '닫기' },
+  blocks: [{ type: 'section', text: { type: 'mrkdwn', text: resultText } }],
+});
+
 const worktimeConfirmationSubmissionCallback = async ({ ack, view, body, client }) => {
   const { bufferedEntries = [], userEmail, userName, createdDate, spreadsheetId } =
     JSON.parse(view.private_metadata || '{}');
@@ -38,35 +46,34 @@ const worktimeConfirmationSubmissionCallback = async ({ ack, view, body, client 
     return;
   }
 
-  // 중복 제출 방지: 제출 전 기존 시트 데이터와 겹침 여부 확인
-  // 네트워크 단절로 인한 재시도 시 이미 기록된 항목이면 조용히 성공 처리
+  // Slack의 3초 ACK 제한 초과 방지: 즉시 "처리 중" 모달로 교체 후 비동기 처리
+  await ack({
+    response_action: 'update',
+    view: {
+      type: 'modal',
+      callback_id: 'worktime_processing_modal',
+      title: { type: 'plain_text', text: '저장 중...' },
+      close: { type: 'plain_text', text: '닫기' },
+      blocks: [{ type: 'section', text: { type: 'mrkdwn', text: ':loading: 근무 기록을 저장하고 있습니다...' } }],
+    },
+  });
+
+  // 중복 제출 방지: 이미 저장된 항목이면 성공 모달 표시 (네트워크 재시도 대응)
   let existingEntries = [];
   try {
     existingEntries = await sheetsClient.getWorktimeEntriesForDate(userEmail, createdDate, spreadsheetId);
   } catch (err) {
     debugLog('Pre-write overlap check failed', err);
-    // 확인 실패 시 차단하지 않고 진행 (최선)
   }
 
   const alreadyWritten = bufferedEntries.every((e) => _hasOverlap(existingEntries, e.startTime, e.endTime));
   if (alreadyWritten) {
     debugLog('All entries already exist in Sheets — treating as duplicate submission', { userEmail, createdDate });
-    // 이미 저장된 상태이므로 성공 모달 표시
     const summaryLines = bufferedEntries
       .map((r, i) => `${i + 1}. ${PROJECT_INFO[r.projectKey]?.name || r.projectKey} - ${r.taskCode}  ${r.startTime}~${r.endTime}`)
       .join('\n');
-    await ack({
-      response_action: 'update',
-      view: {
-        type: 'modal',
-        callback_id: 'worktime_result_modal',
-        title: { type: 'plain_text', text: '제출 완료' },
-        close: { type: 'plain_text', text: '닫기' },
-        blocks: [
-          { type: 'section', text: { type: 'mrkdwn', text: `:확인1: *파트타임 근무 기록이 저장되었습니다!*\n\n*날짜:* ${createdDate}\n*제출 항목:*\n${summaryLines}` } },
-        ],
-      },
-    });
+    const resultText = `:확인1: *파트타임 근무 기록이 저장되었습니다!*\n\n*날짜:* ${createdDate}\n*제출 항목:*\n${summaryLines}`;
+    await client.views.update({ view_id: view.id, view: _makeResultView({ isAllSuccess: true, resultText }) });
     return;
   }
 
@@ -89,7 +96,6 @@ const worktimeConfirmationSubmissionCallback = async ({ ack, view, body, client 
   const successCount = uploadResults.filter((r) => r.success).length;
   const failedResults = uploadResults.filter((r) => !r.success);
 
-  // Show success/failure modal in place of confirmation modal
   const isAllSuccess = failedResults.length === 0;
   const summaryLines = uploadResults
     .filter((r) => r.success)
@@ -100,18 +106,7 @@ const worktimeConfirmationSubmissionCallback = async ({ ack, view, body, client 
     ? `:확인1: *파트타임 근무 기록이 저장되었습니다!*\n\n*날짜:* ${createdDate}\n*제출 항목:*\n${summaryLines}`
     : `*⚠️ 일부 항목 저장에 실패했습니다.*\n*성공:* ${successCount}건 / *실패:* ${failedResults.length}건\n\n*실패 항목:*\n${failedResults.map((f) => `- ${PROJECT_INFO[f.projectKey]?.name || f.projectKey} / ${f.taskCode}`).join('\n')}\n\n관리자에게 문의해주세요.`;
 
-  await ack({
-    response_action: 'update',
-    view: {
-      type: 'modal',
-      callback_id: 'worktime_result_modal',
-      title: { type: 'plain_text', text: isAllSuccess ? '제출 완료' : '일부 실패' },
-      close: { type: 'plain_text', text: '닫기' },
-      blocks: [
-        { type: 'section', text: { type: 'mrkdwn', text: resultText } },
-      ],
-    },
-  });
+  await client.views.update({ view_id: view.id, view: _makeResultView({ isAllSuccess, resultText }) });
 
   // DM the submitting user with the result
   try {

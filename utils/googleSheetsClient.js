@@ -401,6 +401,7 @@ class GoogleSheetsClient {
       cutoff.setDate(cutoff.getDate() - 7);
       const cutoffStr = cutoff.toISOString().substring(0, 10);
 
+      // 최대 20건만 반환 — Slack private_metadata 3000자 제한 초과 방지
       return rows.slice(1)
         .filter((row) => {
           const d = normalizeDate(row[0]);
@@ -416,7 +417,8 @@ class GoogleSheetsClient {
           endTime: row[8] || '',
           workingFormat: row[9] || '',
           reason: row[10] || '',
-        }));
+        }))
+        .slice(-20);
     } catch (error) {
       debugLog('getRecentWorktimeEntries failed', error);
       return [];
