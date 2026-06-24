@@ -76,8 +76,22 @@ const worktimeEntryCommandCallback = async ({ ack, body, respond, client, logger
       return;
     }
 
-    if (arg === "my-hour") {
-      await respondWithMyHour({ userId: body.user_id, respond, client, logger });
+    if (arg === "my-hour" || arg?.startsWith("my-hour ")) {
+      const parts = body.text?.trim().split(/\s+/);
+      const targetEmail = parts?.[1] ?? null;
+
+      if (targetEmail) {
+        const callerInfo = await client.users.info({ user: body.user_id });
+        const callerEmail = callerInfo.user?.profile?.email;
+        const adminEmails = (process.env.ADMIN_EMAILS ?? "").split(",").map((e) => e.trim()).filter(Boolean);
+
+        if (!adminEmails.includes(callerEmail)) {
+          await respond({ text: "다른 사용자의 근무 기록을 조회할 권한이 없습니다.", response_type: "ephemeral" });
+          return;
+        }
+      }
+
+      await respondWithMyHour({ userId: body.user_id, targetEmail, respond, client, logger });
       return;
     }
 

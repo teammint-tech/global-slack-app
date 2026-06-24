@@ -23,15 +23,23 @@ const _pad = (str, len) => {
 };
 
 // Shared logic: fetch and respond with worktime records for a given userId
-const respondWithMyHour = async ({ userId, respond, client, logger }) => {
+// targetEmail: optional override (admin only) — skips users.info lookup
+const respondWithMyHour = async ({ userId, targetEmail, respond, client, logger }) => {
   try {
-    const userInfo = await client.users.info({ user: userId });
-    const userEmail = userInfo.user?.profile?.email;
-    const userName = userInfo.user?.profile?.real_name || userInfo.user?.name;
+    let userEmail, userName;
 
-    if (!userEmail) {
-      await respond({ text: "이메일 주소를 불러올 수 없습니다.", response_type: "ephemeral" });
-      return;
+    if (targetEmail) {
+      userEmail = targetEmail;
+      userName = targetEmail;
+    } else {
+      const userInfo = await client.users.info({ user: userId });
+      userEmail = userInfo.user?.profile?.email;
+      userName = userInfo.user?.profile?.real_name || userInfo.user?.name;
+
+      if (!userEmail) {
+        await respond({ text: "이메일 주소를 불러올 수 없습니다.", response_type: "ephemeral" });
+        return;
+      }
     }
 
     // 이번 달 1일부터 말일까지 조회 (말일은 다음달 0일로 계산)
@@ -62,7 +70,30 @@ const respondWithMyHour = async ({ userId, respond, client, logger }) => {
       return `${_pad(r.date, 14)}${_pad(r.taskCode, 40)}${_pad(time, 13)}${r.workingPlace}`;
     });
 
-    const tableText = ["```", header, divider, ...rows, "```"].join("\n");
+    // Slack section text limit: 3000 chars. Split rows into chunks to stay under.
+    const chunkRows = (rows, maxChars = 2800) => {
+      const chunks = [];
+      let current = [];
+      let currentLen = 0;
+      for (const row of rows) {
+        if (currentLen + row.length + 1 > maxChars && current.length > 0) {
+          chunks.push(current);
+          current = [];
+          currentLen = 0;
+        }
+        current.push(row);
+        currentLen += row.length + 1;
+      }
+      if (current.length > 0) chunks.push(current);
+      return chunks;
+    };
+
+    const rowChunks = chunkRows(rows);
+    const tableBlocks = rowChunks.map((chunk, i) => {
+      const lines = i === 0 ? ["```", header, divider, ...chunk] : ["```", ...chunk];
+      lines.push("```");
+      return { type: "section", text: { type: "mrkdwn", text: lines.join("\n") } };
+    });
 
     const firstDate = records[records.length - 1].date;
     const lastDate = records[0].date;
@@ -79,7 +110,7 @@ const respondWithMyHour = async ({ userId, respond, client, logger }) => {
           text: `*${userName}* (${userEmail})  이번 달 ${records.length}건`,
         },
       },
-      { type: "section", text: { type: "mrkdwn", text: tableText } },
+      ...tableBlocks,
       { type: "divider" },
       {
         type: "context",
