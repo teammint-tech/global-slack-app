@@ -60,9 +60,7 @@ const createWorktimeEntryView = ({
         element: {
           type: "timepicker",
           action_id: "time_start",
-          ...(previousEndTime
-            ? { initial_time: previousEndTime }
-            : { placeholder: { type: "plain_text", text: "시간 선택" } }),
+          initial_time: previousEndTime || "07:30",
         },
       },
       {
