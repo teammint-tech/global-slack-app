@@ -2,6 +2,14 @@ import debugLog from '../../utils/debugLogger.js';
 import sheetsClient from '../../utils/googleSheetsClient.js';
 import { PROJECT_INFO } from './project-selection-worktime.js';
 
+// 첫 제출 키를 30초간 기억 — 재시도 감지용 (인스턴스 내)
+const _submitted = new Map();
+const _markSubmitted = (key) => {
+  _submitted.set(key, true);
+  setTimeout(() => _submitted.delete(key), 30_000);
+};
+const _wasSubmitted = (key) => _submitted.has(key);
+
 // "HH:MM" or Korean "오전/오후 H:MM:SS" -> minutes
 const _toMinutes = (t) => {
   if (!t) return 0;
@@ -46,37 +54,30 @@ const worktimeConfirmationSubmissionCallback = async ({ ack, view, body, client 
     return;
   }
 
-  // Slack의 3초 ACK 제한 초과 방지: 즉시 "처리 중" 모달로 교체 후 비동기 처리
-  await ack({
-    response_action: 'update',
-    view: {
-      type: 'modal',
-      callback_id: 'worktime_processing_modal',
-      title: { type: 'plain_text', text: '저장 중...' },
-      close: { type: 'plain_text', text: '닫기' },
-      blocks: [{ type: 'section', text: { type: 'mrkdwn', text: ':loading: 근무 기록을 저장하고 있습니다...' } }],
-    },
-  });
+  const first = bufferedEntries[0];
+  const submitKey = `${userId}:${createdDate}:${first?.taskCode}:${first?.startTime}`;
 
-  // 중복 제출 방지: 이미 저장된 항목이면 성공 모달 표시 (네트워크 재시도 대응)
-  let existingEntries = [];
-  try {
-    existingEntries = await sheetsClient.getWorktimeEntriesForDate(userEmail, createdDate, spreadsheetId);
-  } catch (err) {
-    debugLog('Pre-write overlap check failed', err);
+  // 재시도 감지: 같은 인스턴스에서 이미 처리한 제출이면 Sheets로 중복 확인
+  if (_wasSubmitted(submitKey)) {
+    debugLog('Retry detected — checking Sheets for existing entries', { submitKey });
+    let existingEntries = [];
+    try {
+      existingEntries = await sheetsClient.getWorktimeEntriesForDate(userEmail, createdDate, spreadsheetId);
+    } catch (err) {
+      debugLog('Pre-write overlap check failed', err);
+    }
+    if (bufferedEntries.every((e) => _hasOverlap(existingEntries, e.startTime, e.endTime))) {
+      debugLog('All entries already in Sheets — returning success', { submitKey });
+      const summaryLines = bufferedEntries
+        .map((r, i) => `${i + 1}. ${PROJECT_INFO[r.projectKey]?.name || r.projectKey} - ${r.taskCode}  ${r.startTime}~${r.endTime}`)
+        .join('\n');
+      const resultText = `:확인1: *파트타임 근무 기록이 저장되었습니다!*\n\n*날짜:* ${createdDate}\n*제출 항목:*\n${summaryLines}`;
+      await ack({ response_action: 'update', view: _makeResultView({ isAllSuccess: true, resultText }) });
+      return;
+    }
   }
 
-  const alreadyWritten = bufferedEntries.every((e) => _hasOverlap(existingEntries, e.startTime, e.endTime));
-  if (alreadyWritten) {
-    debugLog('All entries already exist in Sheets — treating as duplicate submission', { userEmail, createdDate });
-    const summaryLines = bufferedEntries
-      .map((r, i) => `${i + 1}. ${PROJECT_INFO[r.projectKey]?.name || r.projectKey} - ${r.taskCode}  ${r.startTime}~${r.endTime}`)
-      .join('\n');
-    const resultText = `:확인1: *파트타임 근무 기록이 저장되었습니다!*\n\n*날짜:* ${createdDate}\n*제출 항목:*\n${summaryLines}`;
-    await client.views.update({ view_id: view.id, view: _makeResultView({ isAllSuccess: true, resultText }) });
-    return;
-  }
-
+  _markSubmitted(submitKey);
   debugLog('=== CONFIRMATION SUBMISSION: uploading buffered entries ===', { count: bufferedEntries.length });
 
   const tabName = 'Worktime ver2';
@@ -106,7 +107,7 @@ const worktimeConfirmationSubmissionCallback = async ({ ack, view, body, client 
     ? `:확인1: *파트타임 근무 기록이 저장되었습니다!*\n\n*날짜:* ${createdDate}\n*제출 항목:*\n${summaryLines}`
     : `*⚠️ 일부 항목 저장에 실패했습니다.*\n*성공:* ${successCount}건 / *실패:* ${failedResults.length}건\n\n*실패 항목:*\n${failedResults.map((f) => `- ${PROJECT_INFO[f.projectKey]?.name || f.projectKey} / ${f.taskCode}`).join('\n')}\n\n관리자에게 문의해주세요.`;
 
-  await client.views.update({ view_id: view.id, view: _makeResultView({ isAllSuccess, resultText }) });
+  await ack({ response_action: 'update', view: _makeResultView({ isAllSuccess, resultText }) });
 
   // DM the submitting user with the result
   try {
