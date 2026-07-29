@@ -5,7 +5,11 @@ import { respondWithMyHour } from "./my-hour.js";
 import { openDuplicateCheckModal } from "../views/worktime-duplicate-selection.js";
 import { findDuplicateGroups } from "../../utils/worktimeDuplicates.js";
 
-const DUPLICATE_CHECK_ADMIN_EMAILS = ["hoan@team-mint.io", "sykwon@team-mint.io", "ghjoe@team-mint.io"];
+const DUPLICATE_CHECK_ADMIN_EMAILS = [
+  "hoan@team-mint.io",
+  "sykwon@team-mint.io",
+  "ghjoe@team-mint.io",
+];
 
 const _openEditModal = async ({ body, client, logger }) => {
   const userId = body.user_id;
@@ -19,7 +23,11 @@ const _openEditModal = async ({ body, client, logger }) => {
   const userInfo = await client.users.info({ user: userId });
   const userEmail = userInfo.user.profile.email || "";
   const userName = userInfo.user.profile.real_name || userInfo.user.name || "";
-  const entries = await sheetsClient.getRecentWorktimeEntries(userEmail, spreadsheetId, { withRowIndex: true });
+  const entries = await sheetsClient.getRecentWorktimeEntries(
+    userEmail,
+    spreadsheetId,
+    { withRowIndex: true },
+  );
 
   if (entries.length === 0) {
     await client.views.open({
@@ -29,7 +37,15 @@ const _openEditModal = async ({ body, client, logger }) => {
         callback_id: "worktime_edit_empty_modal",
         title: { type: "plain_text", text: "기록 수정" },
         close: { type: "plain_text", text: "닫기" },
-        blocks: [{ type: "section", text: { type: "mrkdwn", text: "최근 7일 내 파트타임 기록이 없습니다." } }],
+        blocks: [
+          {
+            type: "section",
+            text: {
+              type: "mrkdwn",
+              text: "최근 7일 내 파트타임 기록이 없습니다.",
+            },
+          },
+        ],
       },
     });
     return;
@@ -49,9 +65,20 @@ const _openEditModal = async ({ body, client, logger }) => {
       title: { type: "plain_text", text: "기록 수정" },
       submit: { type: "plain_text", text: "다음" },
       close: { type: "plain_text", text: "취소" },
-      private_metadata: JSON.stringify({ entries, userEmail, userName, spreadsheetId }),
+      private_metadata: JSON.stringify({
+        entries,
+        userEmail,
+        userName,
+        spreadsheetId,
+      }),
       blocks: [
-        { type: "section", text: { type: "mrkdwn", text: "수정할 날짜를 선택해주세요 (최근 7일)." } },
+        {
+          type: "section",
+          text: {
+            type: "mrkdwn",
+            text: "수정할 날짜를 선택해주세요 (최근 7일).",
+          },
+        },
         {
           type: "input",
           block_id: "date_selection_block",
@@ -67,10 +94,19 @@ const _openEditModal = async ({ body, client, logger }) => {
     },
   });
 
-  debugLog("worktime-edit date modal opened", { userEmail, dateCount: dates.length });
+  debugLog("worktime-edit date modal opened", {
+    userEmail,
+    dateCount: dates.length,
+  });
 };
 
-const worktimeEntryCommandCallback = async ({ ack, body, respond, client, logger }) => {
+const worktimeEntryCommandCallback = async ({
+  ack,
+  body,
+  respond,
+  client,
+  logger,
+}) => {
   try {
     await ack();
 
@@ -87,10 +123,14 @@ const worktimeEntryCommandCallback = async ({ ack, body, respond, client, logger
 
       const userInfo = await client.users.info({ user: body.user_id });
       const callerEmail = userInfo.user?.profile?.email;
-      const userName = userInfo.user?.profile?.real_name || userInfo.user?.name || "";
+      const userName =
+        userInfo.user?.profile?.real_name || userInfo.user?.name || "";
 
       if (!DUPLICATE_CHECK_ADMIN_EMAILS.includes(callerEmail)) {
-        await respond({ text: "중복 기록을 조회할 권한이 없습니다.", response_type: "ephemeral" });
+        await respond({
+          text: "중복 기록을 조회할 권한이 없습니다.",
+          response_type: "ephemeral",
+        });
         return;
       }
 
@@ -108,8 +148,17 @@ const worktimeEntryCommandCallback = async ({ ack, body, respond, client, logger
         return;
       }
 
-      await openDuplicateCheckModal({ triggerId: body.trigger_id, userEmail, spreadsheetId, client });
-      debugLog("worktime-duplicate check requested", { callerEmail, userEmail, userName });
+      await openDuplicateCheckModal({
+        triggerId: body.trigger_id,
+        userEmail,
+        spreadsheetId,
+        client,
+      });
+      debugLog("worktime-duplicate check requested", {
+        callerEmail,
+        userEmail,
+        userName,
+      });
       return;
     }
 
@@ -120,15 +169,27 @@ const worktimeEntryCommandCallback = async ({ ack, body, respond, client, logger
       if (targetEmail) {
         const callerInfo = await client.users.info({ user: body.user_id });
         const callerEmail = callerInfo.user?.profile?.email;
-        const adminEmails = (process.env.ADMIN_EMAILS ?? "").split(",").map((e) => e.trim()).filter(Boolean);
+        const adminEmails = (process.env.ADMIN_EMAILS ?? "")
+          .split(",")
+          .map((e) => e.trim())
+          .filter(Boolean);
 
         if (!adminEmails.includes(callerEmail)) {
-          await respond({ text: "다른 사용자의 근무 기록을 조회할 권한이 없습니다.", response_type: "ephemeral" });
+          await respond({
+            text: "다른 사용자의 근무 기록을 조회할 권한이 없습니다.",
+            response_type: "ephemeral",
+          });
           return;
         }
       }
 
-      await respondWithMyHour({ userId: body.user_id, targetEmail, respond, client, logger });
+      await respondWithMyHour({
+        userId: body.user_id,
+        targetEmail,
+        respond,
+        client,
+        logger,
+      });
       return;
     }
 
@@ -140,14 +201,18 @@ const worktimeEntryCommandCallback = async ({ ack, body, respond, client, logger
       const callerInfo = await client.users.info({ user: body.user_id });
       const callerEmail = callerInfo.user?.profile?.email || "";
       if (callerEmail) {
-        const recentEntries = await sheetsClient.getRecentWorktimeEntries(callerEmail, spreadsheetIdForCheck, { withRowIndex: true });
+        const recentEntries = await sheetsClient.getRecentWorktimeEntries(
+          callerEmail,
+          spreadsheetIdForCheck,
+          { withRowIndex: true },
+        );
         const duplicateGroups = findDuplicateGroups(recentEntries);
         if (duplicateGroups.length > 0) {
           duplicateWarningBlocks.push({
             type: "section",
             text: {
               type: "mrkdwn",
-              text: `:noduck: 최근 7일 내 중복된 기록이 있습니다.\n\`/part-time edit\`에서 확인 후 삭제해주세요.`,
+              text: `최근 7일 내 중복된 기록이 있습니다 :noduck:\n\`/part-time edit\`에서 확인 후 삭제해주세요.`,
             },
           });
           duplicateWarningBlocks.push({ type: "divider" });
