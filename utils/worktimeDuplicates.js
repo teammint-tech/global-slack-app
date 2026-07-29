@@ -1,9 +1,9 @@
-// Group entries by exact-match composite key (date + taskCode + startTime + endTime).
+// Group entries by exact-match composite key (email + date + taskCode + startTime + endTime).
 // Returns only groups with 2+ rows.
 const findDuplicateGroups = (entries) => {
   const groups = new Map();
   for (const entry of entries) {
-    const key = `${entry.date}|${entry.taskCode}|${entry.startTime}|${entry.endTime}`;
+    const key = `${entry.email || ""}|${entry.date}|${entry.taskCode}|${entry.startTime}|${entry.endTime}`;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(entry);
   }

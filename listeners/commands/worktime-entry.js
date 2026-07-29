@@ -90,7 +90,13 @@ const worktimeEntryCommandCallback = async ({ ack, body, respond, client, logger
 
       let userEmail = callerEmail;
 
-      if (targetEmail) {
+      if (targetEmail?.toLowerCase() === "all") {
+        if (!DUPLICATE_CHECK_ADMIN_EMAILS.includes(callerEmail)) {
+          await respond({ text: "전체 사용자의 중복 기록을 조회할 권한이 없습니다.", response_type: "ephemeral" });
+          return;
+        }
+        userEmail = null;
+      } else if (targetEmail) {
         if (!DUPLICATE_CHECK_ADMIN_EMAILS.includes(callerEmail)) {
           await respond({ text: "다른 사용자의 중복 기록을 조회할 권한이 없습니다.", response_type: "ephemeral" });
           return;

@@ -466,10 +466,10 @@ class GoogleSheetsClient {
   }
 
   /**
-   * Fetch ALL worktime entries for a user across the entire sheet history,
+   * Fetch ALL worktime entries across the entire sheet history,
    * with their 1-based sheet row index attached (for /part-time duplicate)
    *
-   * @param {string} email
+   * @param {string|null} email - filter to this user, or null/falsy for all users
    * @param {string} spreadsheetId
    * @returns {Array} - [{rowIndex, date, taskCode, startTime, endTime, ...}]
    */
@@ -491,7 +491,7 @@ class GoogleSheetsClient {
       return rows
         .map((row, i) => ({ row, rowIndex: i + 1 }))
         .slice(1)
-        .filter(({ row }) => row[1]?.toLowerCase() === email.toLowerCase())
+        .filter(({ row }) => !email || row[1]?.toLowerCase() === email.toLowerCase())
         .map(({ row, rowIndex }) => ({
           rowIndex,
           date: normalizeDate(row[0]),

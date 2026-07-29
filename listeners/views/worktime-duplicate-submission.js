@@ -12,7 +12,7 @@ const worktimeDuplicateSubmissionCallback = async ({ ack, view, body, client }) 
     debugLog("worktime-duplicate delete SUCCESS", { userEmail, rowsToDelete });
     await client.chat.postMessage({
       channel: userId,
-      text: `*:확인1: 중복 기록 ${rowsToDelete.length}건이 삭제되었습니다.*\n(${userEmail})`,
+      text: `*:확인1: 중복 기록 ${rowsToDelete.length}건이 삭제되었습니다.*${userEmail ? `\n(${userEmail})` : "\n(전체 사용자)"}`,
     });
   } catch (err) {
     debugLog("worktime-duplicate delete FAILED", err);
