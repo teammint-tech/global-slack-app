@@ -2,7 +2,6 @@ import debugLog from "../../utils/debugLogger.js";
 import { findDuplicateGroups, markRowsToDelete } from "../../utils/worktimeDuplicates.js";
 
 const BUTTON_LABELS = {
-  refresh_date_list: "새로고침",
   remove_all_duplicate_entries: "중복 기록 삭제",
 };
 
@@ -53,12 +52,6 @@ const buildDateSelectionView = ({ entries, userEmail, userName, spreadsheetId, l
       type: "actions",
       block_id: "date_list_actions_block",
       elements: [
-        {
-          type: "button",
-          action_id: "refresh_date_list",
-          text: { type: "plain_text", text: buttonText("refresh_date_list") },
-          value: JSON.stringify({ userEmail, userName, spreadsheetId }),
-        },
         {
           type: "button",
           action_id: "remove_all_duplicate_entries",
