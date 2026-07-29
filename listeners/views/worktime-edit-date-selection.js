@@ -2,7 +2,6 @@ import debugLog from "../../utils/debugLogger.js";
 import { findDuplicateGroups, markRowsToDelete } from "../../utils/worktimeDuplicates.js";
 
 const BUTTON_LABELS = {
-  refresh_entry_list: "새로고침",
   remove_duplicate_entries: "중복 기록 삭제",
   refresh_date_list: "새로고침",
   remove_all_duplicate_entries: "중복 기록 삭제",
@@ -50,29 +49,27 @@ const buildDateSelectionView = ({ entries, userEmail, userName, spreadsheetId, l
   const buttonText = (actionId) =>
     loadingActionId === actionId ? `⏳ ${BUTTON_LABELS[actionId]}` : BUTTON_LABELS[actionId];
 
-  blocks.push({
-    type: "actions",
-    block_id: "date_list_actions_block",
-    elements: [
-      {
-        type: "button",
-        action_id: "refresh_date_list",
-        text: { type: "plain_text", text: buttonText("refresh_date_list") },
-        value: JSON.stringify({ userEmail, userName, spreadsheetId }),
-      },
-      ...(rowsToDelete.length > 0
-        ? [
-            {
-              type: "button",
-              action_id: "remove_all_duplicate_entries",
-              text: { type: "plain_text", text: buttonText("remove_all_duplicate_entries") },
-              style: "danger",
-              value: JSON.stringify({ userEmail, userName, spreadsheetId }),
-            },
-          ]
-        : []),
-    ],
-  });
+  if (rowsToDelete.length > 0) {
+    blocks.push({
+      type: "actions",
+      block_id: "date_list_actions_block",
+      elements: [
+        {
+          type: "button",
+          action_id: "refresh_date_list",
+          text: { type: "plain_text", text: buttonText("refresh_date_list") },
+          value: JSON.stringify({ userEmail, userName, spreadsheetId }),
+        },
+        {
+          type: "button",
+          action_id: "remove_all_duplicate_entries",
+          text: { type: "plain_text", text: buttonText("remove_all_duplicate_entries") },
+          style: "danger",
+          value: JSON.stringify({ userEmail, userName, spreadsheetId }),
+        },
+      ],
+    });
+  }
 
   return {
     type: "modal",
@@ -130,29 +127,21 @@ const buildEntryListView = ({ selectedDate, dateEntries, userEmail, userName, sp
   const buttonText = (actionId) =>
     loadingActionId === actionId ? `⏳ ${BUTTON_LABELS[actionId]}` : BUTTON_LABELS[actionId];
 
-  blocks.push({
-    type: "actions",
-    block_id: "edit_list_actions_block",
-    elements: [
-      {
-        type: "button",
-        action_id: "refresh_entry_list",
-        text: { type: "plain_text", text: buttonText("refresh_entry_list") },
-        value: JSON.stringify({ selectedDate, userEmail, userName, spreadsheetId }),
-      },
-      ...(rowsToDelete.length > 0
-        ? [
-            {
-              type: "button",
-              action_id: "remove_duplicate_entries",
-              text: { type: "plain_text", text: buttonText("remove_duplicate_entries") },
-              style: "danger",
-              value: JSON.stringify({ selectedDate, userEmail, userName, spreadsheetId }),
-            },
-          ]
-        : []),
-    ],
-  });
+  if (rowsToDelete.length > 0) {
+    blocks.push({
+      type: "actions",
+      block_id: "edit_list_actions_block",
+      elements: [
+        {
+          type: "button",
+          action_id: "remove_duplicate_entries",
+          text: { type: "plain_text", text: buttonText("remove_duplicate_entries") },
+          style: "danger",
+          value: JSON.stringify({ selectedDate, userEmail, userName, spreadsheetId }),
+        },
+      ],
+    });
+  }
 
   return {
     type: "modal",
