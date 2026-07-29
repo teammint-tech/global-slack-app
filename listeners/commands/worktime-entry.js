@@ -4,6 +4,7 @@ import debugLog from "../../utils/debugLogger.js";
 import { respondWithMyHour } from "./my-hour.js";
 import { openDuplicateCheckModal } from "../views/worktime-duplicate-selection.js";
 import { findDuplicateGroups } from "../../utils/worktimeDuplicates.js";
+import { buildDateSelectionView } from "../views/worktime-edit-date-selection.js";
 
 const DUPLICATE_CHECK_ADMIN_EMAILS = [
   "hoan@team-mint.io",
@@ -51,52 +52,14 @@ const _openEditModal = async ({ body, client, logger }) => {
     return;
   }
 
-  const dates = [...new Set(entries.map((e) => e.date))].sort().reverse();
-  const options = dates.map((date) => ({
-    text: { type: "plain_text", text: date },
-    value: date,
-  }));
-
   await client.views.open({
     trigger_id: body.trigger_id,
-    view: {
-      type: "modal",
-      callback_id: "worktime_edit_date_modal",
-      title: { type: "plain_text", text: "기록 수정" },
-      submit: { type: "plain_text", text: "다음" },
-      close: { type: "plain_text", text: "취소" },
-      private_metadata: JSON.stringify({
-        entries,
-        userEmail,
-        userName,
-        spreadsheetId,
-      }),
-      blocks: [
-        {
-          type: "section",
-          text: {
-            type: "mrkdwn",
-            text: "수정할 날짜를 선택해주세요 (최근 7일).",
-          },
-        },
-        {
-          type: "input",
-          block_id: "date_selection_block",
-          label: { type: "plain_text", text: "날짜 선택" },
-          element: {
-            type: "static_select",
-            action_id: "selected_date",
-            placeholder: { type: "plain_text", text: "날짜 선택" },
-            options,
-          },
-        },
-      ],
-    },
+    view: buildDateSelectionView({ entries, userEmail, userName, spreadsheetId }),
   });
 
   debugLog("worktime-edit date modal opened", {
     userEmail,
-    dateCount: dates.length,
+    entryCount: entries.length,
   });
 };
 
