@@ -57,14 +57,14 @@ const openDuplicateCheckModal = async ({ triggerId, userEmail, spreadsheetId, cl
   ];
 
   duplicateGroups.forEach((group) => {
-    const sorted = [...group].sort((a, b) => a.timestamp.localeCompare(b.timestamp));
-    const [keep, ...toDelete] = sorted;
+    const [first] = group;
+    const toDeleteRows = _markRowsToDelete(group);
 
     blocks.push({
       type: "section",
       text: {
         type: "mrkdwn",
-        text: `*${keep.date}*  ${keep.taskCode}  ${keep.startTime}~${keep.endTime}\n:흰색_확인_표시: 유지: Row ${keep.rowIndex} (${keep.timestamp})\n:x: 삭제: Row ${toDelete.map((e) => e.rowIndex).join(", ")}`,
+        text: `*${first.date}*  ${first.taskCode}  ${first.startTime}~${first.endTime}\n삭제 예정: Row ${toDeleteRows.join(", ")}`,
       },
     });
   });
