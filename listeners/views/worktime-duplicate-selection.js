@@ -1,6 +1,6 @@
 import debugLog from "../../utils/debugLogger.js";
 import sheetsClient from "../../utils/googleSheetsClient.js";
-import { findDuplicateGroups, markRowsToDelete } from "../../utils/worktimeDuplicates.js";
+import { findDuplicateGroups, markRowsToDelete, keptRowIndex } from "../../utils/worktimeDuplicates.js";
 
 const MAX_BLOCKS = 95; // Slack modal cap is 100; leave headroom for header/footer blocks
 
@@ -66,7 +66,7 @@ const openDuplicateCheckModal = async ({ triggerId, userEmail, spreadsheetId, cl
       type: "section",
       text: {
         type: "mrkdwn",
-        text: `*${first.date}*  ${first.taskCode}  ${first.startTime}~${first.endTime}\n삭제 예정: Row ${toDeleteRows.join(", ")}`,
+        text: `*${first.date}*  ${first.taskCode}  ${first.startTime}~${first.endTime}\n삭제 예정: Row ${toDeleteRows.join(", ")} (Row ${keptRowIndex(group)}에서 중복됨)`,
       },
     });
     shownGroups += 1;

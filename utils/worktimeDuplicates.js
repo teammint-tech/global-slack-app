@@ -17,4 +17,10 @@ const markRowsToDelete = (group) => {
   return sorted.slice(1).map((entry) => entry.rowIndex);
 };
 
-export { findDuplicateGroups, markRowsToDelete };
+// rowIndex of the entry kept (earliest timestamp) in a duplicate group.
+const keptRowIndex = (group) => {
+  const sorted = [...group].sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+  return sorted[0].rowIndex;
+};
+
+export { findDuplicateGroups, markRowsToDelete, keptRowIndex };
