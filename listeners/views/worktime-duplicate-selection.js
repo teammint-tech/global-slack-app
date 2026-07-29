@@ -13,6 +13,13 @@ const _findDuplicateGroups = (entries) => {
   return [...groups.values()].filter((group) => group.length >= 2);
 };
 
+// Within each duplicate group, keep the row with the earliest timestamp
+// (the original submission) and mark the rest for deletion.
+const _markRowsToDelete = (group) => {
+  const sorted = [...group].sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+  return sorted.slice(1).map((entry) => entry.rowIndex);
+};
+
 const openDuplicateCheckModal = async ({ triggerId, userEmail, spreadsheetId, client }) => {
   const entries = await sheetsClient.getAllWorktimeEntries(userEmail, spreadsheetId);
   const duplicateGroups = _findDuplicateGroups(entries);
@@ -36,43 +43,36 @@ const openDuplicateCheckModal = async ({ triggerId, userEmail, spreadsheetId, cl
     return;
   }
 
+  const rowsToDelete = duplicateGroups.flatMap(_markRowsToDelete);
+
   const blocks = [
     {
       type: "section",
       text: {
         type: "mrkdwn",
-        text: `*중복 기록 ${duplicateGroups.length}건 발견* (${userEmail})\n각 그룹에서 삭제할 기록을 선택해주세요. 최소 1건은 남겨두어야 합니다.`,
+        text: `*중복 기록 ${duplicateGroups.length}건 발견* (${userEmail})\n각 그룹에서 가장 먼저 제출된 기록만 남기고 나머지를 삭제합니다.`,
       },
     },
     { type: "divider" },
   ];
 
-  duplicateGroups.forEach((group, groupIndex) => {
-    const first = group[0];
+  duplicateGroups.forEach((group) => {
+    const sorted = [...group].sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+    const [keep, ...toDelete] = sorted;
+
     blocks.push({
       type: "section",
       text: {
         type: "mrkdwn",
-        text: `*${first.date}*  ${first.taskCode}  ${first.startTime}~${first.endTime}  (${group.length}건 중복)`,
+        text: `*${keep.date}*  ${keep.taskCode}  ${keep.startTime}~${keep.endTime}\n:흰색_확인_표시: 유지: Row ${keep.rowIndex} (${keep.timestamp})\n:x: 삭제: Row ${toDelete.map((e) => e.rowIndex).join(", ")}`,
       },
     });
-    blocks.push({
-      type: "input",
-      block_id: `duplicate_group_${groupIndex}`,
-      optional: true,
-      label: { type: "plain_text", text: "삭제할 기록 선택" },
-      element: {
-        type: "checkboxes",
-        action_id: "selected_rows",
-        options: group.map((entry) => ({
-          text: {
-            type: "plain_text",
-            text: `Row ${entry.rowIndex} · ${entry.workingPlace || "-"} · ${entry.reason?.slice(0, 40) || "-"}`,
-          },
-          value: String(entry.rowIndex),
-        })),
-      },
-    });
+  });
+
+  blocks.push({ type: "divider" });
+  blocks.push({
+    type: "context",
+    elements: [{ type: "mrkdwn", text: `총 *${rowsToDelete.length}건* 삭제 예정: Row ${rowsToDelete.join(", ")}` }],
   });
 
   await client.views.open({
@@ -83,12 +83,12 @@ const openDuplicateCheckModal = async ({ triggerId, userEmail, spreadsheetId, cl
       title: { type: "plain_text", text: "중복 기록 삭제" },
       submit: { type: "plain_text", text: "삭제하기" },
       close: { type: "plain_text", text: "취소" },
-      private_metadata: JSON.stringify({ duplicateGroups, userEmail, spreadsheetId }),
+      private_metadata: JSON.stringify({ rowsToDelete, userEmail, spreadsheetId }),
       blocks,
     },
   });
 
-  debugLog("worktime-duplicate modal opened", { userEmail, groupCount: duplicateGroups.length });
+  debugLog("worktime-duplicate modal opened", { userEmail, groupCount: duplicateGroups.length, rowsToDelete });
 };
 
-export { openDuplicateCheckModal, _findDuplicateGroups };
+export { openDuplicateCheckModal, _findDuplicateGroups, _markRowsToDelete };

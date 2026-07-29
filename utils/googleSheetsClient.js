@@ -501,6 +501,7 @@ class GoogleSheetsClient {
           endTime: row[8] || '',
           workingPlace: row[9] || '',
           reason: row[10] || '',
+          timestamp: row[11] || '',
         }));
     } catch (error) {
       debugLog('getAllWorktimeEntries failed', error);
