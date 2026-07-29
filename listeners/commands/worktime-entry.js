@@ -18,7 +18,7 @@ const _openEditModal = async ({ body, client, logger }) => {
   const userInfo = await client.users.info({ user: userId });
   const userEmail = userInfo.user.profile.email || "";
   const userName = userInfo.user.profile.real_name || userInfo.user.name || "";
-  const entries = await sheetsClient.getRecentWorktimeEntries(userEmail, spreadsheetId);
+  const entries = await sheetsClient.getRecentWorktimeEntries(userEmail, spreadsheetId, { withRowIndex: true });
 
   if (entries.length === 0) {
     await client.views.open({

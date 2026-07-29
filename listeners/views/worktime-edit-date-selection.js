@@ -1,52 +1,67 @@
 import debugLog from "../../utils/debugLogger.js";
-
-// Group entries by exact-match composite key (date + taskCode + startTime + endTime).
-// Returns true if any group has 2+ entries.
-const _hasDuplicates = (entries) => {
-  const groups = new Map();
-  for (const entry of entries) {
-    const key = `${entry.date}|${entry.taskCode}|${entry.startTime}|${entry.endTime}`;
-    groups.set(key, (groups.get(key) || 0) + 1);
-  }
-  return [...groups.values()].some((count) => count >= 2);
-};
+import { findDuplicateGroups, markRowsToDelete } from "../../utils/worktimeDuplicates.js";
 
 const buildEntryListView = ({ selectedDate, dateEntries, userEmail, userName, spreadsheetId }) => {
   const options = dateEntries.map((e, i) => ({
-    text: { type: "plain_text", text: `${e.date}  ${e.taskCode}  ${e.startTime}~${e.endTime}` },
+    text: { type: "plain_text", text: `${e.taskCode}  ${e.startTime}~${e.endTime}` },
     value: String(i),
   }));
 
+  const duplicateGroups = findDuplicateGroups(dateEntries);
+  const rowsToDelete = duplicateGroups.flatMap(markRowsToDelete);
+  const rowsToDeleteSet = new Set(rowsToDelete);
+
   const blocks = [
-    { type: "section", text: { type: "mrkdwn", text: `*${selectedDate}* 수정할 기록을 선택해주세요.` } },
+    { type: "section", text: { type: "mrkdwn", text: `*${selectedDate}*  수정할 기록을 선택해주세요.` } },
+    { type: "divider" },
+    {
+      type: "input",
+      block_id: "entry_selection_block",
+      label: { type: "plain_text", text: "기록 선택" },
+      element: {
+        type: "static_select",
+        action_id: "selected_entry",
+        placeholder: { type: "plain_text", text: "기록 선택" },
+        options,
+      },
+    },
   ];
 
-  if (_hasDuplicates(dateEntries)) {
+  if (rowsToDelete.length > 0) {
+    const previewLines = dateEntries
+      .filter((e) => rowsToDeleteSet.has(e.rowIndex))
+      .map((e) => `• ${e.taskCode}  ${e.startTime}~${e.endTime}`)
+      .join("\n");
+
+    blocks.push({ type: "divider" });
     blocks.push({
-      type: "actions",
-      block_id: "remove_duplicates_block",
-      elements: [
-        {
-          type: "button",
-          action_id: "remove_duplicate_entries",
-          text: { type: "plain_text", text: "중복 기록 삭제" },
-          style: "danger",
-          value: JSON.stringify({ selectedDate, userEmail, spreadsheetId }),
-        },
-      ],
+      type: "section",
+      text: { type: "mrkdwn", text: `:warning: *삭제될 중복 기록 (${rowsToDelete.length}건)*\n${previewLines}` },
     });
   }
 
   blocks.push({
-    type: "input",
-    block_id: "entry_selection_block",
-    label: { type: "plain_text", text: "기록 선택" },
-    element: {
-      type: "static_select",
-      action_id: "selected_entry",
-      placeholder: { type: "plain_text", text: "기록 선택" },
-      options,
-    },
+    type: "actions",
+    block_id: "edit_list_actions_block",
+    elements: [
+      {
+        type: "button",
+        action_id: "refresh_entry_list",
+        text: { type: "plain_text", text: "새로고침" },
+        value: JSON.stringify({ selectedDate, userEmail, userName, spreadsheetId }),
+      },
+      ...(rowsToDelete.length > 0
+        ? [
+            {
+              type: "button",
+              action_id: "remove_duplicate_entries",
+              text: { type: "plain_text", text: "중복 기록 삭제" },
+              style: "danger",
+              value: JSON.stringify({ selectedDate, userEmail, userName, spreadsheetId }),
+            },
+          ]
+        : []),
+    ],
   });
 
   return {

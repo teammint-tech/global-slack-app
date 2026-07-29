@@ -382,7 +382,7 @@ class GoogleSheetsClient {
    * @param {string} email
    * @param {string} spreadsheetId
    */
-  async getRecentWorktimeEntries(email, spreadsheetId) {
+  async getRecentWorktimeEntries(email, spreadsheetId, options = {}) {
     try {
       if (!this.sheets) await this.initialize();
 
@@ -402,12 +402,15 @@ class GoogleSheetsClient {
       const cutoffStr = cutoff.toISOString().substring(0, 10);
 
       // 최대 20건만 반환 — Slack private_metadata 3000자 제한 초과 방지
-      return rows.slice(1)
-        .filter((row) => {
+      return rows
+        .map((row, i) => ({ row, rowIndex: i + 1 }))
+        .slice(1)
+        .filter(({ row }) => {
           const d = normalizeDate(row[0]);
           return row[1]?.toLowerCase() === email.toLowerCase() && d >= cutoffStr;
         })
-        .map((row) => ({
+        .map(({ row, rowIndex }) => ({
+          ...(options.withRowIndex ? { rowIndex } : {}),
           date: normalizeDate(row[0]),
           project: row[3] || '',
           projectCode: row[4] || '',
@@ -417,6 +420,7 @@ class GoogleSheetsClient {
           endTime: row[8] || '',
           workingFormat: row[9] || '',
           reason: row[10] || '',
+          ...(options.withRowIndex ? { timestamp: row[11] || '' } : {}),
         }))
         .slice(-20);
     } catch (error) {

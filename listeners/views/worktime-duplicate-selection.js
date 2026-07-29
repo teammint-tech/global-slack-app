@@ -1,28 +1,10 @@
 import debugLog from "../../utils/debugLogger.js";
 import sheetsClient from "../../utils/googleSheetsClient.js";
-
-// Group entries by exact-match composite key (date + taskCode + startTime + endTime).
-// Returns only groups with 2+ rows.
-const _findDuplicateGroups = (entries) => {
-  const groups = new Map();
-  for (const entry of entries) {
-    const key = `${entry.date}|${entry.taskCode}|${entry.startTime}|${entry.endTime}`;
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(entry);
-  }
-  return [...groups.values()].filter((group) => group.length >= 2);
-};
-
-// Within each duplicate group, keep the row with the earliest timestamp
-// (the original submission) and mark the rest for deletion.
-const _markRowsToDelete = (group) => {
-  const sorted = [...group].sort((a, b) => a.timestamp.localeCompare(b.timestamp));
-  return sorted.slice(1).map((entry) => entry.rowIndex);
-};
+import { findDuplicateGroups, markRowsToDelete } from "../../utils/worktimeDuplicates.js";
 
 const openDuplicateCheckModal = async ({ triggerId, userEmail, spreadsheetId, client }) => {
   const entries = await sheetsClient.getAllWorktimeEntries(userEmail, spreadsheetId);
-  const duplicateGroups = _findDuplicateGroups(entries);
+  const duplicateGroups = findDuplicateGroups(entries);
 
   if (duplicateGroups.length === 0) {
     await client.views.open({
@@ -43,7 +25,7 @@ const openDuplicateCheckModal = async ({ triggerId, userEmail, spreadsheetId, cl
     return;
   }
 
-  const rowsToDelete = duplicateGroups.flatMap(_markRowsToDelete);
+  const rowsToDelete = duplicateGroups.flatMap(markRowsToDelete);
 
   const blocks = [
     {
@@ -58,7 +40,7 @@ const openDuplicateCheckModal = async ({ triggerId, userEmail, spreadsheetId, cl
 
   duplicateGroups.forEach((group) => {
     const [first] = group;
-    const toDeleteRows = _markRowsToDelete(group);
+    const toDeleteRows = markRowsToDelete(group);
 
     blocks.push({
       type: "section",
@@ -91,4 +73,4 @@ const openDuplicateCheckModal = async ({ triggerId, userEmail, spreadsheetId, cl
   debugLog("worktime-duplicate modal opened", { userEmail, groupCount: duplicateGroups.length, rowsToDelete });
 };
 
-export { openDuplicateCheckModal, _findDuplicateGroups, _markRowsToDelete };
+export { openDuplicateCheckModal };
