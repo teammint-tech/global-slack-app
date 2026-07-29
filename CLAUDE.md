@@ -23,8 +23,8 @@ Slack app for Global TeamMint VN built with **@slack/bolt** (v3.17.1) using Sock
 
 #### 2. Edit Flow (`/part-time edit`)
 1. `listeners/commands/worktime-entry.js` (with `arg === "edit"`) - Opens date selection modal (`worktime_edit_date_modal`)
-2. `listeners/views/worktime-edit-date-selection.js` - User selects date from recent entries (filters out duplicates)
-3. `listeners/views/worktime-edit-selection.js` - Opens entry list for selected date; supports selecting entry to edit/delete or triggering duplicate removal
+2. `listeners/views/worktime-edit-date-selection.js` - User selects date from recent entries. When duplicates exist, shows a duplicate preview section and **two action buttons** (Refresh, Remove All Duplicates) rendered conditionally
+3. `listeners/views/worktime-edit-selection.js` - Opens entry list for selected date; supports selecting entry to edit/delete
 4. `listeners/views/worktime-edit-submission.js` - Updates worktime record in Google Sheets
 
 #### 3. Duplicate Management Flow (`/part-time duplicate [email|all]`)
@@ -77,6 +77,15 @@ Delegates to `listeners/commands/my-hour.js` to calculate total recorded hours f
 | `utils/worktimeDuplicates.js` | Duplicate entry detection logic (`findDuplicateGroups()`, `markRowsToDelete()`, `keptRowIndex()`) |
 | `utils/debugLogger.js` | Debug logging to console + `/tmp/slack_debug.log` |
 
+## Action Handlers
+
+| File | `action_id` | Purpose |
+|------|-------------|----------|
+| `listeners/actions/worktime-refresh-date-list.js` | `refresh_date_list` | Re-fetches recent worktime entries and updates the date selection modal in-place (shows loading spinner state) |
+| `listeners/actions/worktime-remove-all-duplicate-entries.js` | `remove_all_duplicate_entries` | Bulk-deletes all duplicate rows for the user, then refreshes the date selection modal (shows loading spinner state) |
+
+> **Note:** Both buttons are rendered **only when duplicates are detected** in `buildDateSelectionView()` inside `worktime-edit-date-selection.js`. The older `worktime-refresh-entry-list` and `worktime-remove-duplicate-entries` action files have been removed.
+
 ## Listener Registration
 
 | File | Registers |
@@ -84,7 +93,7 @@ Delegates to `listeners/commands/my-hour.js` to calculate total recorded hours f
 | `listeners/index.js` | Hub - imports all sub-registries |
 | `listeners/commands/index.js` | All slash commands |
 | `listeners/views/index.js` | All modal view submissions (`worktime-edit-date-selection`, `worktime-edit-selection`, `worktime-edit-submission`, `worktime-duplicate-selection`, `worktime-duplicate-submission`, `worktime-confirmation-submission`, etc.) |
-| `listeners/actions/index.js` | Interactive component actions (`worktime-refresh-entry-list`, `worktime-remove-duplicate-entries`) |
+| `listeners/actions/index.js` | Interactive component actions (`refresh_date_list`, `remove_all_duplicate_entries`) |
 | `listeners/shortcuts/index.js` | Global shortcuts |
 | `listeners/events/index.js` | Slack events (app_home_opened) |
 | `listeners/messages/index.js` | Message patterns |

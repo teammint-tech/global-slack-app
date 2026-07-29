@@ -10,11 +10,12 @@ The repository also includes a Next.js landing page deployed to Vercel alongside
 
 ### 1. Worktime Entry (`/part-time`)
 * **Multi-Step Modal Flow:** Allows users to log worktime per project and task code across active projects (Craver, LG, Encar, GlobalTeam).
-* **Worktime Edit (`/part-time edit`):** Date selection modal for reviewing, updating, or deleting existing worktime entries from Google Sheets.
+* **Worktime Edit (`/part-time edit`):** Date selection modal for reviewing, updating, or deleting existing worktime entries from Google Sheets. When duplicate entries are detected, the modal displays a preview of rows to be removed and surfaces two quick-action buttons (Refresh, Remove All Duplicates) directly in the date selection step.
 * **Duplicate Detection (`/part-time duplicate [email|all]`):**
   * Detects duplicate entries matching date, task code, start time, and end time.
   * Admins (`DUPLICATE_CHECK_ADMIN_EMAILS`) can inspect duplicates for specific users or scan all users globally with pagination constraints.
   * Provides quick-action buttons and modal submission flows to delete duplicate entries while preserving the earliest recorded entry.
+* **Inline Duplicate Warning on `/part-time`:** When a user invokes `/part-time`, the command handler checks for existing duplicate entries and injects a warning notice into the response if any are found, prompting the user to run `/part-time edit` before logging new entries.
 * **Worktime Hours Summary (`/part-time my-hour [email]`):** Calculates total recorded hours for self or target user (admin only).
 
 ### 2. Overtime Request (`/request-overtime`)
@@ -35,8 +36,8 @@ The repository also includes a Next.js landing page deployed to Vercel alongside
 ├── listeners/
 │   ├── index.js              # Main listener aggregator
 │   ├── actions/              # Interactive component action listeners
-│   │   ├── worktime-refresh-entry-list.js
-│   │   └── worktime-remove-duplicate-entries.js
+│   │   ├── worktime-refresh-date-list.js           # refresh_date_list action
+│   │   └── worktime-remove-all-duplicate-entries.js # remove_all_duplicate_entries action
 │   ├── commands/             # Slash command listeners (/part-time, /request-overtime)
 │   │   ├── worktime-entry.js
 │   │   ├── time-entry.js
