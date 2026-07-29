@@ -1,104 +1,118 @@
-# Bolt for JavaScript Template App
+# Global TeamMint VN Slack App
 
-This is a generic Bolt for JavaScript template app used to build out Slack apps.
+A Slack application built with **@slack/bolt** (v3.17.1) for tracking part-time worktime and overtime records at Global TeamMint VN. Integrates directly with Google Sheets for persistent record keeping and includes duplicate detection and management tools.
 
-## Setup
+The repository also includes a Next.js landing page deployed to Vercel alongside a serverless Bolt handler endpoint (`/api/slack/events`).
 
-Before getting started, make sure you have a development workspace where you have permissions to install apps. If you don’t have one setup, go ahead and [create one](https://slack.com/create).
+---
 
-### Developer Program
+## Key Features & Slash Commands
 
-Join the [Slack Developer Program](https://api.slack.com/developer-program) for exclusive access to sandbox environments for building and testing your apps, tooling, and resources created to help you build and grow.
+### 1. Worktime Entry (`/part-time`)
+* **Multi-Step Modal Flow:** Allows users to log worktime per project and task code across active projects (Craver, LG, Encar, GlobalTeam).
+* **Worktime Edit (`/part-time edit`):** Date selection modal for reviewing, updating, or deleting existing worktime entries from Google Sheets.
+* **Duplicate Detection (`/part-time duplicate [email|all]`):**
+  * Detects duplicate entries matching date, task code, start time, and end time.
+  * Admins (`DUPLICATE_CHECK_ADMIN_EMAILS`) can inspect duplicates for specific users or scan all users globally with pagination constraints.
+  * Provides quick-action buttons and modal submission flows to delete duplicate entries while preserving the earliest recorded entry.
+* **Worktime Hours Summary (`/part-time my-hour [email]`):** Calculates total recorded hours for self or target user (admin only).
 
-## Installation
+### 2. Overtime Request (`/request-overtime`)
+* Modal form submission for requesting overtime hours per project with detailed reasons.
 
-#### Create a Slack App
+---
 
-1. Open [https://api.slack.com/apps/new](https://api.slack.com/apps/new) and choose "From an app manifest"
-2. Choose the workspace you want to install the application to
-3. Copy the contents of [manifest.json](./manifest.json) into the text box that says `*Paste your manifest code here*` (within the JSON tab) and click _Next_
-4. Review the configuration and click _Create_
-5. Click _Install to Workspace_ and _Allow_ on the screen that follows. You'll then be redirected to the App Configuration dashboard.
+## Project Structure & Architecture
 
-#### Environment Variables
+```text
+.
+├── api/
+│   └── slack/
+│       └── events.js         # Vercel serverless HTTP endpoint (Bolt + ExpressReceiver)
+├── app.js                    # Local development entry point (Socket Mode)
+├── app-oauth.js              # Development entry point for OAuth/HTTP mode
+├── app/                      # Next.js App Router landing page
+├── listeners/
+│   ├── index.js              # Main listener aggregator
+│   ├── actions/              # Interactive component action listeners
+│   │   ├── worktime-refresh-entry-list.js
+│   │   └── worktime-remove-duplicate-entries.js
+│   ├── commands/             # Slash command listeners (/part-time, /request-overtime)
+│   │   ├── worktime-entry.js
+│   │   ├── time-entry.js
+│   │   └── my-hour.js
+│   ├── shortcuts/            # Global Slack shortcuts
+│   ├── views/                # Modal view submission & UI handlers
+│   │   ├── project-selection-worktime.js
+│   │   ├── task-code-selection.js
+│   │   ├── worktime-entry-submission.js
+│   │   ├── worktime-edit-date-selection.js
+│   │   ├── worktime-edit-selection.js
+│   │   ├── worktime-edit-submission.js
+│   │   ├── worktime-duplicate-selection.js
+│   │   ├── worktime-duplicate-submission.js
+│   │   └── worktime-confirmation-submission.js
+│   └── events/               # Slack events (e.g. app_home_opened)
+├── utils/
+│   ├── googleSheetsClient.js # Singleton Google Sheets API client (row indexing, read/write, deletion)
+│   ├── worktimeDuplicates.js # Duplicate detection logic & row index mapping helpers
+│   └── debugLogger.js        # File and console debug logging
+└── manifest.json             # Slack App manifest configuration
+```
 
-Before you can run the app, you'll need to store some environment variables.
+---
 
-1. Rename `.env.sample` to `.env`
-2. Open your apps configuration page from [this list](https://api.slack.com/apps), click _OAuth & Permissions_ in the left hand menu, then copy the _Bot User OAuth Token_ into your `.env` file under `SLACK_BOT_TOKEN`
-3. Click _Basic Information_ from the left hand menu and follow the steps in the _App-Level Tokens_ section to create an app-level token with the `connections:write` scope. Copy that token into your `.env` as `SLACK_APP_TOKEN`.
+## Setup & Local Development
 
-### Setup Your Local Project
+### Prerequisites
+* Node.js (v18+)
+* Google Cloud Service Account credentials with read/write access to Google Sheets.
 
-```zsh
-# Clone this project onto your machine
-git clone https://github.com/slack-samples/bolt-js-starter-template.git
+### Installation
 
-# Change into this project directory
-cd bolt-js-starter-template
-
+```bash
 # Install dependencies
 npm install
 
-# Run a Bolt server that restarts after file changes
+# Start Slack App locally (Socket Mode)
 npm run dev
 
-# Run a Bolt server
-npm start
+# Start Next.js landing page locally
+npm run next:dev
+
+# Build Next.js app for production
+npm run next:build
 ```
 
-#### Linting
+---
 
-```zsh
-# Run lint for code formatting and linting
-npm run lint
+## Environment Variables
+
+Copy `.env.sample` (or create `.env`) and configure the required keys:
+
+```env
+# Slack Credentials
+SLACK_BOT_TOKEN=xoxb-...
+SLACK_APP_TOKEN=xapp-...
+SLACK_SIGNING_SECRET=...
+SLACK_CLIENT_ID=...
+SLACK_CLIENT_SECRET=...
+
+# Google Sheets Configuration
+GOOGLE_SERVICE_ACCOUNT_EMAIL=...
+GOOGLE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
+GOOGLE_SPREADSHEET_ID_WORKTIME=...
+GOOGLE_SPREADSHEET_ID_OVERTIME=...
+GOOGLE_WORKTIME_SPREADSHEET_ID=...
+GOOGLE_WORKTIME_TAB_NAME=Worktime
+
+# Permissions & Notifications
+ADMIN_EMAILS=user1@team-mint.io,user2@team-mint.io
+TIME_ENTRY_NOTIFICATION_RECIPIENTS=U12345678,C12345678
 ```
 
-#### Testing
+---
 
-```zsh
-# Run test for unit tests
-npm test
-```
+## License
 
-## Project Structure
-
-### `manifest.json`
-
-`manifest.json` is a configuration for Slack apps. With a manifest, you can create an app with a pre-defined configuration, or adjust the configuration of an existing app.
-
-### `app.js`
-
-`app.js` is the entry point for the application and is the file you'll run to start the server. This project aims to keep this file as thin as possible, primarily using it as a way to route inbound requests.
-
-### `/listeners`
-
-Every incoming request is routed to a "listener". Inside this directory, we group each listener based on the Slack Platform feature used, so `/listeners/shortcuts` handles incoming [Shortcuts](https://api.slack.com/interactivity/shortcuts) requests, `/listeners/views` handles [View submissions](https://api.slack.com/reference/interaction-payloads/views#view_submission) and so on.
-
-## App Distribution / OAuth
-
-Only implement OAuth if you plan to distribute your application across multiple workspaces. A separate `app-oauth.js` file can be found with relevant OAuth settings.
-
-When using OAuth, Slack requires a public URL where it can send requests. In this template app, we've used [`ngrok`](https://ngrok.com/download). Checkout [this guide](https://ngrok.com/docs#getting-started-expose) for setting it up.
-
-Start `ngrok` to access the app on an external network and create a redirect URL for OAuth.
-
-```
-ngrok http 3000
-```
-
-This output should include a forwarding address for `http` and `https` (we'll use `https`). It should look something like the following:
-
-```
-Forwarding   https://3cb89939.ngrok.io -> http://localhost:3000
-```
-
-Navigate to **OAuth & Permissions** in your app configuration and click **Add a Redirect URL**. The redirect URL should be set to your `ngrok` forwarding address with the `slack/oauth_redirect` path appended. For example:
-
-```
-https://3cb89939.ngrok.io/slack/oauth_redirect
-```
-
-## Make This Template a Code Assistant App
-
-Take your exploration a step further and make this template an [AI app](https://tools.slack.dev/bolt-js/concepts/ai-apps) with the use of a [Hugging Face](https://huggingface.co) model. Follow [this tutorial](https://tools.slack.dev/bolt-js/tutorials/code-assistant) to find out how.
+Internal application for Global TeamMint VN.

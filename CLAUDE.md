@@ -2,25 +2,38 @@
 
 ## Project Overview
 
-Slack app for Global TeamMint VN built with **@slack/bolt** (v3.17.1) using Socket Mode. Integrates with Google Sheets for time tracking (worktime + overtime). Supports projects: Craver, LG, Encar, GlobalTeam.
+Slack app for Global TeamMint VN built with **@slack/bolt** (v3.17.1) using Socket Mode / Vercel Serverless. Integrates with Google Sheets for time tracking (worktime + overtime) and duplicate entry management. Supports projects: Craver, LG, Encar, GlobalTeam.
 
 ## Quick Reference: Commands & File Map
 
-### `/part-time` (Worktime Entry - Multi-step Modal Flow)
+### `/part-time` (Worktime Entry - Multi-step Modal Flow & Subcommands)
 
 **Entry point:** `listeners/commands/worktime-entry.js`
 
-**Full flow (in order):**
-
+#### 1. Standard Entry Flow
 1. `listeners/commands/worktime-entry.js` - Opens `project_selection_worktime_modal`
 2. `listeners/views/project-selection-worktime.js` - Project/date/place selection. Exports: `PROJECT_INFO`, `TASK_CODES`, `WORKING_PLACE_LABELS`
 3. `listeners/views/task-code-selection.js` - Task code selection per project
 4. `listeners/views/worktime-entry-submission.js` - Time entry per project-task pair, uploads to Google Sheets
-5. `listeners/views/view-utils.js` - `createWorktimeEntryView()` modal builder
+5. `listeners/views/worktime-confirmation-submission.js` - Handles post-submission worktime confirmation and automatic duplicate cleanup
+6. `listeners/views/view-utils.js` - `createWorktimeEntryView()` modal builder
 
 **Shortcut:** `listeners/shortcuts/part-time-entry-shortcut.js` (same flow)
-
 **Config data lives in:** `listeners/views/project-selection-worktime.js` (PROJECT_INFO, TASK_CODES, WORKING_PLACE_LABELS)
+
+#### 2. Edit Flow (`/part-time edit`)
+1. `listeners/commands/worktime-entry.js` (with `arg === "edit"`) - Opens date selection modal (`worktime_edit_date_modal`)
+2. `listeners/views/worktime-edit-date-selection.js` - User selects date from recent entries (filters out duplicates)
+3. `listeners/views/worktime-edit-selection.js` - Opens entry list for selected date; supports selecting entry to edit/delete or triggering duplicate removal
+4. `listeners/views/worktime-edit-submission.js` - Updates worktime record in Google Sheets
+
+#### 3. Duplicate Management Flow (`/part-time duplicate [email|all]`)
+1. `listeners/commands/worktime-entry.js` (with `arg === "duplicate"`) - Checks permissions (self, or specific user / `all` for admins) and calls `openDuplicateCheckModal()`
+2. `listeners/views/worktime-duplicate-selection.js` - Displays duplicate worktime groups, deletion markers, and pagination controls
+3. `listeners/views/worktime-duplicate-submission.js` - Executes batch deletion of marked duplicate rows in Google Sheets
+
+#### 4. Worktime Hours Summary (`/part-time my-hour [email]`)
+Delegates to `listeners/commands/my-hour.js` to calculate total recorded hours for self or target user (admin only).
 
 ---
 
@@ -29,7 +42,6 @@ Slack app for Global TeamMint VN built with **@slack/bolt** (v3.17.1) using Sock
 **Entry point:** `listeners/commands/time-entry.js`
 
 **Full flow (in order):**
-
 1. `listeners/commands/time-entry.js` - Opens `time_entry_modal`
 2. `listeners/views/project-selection-overtime.js` - Project selection (has its own PROJECT_INFO)
 3. `listeners/views/time-entry-submission.js` - Date/time/reason form, uploads to Google Sheets
@@ -43,9 +55,10 @@ Slack app for Global TeamMint VN built with **@slack/bolt** (v3.17.1) using Sock
 | Command | Handler file | Notes |
 |---------|-------------|-------|
 | `/part-time` | `listeners/commands/worktime-entry.js` | Opens project selection modal |
-| `/part-time edit` | `listeners/commands/worktime-entry.js` | Subcommand via `body.text === "edit"` |
-| `/part-time my-hour` | `listeners/commands/worktime-entry.js` | Subcommand via `body.text === "my-hour"`, delegates to `my-hour.js` |
-| `/request-overtime` | `listeners/commands/time-entry.js` | |
+| `/part-time edit` | `listeners/commands/worktime-entry.js` | Subcommand via `body.text === "edit"`, multi-step edit modal flow |
+| `/part-time duplicate` | `listeners/commands/worktime-entry.js` | Subcommand via `body.text === "duplicate [email\|all]"`, duplicate detection & management modal |
+| `/part-time my-hour` | `listeners/commands/worktime-entry.js` | Subcommand via `body.text === "my-hour [email]"`, delegates to `my-hour.js` |
+| `/request-overtime` | `listeners/commands/time-entry.js` | Opens overtime entry modal |
 | `/sample-command` | `listeners/commands/sample-command.js` | Template only |
 
 ---
@@ -60,7 +73,8 @@ Slack app for Global TeamMint VN built with **@slack/bolt** (v3.17.1) using Sock
 
 | File | Purpose |
 |------|---------|
-| `utils/googleSheetsClient.js` | Singleton Google Sheets client. Methods: `appendTimeRecord()`, `readSheetData()`, `getWorktimeRecords()`, `getTaskCodes()` |
+| `utils/googleSheetsClient.js` | Singleton Google Sheets client. Methods: `appendTimeRecord()`, `readSheetData()`, `getWorktimeRecords()`, `updateTimeRecord()`, `findWorktimeRowIndex()`, `getRecentWorktimeEntries()`, `getWorktimeEntriesForDate()`, `getAllWorktimeEntries()`, `deleteWorktimeRows()`, `getTaskCodes()`, `setupHeaders()` |
+| `utils/worktimeDuplicates.js` | Duplicate entry detection logic (`findDuplicateGroups()`, `markRowsToDelete()`, `keptRowIndex()`) |
 | `utils/debugLogger.js` | Debug logging to console + `/tmp/slack_debug.log` |
 
 ## Listener Registration
@@ -69,8 +83,8 @@ Slack app for Global TeamMint VN built with **@slack/bolt** (v3.17.1) using Sock
 |------|-----------|
 | `listeners/index.js` | Hub - imports all sub-registries |
 | `listeners/commands/index.js` | All slash commands |
-| `listeners/views/index.js` | All modal view submissions |
-| `listeners/actions/index.js` | Interactive component actions |
+| `listeners/views/index.js` | All modal view submissions (`worktime-edit-date-selection`, `worktime-edit-selection`, `worktime-edit-submission`, `worktime-duplicate-selection`, `worktime-duplicate-submission`, `worktime-confirmation-submission`, etc.) |
+| `listeners/actions/index.js` | Interactive component actions (`worktime-refresh-entry-list`, `worktime-remove-duplicate-entries`) |
 | `listeners/shortcuts/index.js` | Global shortcuts |
 | `listeners/events/index.js` | Slack events (app_home_opened) |
 | `listeners/messages/index.js` | Message patterns |
@@ -96,7 +110,8 @@ Slack app for Global TeamMint VN built with **@slack/bolt** (v3.17.1) using Sock
 - `GOOGLE_WORKTIME_SPREADSHEET_ID` (for /my-hour queries)
 - `GOOGLE_WORKTIME_TAB_NAME` (default: "Worktime")
 
-### Notifications
+### Permissions & Notifications
+- `ADMIN_EMAILS` (comma-separated admin user emails for `/my-hour [email]` queries)
 - `TIME_ENTRY_NOTIFICATION_RECIPIENTS` (comma-separated user/channel IDs)
 
 ## Development
@@ -130,3 +145,4 @@ Vercel routes: `/` serves the Next.js landing page; `/api/slack/events` serves t
 - Conventional commits: `feat(scope):`, `fix(scope):`, `chore(scope):` etc.
 - No AI co-authored-by lines
 - Always work on feature branches, not main
+
