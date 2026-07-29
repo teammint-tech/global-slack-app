@@ -148,7 +148,7 @@ const worktimeEntryCommandCallback = async ({ ack, body, respond, client, logger
             type: "section",
             text: {
               type: "mrkdwn",
-              text: `:warning: 최근 7일 내 중복된 기록이 ${duplicateCount}건 있습니다. \`/part-time edit\`에서 확인 후 삭제해주세요.`,
+              text: `:noduck: 최근 7일 내 중복된 기록이 ${duplicateCount}건 있습니다. \`/part-time edit\`에서 확인 후 삭제해주세요.`,
             },
           });
           duplicateWarningBlocks.push({ type: "divider" });
