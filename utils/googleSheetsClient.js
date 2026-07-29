@@ -436,14 +436,16 @@ class GoogleSheetsClient {
    * @param {string} email
    * @param {string} date - "YYYY-MM-DD" or whatever format is stored in col A
    * @param {string} spreadsheetId
+   * @param {Object} [options]
+   * @param {boolean} [options.withRowIndex] - also include rowIndex/date/email/taskCode/timestamp (for duplicate detection)
    * @returns {Array<{startTime: string, endTime: string}>}
    */
-  async getWorktimeEntriesForDate(email, date, spreadsheetId) {
+  async getWorktimeEntriesForDate(email, date, spreadsheetId, options = {}) {
     try {
       if (!this.sheets) await this.initialize();
 
       const tabName = 'Worktime ver2';
-      const rows = await this.readSheetData(spreadsheetId, `'${tabName}'!A:I`);
+      const rows = await this.readSheetData(spreadsheetId, `'${tabName}'!A:L`);
       if (rows.length <= 1) return [];
 
       // Sheet stores dates as "2026. 5. 13" — normalize to "YYYY-MM-DD" for comparison
@@ -454,10 +456,17 @@ class GoogleSheetsClient {
         return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
       };
 
-      // col A=date, col B=email, col G=taskCode(idx 6), col H=startTime(idx 7), col I=endTime(idx 8)
-      return rows.slice(1)
-        .filter((row) => normalizeDate(row[0]) === date && row[1]?.toLowerCase() === email.toLowerCase())
-        .map((row) => ({ taskCode: row[6] || '', startTime: row[7] || '', endTime: row[8] || '' }))
+      // col A=date, col B=email, col G=taskCode(idx 6), col H=startTime(idx 7), col I=endTime(idx 8), col L=timestamp(idx 11)
+      return rows
+        .map((row, i) => ({ row, rowIndex: i + 1 }))
+        .slice(1)
+        .filter(({ row }) => normalizeDate(row[0]) === date && row[1]?.toLowerCase() === email.toLowerCase())
+        .map(({ row, rowIndex }) => ({
+          ...(options.withRowIndex ? { rowIndex, date: normalizeDate(row[0]), email: row[1] || '', timestamp: row[11] || '' } : {}),
+          taskCode: row[6] || '',
+          startTime: row[7] || '',
+          endTime: row[8] || '',
+        }))
         .filter((r) => r.startTime && r.endTime);
     } catch (error) {
       debugLog('getWorktimeEntriesForDate failed', error);

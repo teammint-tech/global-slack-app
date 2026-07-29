@@ -1,6 +1,7 @@
 import debugLog from '../../utils/debugLogger.js';
 import sheetsClient from '../../utils/googleSheetsClient.js';
 import { PROJECT_INFO } from './project-selection-worktime.js';
+import { findDuplicateGroups, markRowsToDelete } from '../../utils/worktimeDuplicates.js';
 
 // 첫 제출 키를 30초간 기억 — 재시도 감지용 (인스턴스 내)
 const _submitted = new Map();
@@ -91,6 +92,22 @@ const worktimeConfirmationSubmissionCallback = async ({ ack, view, body, client 
     } catch (err) {
       uploadResults.push({ ...entry, success: false });
       debugLog(`Upload FAILED: ${entry.taskCode}`, err);
+    }
+  }
+
+  // Post-write check: newly appended rows may duplicate earlier rows (e.g. a network
+  // retry re-submitted the same entry). Delete the newly inserted duplicate, keep the original.
+  if (uploadResults.some((r) => r.success)) {
+    try {
+      const dateEntries = await sheetsClient.getWorktimeEntriesForDate(userEmail, createdDate, spreadsheetId, { withRowIndex: true });
+      const duplicateGroups = findDuplicateGroups(dateEntries);
+      const rowsToDelete = duplicateGroups.flatMap(markRowsToDelete);
+      if (rowsToDelete.length > 0) {
+        await sheetsClient.deleteWorktimeRows(rowsToDelete, spreadsheetId);
+        debugLog('Post-write duplicate cleanup: deleted rows', { rowsToDelete });
+      }
+    } catch (err) {
+      debugLog('Post-write duplicate check failed', err);
     }
   }
 
