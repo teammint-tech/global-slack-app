@@ -2,7 +2,6 @@ import debugLog from "../../utils/debugLogger.js";
 import { findDuplicateGroups, markRowsToDelete } from "../../utils/worktimeDuplicates.js";
 
 const BUTTON_LABELS = {
-  remove_duplicate_entries: "중복 기록 삭제",
   refresh_date_list: "새로고침",
   remove_all_duplicate_entries: "중복 기록 삭제",
 };
@@ -82,18 +81,11 @@ const buildDateSelectionView = ({ entries, userEmail, userName, spreadsheetId, l
   };
 };
 
-const buildEntryListView = ({ selectedDate, dateEntries, userEmail, userName, spreadsheetId, loadingActionId }) => {
-  const duplicateGroups = findDuplicateGroups(dateEntries);
-  const rowsToDelete = duplicateGroups.flatMap(markRowsToDelete);
-  const rowsToDeleteSet = new Set(rowsToDelete);
-
-  const options = dateEntries
-    .map((e, i) => ({ e, i }))
-    .filter(({ e }) => !rowsToDeleteSet.has(e.rowIndex))
-    .map(({ e, i }) => ({
-      text: { type: "plain_text", text: `${e.taskCode}  ${e.startTime}~${e.endTime}` },
-      value: String(i),
-    }));
+const buildEntryListView = ({ selectedDate, dateEntries, userEmail, userName, spreadsheetId }) => {
+  const options = dateEntries.map((e, i) => ({
+    text: { type: "plain_text", text: `${e.taskCode}  ${e.startTime}~${e.endTime}` },
+    value: String(i),
+  }));
 
   const blocks = [
     { type: "section", text: { type: "mrkdwn", text: `*${selectedDate}*  수정할 기록을 선택해주세요.` } },
@@ -110,38 +102,6 @@ const buildEntryListView = ({ selectedDate, dateEntries, userEmail, userName, sp
       },
     },
   ];
-
-  if (rowsToDelete.length > 0) {
-    const previewLines = dateEntries
-      .filter((e) => rowsToDeleteSet.has(e.rowIndex))
-      .map((e) => `• ${e.taskCode}  ${e.startTime}~${e.endTime}`)
-      .join("\n");
-
-    blocks.push({ type: "divider" });
-    blocks.push({
-      type: "section",
-      text: { type: "mrkdwn", text: `:warning: *삭제될 중복 기록 (${rowsToDelete.length}건)*\n${previewLines}` },
-    });
-  }
-
-  const buttonText = (actionId) =>
-    loadingActionId === actionId ? `⏳ ${BUTTON_LABELS[actionId]}` : BUTTON_LABELS[actionId];
-
-  if (rowsToDelete.length > 0) {
-    blocks.push({
-      type: "actions",
-      block_id: "edit_list_actions_block",
-      elements: [
-        {
-          type: "button",
-          action_id: "remove_duplicate_entries",
-          text: { type: "plain_text", text: buttonText("remove_duplicate_entries") },
-          style: "danger",
-          value: JSON.stringify({ selectedDate, userEmail, userName, spreadsheetId }),
-        },
-      ],
-    });
-  }
 
   return {
     type: "modal",
