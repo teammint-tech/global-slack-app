@@ -34,30 +34,31 @@ const _openEditModal = async ({ body, client, logger }) => {
     return;
   }
 
-  const options = entries.map((e, i) => ({
-    text: { type: "plain_text", text: `${e.date}  ${e.taskCode}  ${e.startTime}~${e.endTime}` },
-    value: String(i),
+  const dates = [...new Set(entries.map((e) => e.date))].sort().reverse();
+  const options = dates.map((date) => ({
+    text: { type: "plain_text", text: date },
+    value: date,
   }));
 
   await client.views.open({
     trigger_id: body.trigger_id,
     view: {
       type: "modal",
-      callback_id: "worktime_edit_selection_modal",
+      callback_id: "worktime_edit_date_modal",
       title: { type: "plain_text", text: "기록 수정" },
-      submit: { type: "plain_text", text: "수정하기" },
+      submit: { type: "plain_text", text: "다음" },
       close: { type: "plain_text", text: "취소" },
       private_metadata: JSON.stringify({ entries, userEmail, userName, spreadsheetId }),
       blocks: [
-        { type: "section", text: { type: "mrkdwn", text: "수정할 기록을 선택해주세요 (최근 7일)." } },
+        { type: "section", text: { type: "mrkdwn", text: "수정할 날짜를 선택해주세요 (최근 7일)." } },
         {
           type: "input",
-          block_id: "entry_selection_block",
-          label: { type: "plain_text", text: "기록 선택" },
+          block_id: "date_selection_block",
+          label: { type: "plain_text", text: "날짜 선택" },
           element: {
             type: "static_select",
-            action_id: "selected_entry",
-            placeholder: { type: "plain_text", text: "기록 선택" },
+            action_id: "selected_date",
+            placeholder: { type: "plain_text", text: "날짜 선택" },
             options,
           },
         },
@@ -65,7 +66,7 @@ const _openEditModal = async ({ body, client, logger }) => {
     },
   });
 
-  debugLog("worktime-edit modal opened", { userEmail, entryCount: entries.length });
+  debugLog("worktime-edit date modal opened", { userEmail, dateCount: dates.length });
 };
 
 const worktimeEntryCommandCallback = async ({ ack, body, respond, client, logger }) => {
