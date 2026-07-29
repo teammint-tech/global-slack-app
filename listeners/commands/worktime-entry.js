@@ -3,6 +3,7 @@ import sheetsClient from "../../utils/googleSheetsClient.js";
 import debugLog from "../../utils/debugLogger.js";
 import { respondWithMyHour } from "./my-hour.js";
 import { openDuplicateCheckModal } from "../views/worktime-duplicate-selection.js";
+import { findDuplicateGroups, markRowsToDelete } from "../../utils/worktimeDuplicates.js";
 
 const DUPLICATE_CHECK_ADMIN_EMAILS = ["hoan@team-mint.io", "sykwon@team-mint.io", "ghjoe@team-mint.io"];
 
@@ -88,19 +89,16 @@ const worktimeEntryCommandCallback = async ({ ack, body, respond, client, logger
       const callerEmail = userInfo.user?.profile?.email;
       const userName = userInfo.user?.profile?.real_name || userInfo.user?.name || "";
 
+      if (!DUPLICATE_CHECK_ADMIN_EMAILS.includes(callerEmail)) {
+        await respond({ text: "중복 기록을 조회할 권한이 없습니다.", response_type: "ephemeral" });
+        return;
+      }
+
       let userEmail = callerEmail;
 
       if (targetEmail?.toLowerCase() === "all") {
-        if (!DUPLICATE_CHECK_ADMIN_EMAILS.includes(callerEmail)) {
-          await respond({ text: "전체 사용자의 중복 기록을 조회할 권한이 없습니다.", response_type: "ephemeral" });
-          return;
-        }
         userEmail = null;
       } else if (targetEmail) {
-        if (!DUPLICATE_CHECK_ADMIN_EMAILS.includes(callerEmail)) {
-          await respond({ text: "다른 사용자의 중복 기록을 조회할 권한이 없습니다.", response_type: "ephemeral" });
-          return;
-        }
         userEmail = targetEmail;
       }
 
@@ -134,6 +132,30 @@ const worktimeEntryCommandCallback = async ({ ack, body, respond, client, logger
       return;
     }
 
+    // Duplicate check: warn the user upfront if their recent (last 7 days) entries already
+    // contain duplicates, so they know to run /part-time edit before submitting new entries.
+    const duplicateWarningBlocks = [];
+    const spreadsheetIdForCheck = process.env.GOOGLE_SPREADSHEET_ID_WORKTIME;
+    if (spreadsheetIdForCheck) {
+      const callerInfo = await client.users.info({ user: body.user_id });
+      const callerEmail = callerInfo.user?.profile?.email || "";
+      if (callerEmail) {
+        const recentEntries = await sheetsClient.getRecentWorktimeEntries(callerEmail, spreadsheetIdForCheck, { withRowIndex: true });
+        const duplicateGroups = findDuplicateGroups(recentEntries);
+        const duplicateCount = duplicateGroups.flatMap(markRowsToDelete).length;
+        if (duplicateCount > 0) {
+          duplicateWarningBlocks.push({
+            type: "section",
+            text: {
+              type: "mrkdwn",
+              text: `:warning: 최근 7일 내 중복된 기록이 ${duplicateCount}건 있습니다. \`/part-time edit\`에서 확인 후 삭제해주세요.`,
+            },
+          });
+          duplicateWarningBlocks.push({ type: "divider" });
+        }
+      }
+    }
+
     // Open the project selection modal (first step)
     await client.views.open({
       trigger_id: body.trigger_id,
@@ -153,6 +175,7 @@ const worktimeEntryCommandCallback = async ({ ack, body, respond, client, logger
           text: "취소",
         },
         blocks: [
+          ...duplicateWarningBlocks,
           {
             type: "input",
             block_id: "created_date_block",
