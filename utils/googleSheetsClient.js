@@ -462,6 +462,106 @@ class GoogleSheetsClient {
   }
 
   /**
+   * Fetch ALL worktime entries for a user across the entire sheet history,
+   * with their 1-based sheet row index attached (for /part-time duplicate)
+   *
+   * @param {string} email
+   * @param {string} spreadsheetId
+   * @returns {Array} - [{rowIndex, date, taskCode, startTime, endTime, ...}]
+   */
+  async getAllWorktimeEntries(email, spreadsheetId) {
+    try {
+      if (!this.sheets) await this.initialize();
+
+      const tabName = 'Worktime ver2';
+      const rows = await this.readSheetData(spreadsheetId, `'${tabName}'!A:L`);
+      if (rows.length <= 1) return [];
+
+      const normalizeDate = (d) => {
+        if (!d) return '';
+        const m = d.replace(/\s/g, '').match(/^(\d{4})\.(\d{1,2})\.(\d{1,2})$/);
+        if (!m) return d;
+        return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+      };
+
+      return rows
+        .map((row, i) => ({ row, rowIndex: i + 1 }))
+        .slice(1)
+        .filter(({ row }) => row[1]?.toLowerCase() === email.toLowerCase())
+        .map(({ row, rowIndex }) => ({
+          rowIndex,
+          date: normalizeDate(row[0]),
+          email: row[1] || '',
+          name: row[2] || '',
+          project: row[3] || '',
+          projectCode: row[4] || '',
+          projectName: row[5] || '',
+          taskCode: row[6] || '',
+          startTime: row[7] || '',
+          endTime: row[8] || '',
+          workingPlace: row[9] || '',
+          reason: row[10] || '',
+        }));
+    } catch (error) {
+      debugLog('getAllWorktimeEntries failed', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Resolve a tab name to its numeric grid sheetId (required for batchUpdate/deleteDimension)
+   *
+   * @param {string} spreadsheetId
+   * @param {string} tabName
+   */
+  async _getSheetIdByName(spreadsheetId, tabName) {
+    if (!this.sheets) await this.initialize();
+
+    const { data } = await this.sheets.spreadsheets.get({
+      spreadsheetId,
+      fields: 'sheets.properties',
+    });
+    const sheet = data.sheets.find((s) => s.properties.title === tabName);
+    if (!sheet) throw new Error(`Sheet tab "${tabName}" not found`);
+    return sheet.properties.sheetId;
+  }
+
+  /**
+   * Delete one or more rows from the Worktime sheet by 1-based row index.
+   * Deletes in descending order internally so earlier deletions don't shift
+   * the row indices of rows still pending deletion.
+   *
+   * @param {number[]} rowIndexes - 1-based sheet row numbers to delete
+   * @param {string} spreadsheetId
+   */
+  async deleteWorktimeRows(rowIndexes, spreadsheetId) {
+    if (!rowIndexes || rowIndexes.length === 0) return;
+    if (!this.sheets) await this.initialize();
+
+    const tabName = 'Worktime ver2';
+    const sheetId = await this._getSheetIdByName(spreadsheetId, tabName);
+
+    const sortedDesc = [...rowIndexes].sort((a, b) => b - a);
+    const requests = sortedDesc.map((rowIndex) => ({
+      deleteDimension: {
+        range: {
+          sheetId,
+          dimension: 'ROWS',
+          startIndex: rowIndex - 1, // 0-based, inclusive
+          endIndex: rowIndex, // 0-based, exclusive
+        },
+      },
+    }));
+
+    await this.sheets.spreadsheets.batchUpdate({
+      spreadsheetId,
+      resource: { requests },
+    });
+
+    debugLog('deleteWorktimeRows success', { rowIndexes: sortedDesc });
+  }
+
+  /**
    * Task Code 정보를 구글 시트에서 가져오기
    * Fetch task codes from Google Sheets for project selection
    *

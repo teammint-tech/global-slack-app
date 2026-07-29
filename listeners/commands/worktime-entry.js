@@ -2,6 +2,9 @@ import { PROJECT_INFO } from "../views/project-selection-worktime.js";
 import sheetsClient from "../../utils/googleSheetsClient.js";
 import debugLog from "../../utils/debugLogger.js";
 import { respondWithMyHour } from "./my-hour.js";
+import { openDuplicateCheckModal } from "../views/worktime-duplicate-selection.js";
+
+const DUPLICATE_CHECK_ADMIN_EMAILS = ["hoan@team-mint.io", "sykwon@team-mint.io", "ghjoe@team-mint.io"];
 
 const _openEditModal = async ({ body, client, logger }) => {
   const userId = body.user_id;
@@ -73,6 +76,35 @@ const worktimeEntryCommandCallback = async ({ ack, body, respond, client, logger
 
     if (arg === "edit") {
       await _openEditModal({ body, client, logger });
+      return;
+    }
+
+    if (arg === "duplicate" || arg?.startsWith("duplicate ")) {
+      const parts = body.text?.trim().split(/\s+/);
+      const targetEmail = parts?.[1] ?? null;
+
+      const userInfo = await client.users.info({ user: body.user_id });
+      const callerEmail = userInfo.user?.profile?.email;
+      const userName = userInfo.user?.profile?.real_name || userInfo.user?.name || "";
+
+      let userEmail = callerEmail;
+
+      if (targetEmail) {
+        if (!DUPLICATE_CHECK_ADMIN_EMAILS.includes(callerEmail)) {
+          await respond({ text: "다른 사용자의 중복 기록을 조회할 권한이 없습니다.", response_type: "ephemeral" });
+          return;
+        }
+        userEmail = targetEmail;
+      }
+
+      const spreadsheetId = process.env.GOOGLE_SPREADSHEET_ID_WORKTIME;
+      if (!spreadsheetId) {
+        logger.error("Missing GOOGLE_SPREADSHEET_ID_WORKTIME");
+        return;
+      }
+
+      await openDuplicateCheckModal({ triggerId: body.trigger_id, userEmail, spreadsheetId, client });
+      debugLog("worktime-duplicate check requested", { callerEmail, userEmail, userName });
       return;
     }
 

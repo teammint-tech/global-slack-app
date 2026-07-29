@@ -75,7 +75,10 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
     const currentPairIndex = Number.parseInt(rawPairIndex, 10);
     const formValues = view.state.values;
 
-    const timeStart = formValues.time_start_block?.time_start?.selected_time;
+    // selected_time is null when user leaves the pre-filled initial_time untouched
+    const timeStart = formValues.time_start_block?.time_start?.selected_time
+      ?? previousEndTime
+      ?? "07:30";
     const timeEnd = formValues.time_end_block?.time_end?.selected_time;
     const reason = formValues.reason_block?.reason?.value;
 

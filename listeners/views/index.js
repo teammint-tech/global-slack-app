@@ -4,6 +4,7 @@ import { worktimeEntrySubmissionCallback } from "./worktime-entry-submission.js"
 import { worktimeConfirmationSubmissionCallback } from "./worktime-confirmation-submission.js";
 import { worktimeEditSelectionCallback } from "./worktime-edit-selection.js";
 import { worktimeEditSubmissionCallback } from "./worktime-edit-submission.js";
+import { worktimeDuplicateSubmissionCallback } from "./worktime-duplicate-submission.js";
 import { projectSelectionOvertimeCallback } from "./project-selection-overtime.js";
 import { projectSelectionWorktimeCallback } from "./project-selection-worktime.js";
 import { taskCodeSelectionCallback } from "./task-code-selection.js";
@@ -18,4 +19,5 @@ export const register = (app) => {
   app.view("worktime_confirmation_modal", worktimeConfirmationSubmissionCallback);
   app.view("worktime_edit_selection_modal", worktimeEditSelectionCallback);
   app.view("worktime_edit_submission_modal", worktimeEditSubmissionCallback);
+  app.view("worktime_duplicate_selection_modal", worktimeDuplicateSubmissionCallback);
 };
