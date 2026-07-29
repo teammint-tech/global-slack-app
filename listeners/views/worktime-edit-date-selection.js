@@ -2,14 +2,17 @@ import debugLog from "../../utils/debugLogger.js";
 import { findDuplicateGroups, markRowsToDelete } from "../../utils/worktimeDuplicates.js";
 
 const buildEntryListView = ({ selectedDate, dateEntries, userEmail, userName, spreadsheetId }) => {
-  const options = dateEntries.map((e, i) => ({
-    text: { type: "plain_text", text: `${e.taskCode}  ${e.startTime}~${e.endTime}` },
-    value: String(i),
-  }));
-
   const duplicateGroups = findDuplicateGroups(dateEntries);
   const rowsToDelete = duplicateGroups.flatMap(markRowsToDelete);
   const rowsToDeleteSet = new Set(rowsToDelete);
+
+  const options = dateEntries
+    .map((e, i) => ({ e, i }))
+    .filter(({ e }) => !rowsToDeleteSet.has(e.rowIndex))
+    .map(({ e, i }) => ({
+      text: { type: "plain_text", text: `${e.taskCode}  ${e.startTime}~${e.endTime}` },
+      value: String(i),
+    }));
 
   const blocks = [
     { type: "section", text: { type: "mrkdwn", text: `*${selectedDate}*  수정할 기록을 선택해주세요.` } },
