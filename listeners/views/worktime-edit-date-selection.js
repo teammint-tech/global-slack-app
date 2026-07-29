@@ -49,7 +49,7 @@ const buildEntryListView = ({ selectedDate, dateEntries, userEmail, userName, sp
   }
 
   const buttonText = (actionId) =>
-    loadingActionId === actionId ? `⏳ ${BUTTON_LABELS[actionId]}` : BUTTON_LABELS[actionId];
+    loadingActionId === actionId ? `${BUTTON_LABELS[actionId]} 중...` : BUTTON_LABELS[actionId];
 
   blocks.push({
     type: "actions",
