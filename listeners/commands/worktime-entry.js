@@ -3,7 +3,7 @@ import sheetsClient from "../../utils/googleSheetsClient.js";
 import debugLog from "../../utils/debugLogger.js";
 import { respondWithMyHour } from "./my-hour.js";
 import { openDuplicateCheckModal } from "../views/worktime-duplicate-selection.js";
-import { findDuplicateGroups, markRowsToDelete } from "../../utils/worktimeDuplicates.js";
+import { findDuplicateGroups } from "../../utils/worktimeDuplicates.js";
 
 const DUPLICATE_CHECK_ADMIN_EMAILS = ["hoan@team-mint.io", "sykwon@team-mint.io", "ghjoe@team-mint.io"];
 
@@ -142,13 +142,12 @@ const worktimeEntryCommandCallback = async ({ ack, body, respond, client, logger
       if (callerEmail) {
         const recentEntries = await sheetsClient.getRecentWorktimeEntries(callerEmail, spreadsheetIdForCheck, { withRowIndex: true });
         const duplicateGroups = findDuplicateGroups(recentEntries);
-        const duplicateCount = duplicateGroups.flatMap(markRowsToDelete).length;
-        if (duplicateCount > 0) {
+        if (duplicateGroups.length > 0) {
           duplicateWarningBlocks.push({
             type: "section",
             text: {
               type: "mrkdwn",
-              text: `:noduck: 최근 7일 내 중복된 기록이 ${duplicateCount}건 있습니다. \`/part-time edit\`에서 확인 후 삭제해주세요.`,
+              text: `:noduck: 최근 7일 내 중복된 기록이 있습니다. \`/part-time edit\`에서 확인 후 삭제해주세요.`,
             },
           });
           duplicateWarningBlocks.push({ type: "divider" });
