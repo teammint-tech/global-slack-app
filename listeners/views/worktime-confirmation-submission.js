@@ -2,7 +2,6 @@ import debugLog from '../../utils/debugLogger.js';
 import sheetsClient from '../../utils/googleSheetsClient.js';
 import { PROJECT_INFO } from './project-selection-worktime.js';
 import { findDuplicateGroups, markRowsToDelete } from '../../utils/worktimeDuplicates.js';
-import { sendApprovalRequestDm } from '../actions/approval-dm-test.js';
 
 // 첫 제출 키를 30초간 기억 — 재시도 감지용 (인스턴스 내)
 const _submitted = new Map();
@@ -132,15 +131,6 @@ const worktimeConfirmationSubmissionCallback = async ({ ack, view, body, client 
     await client.chat.postMessage({ channel: userId, text: resultText });
   } catch (e) {
     debugLog('DM to user failed', e);
-  }
-
-  // [테스트] 승인 요청 DM — 시트 저장과 무관, 승인 흐름 확인용
-  if (successCount > 0) {
-    try {
-      await sendApprovalRequestDm({ client, requesterId: userId, userName, createdDate, summaryLines });
-    } catch (e) {
-      debugLog('Approval request DM failed', e);
-    }
   }
 
   // Send admin notifications for successful entries
