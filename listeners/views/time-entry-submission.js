@@ -1,4 +1,5 @@
 import sheetsClient from '../../utils/googleSheetsClient.js';
+import { OVERTIME_SPREADSHEET_ID, OVERTIME_TAB, sendOvertimeApprovalDm } from '../actions/overtime-approval.js';
 
 const timeEntrySubmissionCallback = async ({ ack, view, body, client, logger }) => {
   try {
@@ -38,35 +39,22 @@ const timeEntrySubmissionCallback = async ({ ack, view, body, client, logger }) 
 
     // Write to Google Sheets
     try {
-      const spreadsheetId = process.env.GOOGLE_SPREADSHEET_ID_OVERTIME;
-      const tabName = 'Overtime';
-
-      await sheetsClient.appendTimeRecord(overtimeData, spreadsheetId, tabName);
+      const result = await sheetsClient.appendTimeRecord(overtimeData, OVERTIME_SPREADSHEET_ID, OVERTIME_TAB);
       logger.info('Overtime record saved to Google Sheets successfully');
 
-      // Send notifications to configured recipients
-      const recipients = process.env.TIME_ENTRY_NOTIFICATION_RECIPIENTS?.split(',') || [];
+      // 추가된 행 번호 추출 (예: "'Overtime의 사본'!A331:G331" → 331)
+      const row = Number(result.updates.updatedRange.match(/!A(\d+)/)[1]);
 
-      for (const recipientId of recipients) {
-        try {
-          await client.chat.postMessage({
-            channel: recipientId.trim(),
-            text: `새로운 초과근무 신청이 접수되었습니다`,
-            blocks: [
-              {
-                type: 'section',
-                text: {
-                  type: 'mrkdwn',
-                  text: `*🕐 새로운 초과근무 신청*\n\n*신청자:* ${userName}\n*이메일:* ${userEmail}\n*날짜:* ${createdDate}\n*시작 시간:* ${timeStart}\n*종료 시간:* ${timeEnd}\n*사유:*\n${reason}`,
-                },
-              },
-            ],
-          });
-          logger.info(`Overtime notification sent to ${recipientId}`);
-        } catch (dmError) {
-          logger.error(`Failed to send DM to ${recipientId}:`, dmError);
-          // Don't fail the submission if notification fails
-        }
+      // 승인자에게 승인 요청 DM (실패해도 제출은 성공 처리)
+      try {
+        await sendOvertimeApprovalDm({
+          client,
+          row,
+          requesterId: userId,
+          summaryText: `*신청자:* ${userName}\n*이메일:* ${userEmail}\n*날짜:* ${createdDate}\n*시작 시간:* ${timeStart}\n*종료 시간:* ${timeEnd}\n*사유:*\n${reason}`,
+        });
+      } catch (approvalError) {
+        logger.error('Failed to request overtime approval:', approvalError);
       }
 
       // Close modal with success message
@@ -83,7 +71,7 @@ const timeEntrySubmissionCallback = async ({ ack, view, body, client, logger }) 
               type: 'section',
               text: {
                 type: 'mrkdwn',
-                text: `*초과근무 신청이 성공적으로 제출되었습니다!*\n\n*이름:* ${userName}\n*날짜:* ${createdDate}\n*시작 시간:* ${timeStart}\n*종료 시간:* ${timeEnd}\n*사유:* ${reason}`,
+                text: `*초과근무 신청이 제출되었습니다. 승인 대기 중입니다.*\n\n*이름:* ${userName}\n*날짜:* ${createdDate}\n*시작 시간:* ${timeStart}\n*종료 시간:* ${timeEnd}\n*사유:* ${reason}`,
               },
             },
           ],
