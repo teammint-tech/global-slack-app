@@ -14,7 +14,7 @@ sheetsClient.updateRange = async (_id, range, [values]) => { sheet.set(range, va
 const cell = (row) => sheet.get(`'Overtime의 사본'!N${row}:P${row}`);
 
 const CARD = { title: '🕐 초과근무 승인 요청: U', subtitle: 'u@team-mint.io · 2026-09-28', body: '1건 · 총 1시간' };
-const DETAILS = '*Craver* · 18:00 ~ 19:00\nC1\n사유: 리포트';
+const DETAILS = '✦ *Craver* · 18:00 ~ 19:00\nC1\n사유: 리포트';
 const cardBlock = { type: 'card', block_id: 'overtime_approval_card', title: { text: CARD.title }, subtitle: { text: CARD.subtitle }, body: { text: CARD.body } };
 const detailsBlock = { type: 'section', block_id: 'overtime_entries', text: { text: DETAILS } };
 const logger = { error: mock.fn() };

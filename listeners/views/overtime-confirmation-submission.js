@@ -35,9 +35,9 @@ const overtimeConfirmationSubmissionCallback = async ({ ack, view, body, client,
   const lines = (entries) =>
     entries.map((e, i) => `${i + 1}. *${e.project}* / ${e.taskCode}  ${e.startTime} ~ ${e.endTime}\n    사유: ${e.reason}`).join('\n');
 
-  // 승인 DM용: 항목마다 "프로젝트 · 시간 / 작업 코드 / 사유" 세 줄
+  // 승인 DM용: 항목마다 "✦ 프로젝트 · 시간 / 작업 코드 / 사유" 세 줄
   const details = saved
-    .map((e) => [`*${e.project}* · ${e.startTime} ~ ${e.endTime}`, e.taskCode, `사유: ${e.reason}`].filter(Boolean).join('\n'))
+    .map((e) => [`✦ *${e.project}* · ${e.startTime} ~ ${e.endTime}`, e.taskCode, `사유: ${e.reason}`].filter(Boolean).join('\n'))
     .join('\n\n');
   const totalMinutes = saved.reduce((sum, e) => sum + _minutes(e.endTime) - _minutes(e.startTime), 0);
 
