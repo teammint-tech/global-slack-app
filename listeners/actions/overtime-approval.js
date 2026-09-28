@@ -30,6 +30,7 @@ const _findDecision = async (rows) => {
 
 const _handledText = ({ handledBy, status }) => `ℹ️ ${handledBy}님이 이미 처리한 요청입니다. (${status.toUpperCase()})`;
 
+// 카드 body는 200자 제한 → 카드에는 요약만, 항목 상세는 카드 아래 section(3000자 제한)에 표시
 // 승인 요청 카드 (actions 없으면 결과 표시용)
 const _approvalCard = ({ title, subtitle, body }, actions) => ({
   type: 'card',
@@ -40,19 +41,31 @@ const _approvalCard = ({ title, subtitle, body }, actions) => ({
   ...(actions && { actions }),
 });
 
-// 클릭된 메시지의 카드에서 title/subtitle/body 추출
+const _detailsSection = (text) => ({
+  type: 'section',
+  block_id: 'overtime_entries',
+  text: { type: 'mrkdwn', text: text.slice(0, 2900) },
+});
+
+// 클릭된 메시지에서 카드(title/subtitle/body)와 항목 상세 추출
 const _cardFromMessage = (message) => {
   const card = message.blocks.find((b) => b.block_id === 'overtime_approval_card') ?? {};
   return { title: card.title?.text ?? '', subtitle: card.subtitle?.text ?? '', body: card.body?.text ?? '' };
 };
+const _detailsFromMessage = (message) =>
+  message.blocks.find((b) => b.block_id === 'overtime_entries')?.text?.text ?? '';
 
 // 승인자 DM의 버튼을 결과 문구로 교체
-const _closeApprovalMessage = (client, { channel, ts, card }, resultText) =>
+const _closeApprovalMessage = (client, { channel, ts, card, details }, resultText) =>
   client.chat.update({
     channel,
     ts,
     text: resultText,
-    blocks: [_approvalCard(card), { type: 'context', elements: [{ type: 'mrkdwn', text: resultText }] }],
+    blocks: [
+      _approvalCard(card),
+      _detailsSection(details),
+      { type: 'context', elements: [{ type: 'mrkdwn', text: resultText }] },
+    ],
   });
 
 // 승인/반려 확정: 상태 재확인 → 시트 N:P 기록 → 승인자 DM 갱신 → 신청자 DM
@@ -78,20 +91,23 @@ const _decide = async ({ client, rows, requesterId, approverId, isApprove, reaso
     (isApprove ? `✅ ${approverName}님이 승인했습니다.` : `❌ ${approverName}님이 반려했습니다.`) + reasonLine,
   );
 
+  // 신청자 결과 카드. 승인 요청 카드 subtitle("이메일 · 날짜")에서 날짜만 사용
+  const title = isApprove ? '✅ 초과근무 신청이 승인되었습니다' : '❌ 초과근무 신청이 반려되었습니다';
+  const subtitle = `${isApprove ? '승인자' : '반려자'}: ${approverName} · ${message.card.subtitle.split(' · ').at(-1)}`;
   await client.chat.postMessage({
     channel: requesterId,
-    text:
-      (isApprove
-        ? `✅ 초과근무 신청이 승인되었습니다. (승인자: ${approverName})`
-        : `❌ 초과근무 신청이 반려되었습니다. (반려자: ${approverName})`) +
-      `${reasonLine}\n\n${message.card.subtitle}\n${message.card.body}`,
+    text: `${title} (${subtitle})`,
+    blocks: [
+      _approvalCard({ title, subtitle, body: message.card.body }),
+      _detailsSection((isApprove ? '' : `*반려 사유:* ${reason}\n\n`) + message.details),
+    ],
   });
   debugLog('Overtime approval decision', { rows, status, approverName });
 };
 
 // 승인 요청 DM 발송. 버튼에는 시트 행 번호들과 신청자 ID만 전달 (value 2000자 제한)
-// card: { title, subtitle, body } (mrkdwn)
-const sendOvertimeApprovalDm = async ({ client, rows, requesterId, card }) => {
+// card: { title, subtitle, body(요약) }, details: 항목 상세 (mrkdwn)
+const sendOvertimeApprovalDm = async ({ client, rows, requesterId, card, details }) => {
   await _writeApproval(rows, ['', STATUS.PENDING, '']);
   const value = JSON.stringify({ rows, requesterId });
 
@@ -106,6 +122,7 @@ const sendOvertimeApprovalDm = async ({ client, rows, requesterId, card }) => {
             { type: 'button', style: 'danger', text: { type: 'plain_text', text: '반려' }, action_id: 'overtime_reject', value },
             { type: 'button', style: 'primary', text: { type: 'plain_text', text: '승인' }, action_id: 'overtime_approve', value },
           ]),
+          _detailsSection(details),
         ],
       });
     } catch (e) {
@@ -120,7 +137,12 @@ const overtimeApprovalCallback = async ({ ack, body, client, logger }) => {
 
   const isApprove = body.actions[0].action_id === 'overtime_approve';
   const { rows, requesterId } = JSON.parse(body.actions[0].value);
-  const message = { channel: body.channel.id, ts: body.message.ts, card: _cardFromMessage(body.message) };
+  const message = {
+    channel: body.channel.id,
+    ts: body.message.ts,
+    card: _cardFromMessage(body.message),
+    details: _detailsFromMessage(body.message),
+  };
 
   try {
     if (isApprove) {
@@ -142,12 +164,8 @@ const overtimeApprovalCallback = async ({ ack, body, client, logger }) => {
         title: { type: 'plain_text', text: '초과근무 반려' },
         submit: { type: 'plain_text', text: '반려' },
         close: { type: 'plain_text', text: '취소' },
-        // private_metadata 3000자 제한: 카드 본문은 잘라서 저장
-        private_metadata: JSON.stringify({
-          rows,
-          requesterId,
-          message: { ...message, card: { ...message.card, body: message.card.body.slice(0, 2000) } },
-        }),
+        // private_metadata 3000자 제한: 항목 상세는 잘라서 저장
+        private_metadata: JSON.stringify({ rows, requesterId, message: { ...message, details: message.details.slice(0, 2000) } }),
         blocks: [
           {
             type: 'input',
