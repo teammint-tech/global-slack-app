@@ -128,12 +128,12 @@ const _card = ({ title, subtitle, body }, actions) => ({
 // 모바일 알림 미리보기는 카드가 아닌 첫 텍스트 블록을 보여주므로, 상태 문구를 맨 위 section에 둠
 const _headline = (text) => ({
   type: "section",
-  text: { type: "mrkdwn", text },
+  text: { type: "mrkdwn", text: `*[초과근무] ${text}*` },
 });
 
 // 승인자에게 보이는 요청 문구 + 카드 + 표 (actions 없으면 결과 표시용)
 const _requestBlocks = (request, actions) => [
-  _headline(`*🕐 ${request.name}님의 초과근무 승인 요청이 도착했습니다*`),
+  _headline(`${request.name}님의 초과근무 승인 요청이 도착했습니다`),
   _card(
     {
       title: `초과근무 승인 요청 · ${request.date}`,
@@ -208,7 +208,7 @@ const _decide = async ({
     channel: requesterId,
     text: `${headline} (${subtitle})`,
     blocks: [
-      _headline(`*${headline}*`),
+      _headline(headline),
       _card({
         title: `초과근무 신청 · ${request.date}`,
         subtitle,

@@ -82,7 +82,7 @@ describe('overtime approval', () => {
     assert.strictEqual(channel, 'APPROVER');
     const [headline, card, table] = blocks;
     assert.strictEqual(headline.type, 'section');
-    assert.strictEqual(headline.text.text, '*🕐 U님의 초과근무 승인 요청이 도착했습니다*');
+    assert.strictEqual(headline.text.text, '*[초과근무] U님의 초과근무 승인 요청이 도착했습니다*');
     assert.strictEqual(card.type, 'card');
     assert.strictEqual(card.title.text, '초과근무 승인 요청 · 2026-09-28');
     assert.strictEqual(card.body.text, '2건 · 총 2.5시간');
@@ -115,7 +115,7 @@ describe('overtime approval', () => {
     const dm = client.chat.postMessage.mock.calls.at(-1).arguments[0];
     assert.strictEqual(dm.channel, 'REQ');
     const [headline, card, table] = dm.blocks;
-    assert.strictEqual(headline.text.text, '*✅ 초과근무 신청이 승인되었습니다*');
+    assert.strictEqual(headline.text.text, '*[초과근무] ✅ 초과근무 신청이 승인되었습니다*');
     assert.strictEqual(dm.text, '✅ 초과근무 신청이 승인되었습니다 (승인자: 호안)');
     assert.strictEqual(card.title.text, '초과근무 신청 · 2026-09-28');
     assert.strictEqual(card.subtitle.text, '승인자: 호안');
@@ -161,7 +161,7 @@ describe('overtime approval', () => {
     assert.deepStrictEqual(approval(331), ['호안', 'REJECTED', '시간 확인 필요']);
     assert.deepStrictEqual(approval(332), ['호안', 'REJECTED', '시간 확인 필요']);
     const dm = client.chat.postMessage.mock.calls.at(-1).arguments[0];
-    assert.strictEqual(dm.blocks[0].text.text, '*❌ 초과근무 신청이 반려되었습니다*');
+    assert.strictEqual(dm.blocks[0].text.text, '*[초과근무] ❌ 초과근무 신청이 반려되었습니다*');
     assert.strictEqual(dm.blocks[1].subtitle.text, '반려자: 호안');
     assert.ok(dm.blocks[2].text.startsWith('**반려 사유**\n> 시간 확인 필요\n\n**✦ 신청 내역 ✦**\n\n| 프로젝트'));
     assert.strictEqual(lastUpdate(client).text, '❌ 호안님이 반려했습니다.\n*반려 사유*\n> 시간 확인 필요');
