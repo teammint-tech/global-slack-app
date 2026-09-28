@@ -4,12 +4,6 @@ import { OVERTIME_SPREADSHEET_ID, OVERTIME_TAB, sendOvertimeApprovalDm } from '.
 
 // 초과근무 확인 모달 제출: 프로젝트/작업 코드별로 한 행씩 저장 → 저장된 행 전체에 대해 승인 요청 DM 1건
 // ponytail: 파트타임과 달리 재시도 중복 방지 없음, Slack 재시도로 중복 행이 생기면 worktime-confirmation의 _submitted 방식 도입
-// "HH:MM" → 분
-const _minutes = (t) => {
-  const [h, m] = t.split(':').map(Number);
-  return h * 60 + m;
-};
-
 const overtimeConfirmationSubmissionCallback = async ({ ack, view, body, client, logger }) => {
   const { bufferedEntries = [], userEmail, userName, createdDate } = JSON.parse(view.private_metadata || '{}');
   const userId = body.user.id;
@@ -35,12 +29,6 @@ const overtimeConfirmationSubmissionCallback = async ({ ack, view, body, client,
   const lines = (entries) =>
     entries.map((e, i) => `${i + 1}. *${e.project}* / ${e.taskCode}  ${e.startTime} ~ ${e.endTime}\n    사유: ${e.reason}`).join('\n');
 
-  // 승인 DM용: 항목마다 "✦ 프로젝트 · 시간 / 작업 코드 / 사유" 세 줄
-  const details = saved
-    .map((e) => [`✦ *${e.project}* · ${e.startTime} ~ ${e.endTime}`, e.taskCode, `사유: ${e.reason}`].filter(Boolean).join('\n'))
-    .join('\n\n');
-  const totalMinutes = saved.reduce((sum, e) => sum + _minutes(e.endTime) - _minutes(e.startTime), 0);
-
   const resultText = failed.length === 0
     ? `:확인1: *초과근무 신청이 제출되었습니다. 승인 대기 중입니다.*\n\n*날짜:* ${createdDate}\n${lines(saved)}`
     : `*⚠️ 일부 항목 저장에 실패했습니다.*\n*성공:* ${saved.length}건 / *실패:* ${failed.length}건\n\n*실패 항목:*\n${lines(failed)}\n\n관리자에게 문의해주세요.`;
@@ -64,12 +52,7 @@ const overtimeConfirmationSubmissionCallback = async ({ ack, view, body, client,
       client,
       rows: saved.map((e) => e.row),
       requesterId: userId,
-      card: {
-        title: `🕐 초과근무 승인 요청: ${userName}`,
-        subtitle: `${userEmail} · ${createdDate}`,
-        body: `${saved.length}건 · 총 ${Number((totalMinutes / 60).toFixed(2))}시간`,
-      },
-      details,
+      request: { name: userName, email: userEmail, date: createdDate, entries: saved },
     });
   } catch (err) {
     logger.error('Failed to request overtime approval:', err);
