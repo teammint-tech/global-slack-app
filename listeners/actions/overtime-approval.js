@@ -70,7 +70,7 @@ const _entriesTable = ({ entries }, prefix = '') => ({
   type: 'markdown',
   text: (
     prefix +
-    '| 프로젝트 | 작업 코드 | 시간 | 사유 |\n|---|---|---|---|\n' +
+    '**신청 내역**\n\n| 프로젝트 | 작업 코드 | 시간 | 사유 |\n|---|---|---|---|\n' +
     entries.map((e) => `| ${_cell(e.project)} | ${_cell(e.taskCode)} | ${e.startTime} ~ ${e.endTime} | ${_cell(e.reason)} |`).join('\n')
   ).slice(0, 11000),
 });

@@ -89,7 +89,7 @@ describe('overtime approval', () => {
     assert.strictEqual(table.type, 'markdown');
     assert.strictEqual(
       table.text,
-      '| 프로젝트 | 작업 코드 | 시간 | 사유 |\n|---|---|---|---|\n' +
+      '**신청 내역**\n\n| 프로젝트 | 작업 코드 | 시간 | 사유 |\n|---|---|---|---|\n' +
         '| Craver | C1 | 18:00 ~ 19:00 | 리포트 |\n' +
         '| LG전자 | L1 | 19:00 ~ 20:30 | 줄 바꿈 \\| 파이프 |',
     );
@@ -159,7 +159,7 @@ describe('overtime approval', () => {
     const dm = client.chat.postMessage.mock.calls.at(-1).arguments[0];
     assert.strictEqual(dm.blocks[0].title.text, '❌ 초과근무 신청이 반려되었습니다');
     assert.strictEqual(dm.blocks[0].subtitle.text, '반려자: 호안 · 2026-09-28');
-    assert.match(dm.blocks[1].text, /^\*\*반려 사유:\*\* 시간 확인 필요\n\n\| 프로젝트/);
+    assert.match(dm.blocks[1].text, /^\*\*반려 사유:\*\* 시간 확인 필요\n\n\*\*신청 내역\*\*\n\n\| 프로젝트/);
   });
 
   it('second approver sees who handled it, no write, no requester DM', async () => {
