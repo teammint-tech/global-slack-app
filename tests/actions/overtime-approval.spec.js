@@ -67,7 +67,7 @@ describe('overtime approval', () => {
 
     assert.deepStrictEqual(cell(331), ['hoan@team-mint.io', 'APPROVED', '']);
     assert.deepStrictEqual(cell(332), ['hoan@team-mint.io', 'APPROVED', '']);
-    assert.match(lastUpdateText(client), /hoan@team-mint.io님이 승인했습니다/);
+    assert.match(lastUpdateText(client), /호안\(hoan@team-mint.io\)님이 승인했습니다/);
     const dm = client.chat.postMessage.mock.calls.at(-1).arguments[0];
     assert.strictEqual(dm.channel, 'REQ');
     assert.match(dm.text, /승인되었습니다/);
@@ -118,7 +118,7 @@ describe('overtime approval', () => {
     for (const actionId of ['overtime_approve', 'overtime_reject']) {
       const second = makeClient('other@team-mint.io');
       await overtimeApprovalCallback({ ack: mock.fn(), body: clickBody(actionId, [331]), client: second, logger });
-      assert.strictEqual(lastUpdateText(second), 'ℹ️ hoan@team-mint.io님이 이미 처리한 요청입니다. (APPROVED)');
+      assert.strictEqual(lastUpdateText(second), 'ℹ️ 호안(hoan@team-mint.io)님이 이미 처리한 요청입니다. (APPROVED)');
       assert.strictEqual(second.chat.postMessage.mock.callCount(), 0);
       assert.strictEqual(second.views.open.mock.callCount(), 0);
     }

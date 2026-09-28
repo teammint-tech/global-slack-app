@@ -1,10 +1,18 @@
 import debugLog from '../../utils/debugLogger.js';
 import sheetsClient from '../../utils/googleSheetsClient.js';
 
-// ponytail: 테스트용 시트/승인자 하드코딩, 확정 후 env(GOOGLE_SPREADSHEET_ID_OVERTIME, 승인자 이메일)로 교체
+// ponytail: 테스트용 시트 하드코딩, 확정 후 env(GOOGLE_SPREADSHEET_ID_OVERTIME)로 교체
 const OVERTIME_SPREADSHEET_ID = '18dzqO31_ozzh0-AEuTx_ffcqnTWtC3nQxTgP5-YQhus';
 const OVERTIME_TAB = "'Overtime의 사본'";
-const APPROVER_EMAILS = ['hoan@team-mint.io'];
+// 승인자 이메일 → 이름. 여기 있는 승인자에게만 승인 요청 DM 발송 (주석 처리로 on/off)
+const APPROVERS = {
+  // 'jyj6070@team-mint.io': '윤지윤',
+  // 'sykwon@team-mint.io': '권세영',
+  'hoan@team-mint.io': '호안',
+};
+
+// Slack 메시지 표시용: "윤지윤(jyj6070@team-mint.io)", 맵에 없으면 이메일만
+const _approverLabel = (email) => (APPROVERS[email] ? `${APPROVERS[email]}(${email})` : email);
 
 const STATUS = { PENDING: 'PENDING', APPROVED: 'APPROVED', REJECTED: 'REJECTED' };
 
@@ -22,7 +30,7 @@ const _findDecision = async (rows) => {
   return status && status.toUpperCase() !== STATUS.PENDING ? { handledBy, status } : null;
 };
 
-const _handledText = ({ handledBy, status }) => `ℹ️ ${handledBy}님이 이미 처리한 요청입니다. (${status.toUpperCase()})`;
+const _handledText = ({ handledBy, status }) => `ℹ️ ${_approverLabel(handledBy)}님이 이미 처리한 요청입니다. (${status.toUpperCase()})`;
 
 // 승인 요청 카드 (actions 없으면 결과 표시용)
 const _approvalCard = ({ title, subtitle, body }, actions) => ({
@@ -53,6 +61,7 @@ const _closeApprovalMessage = (client, { channel, ts, card }, resultText) =>
 const _decide = async ({ client, rows, requesterId, approverId, isApprove, reason = '', message }) => {
   const { user } = await client.users.info({ user: approverId });
   const approverEmail = user.profile.email;
+  const approverLabel = _approverLabel(approverEmail);
 
   const decided = await _findDecision(rows);
   if (decided) {
@@ -68,15 +77,15 @@ const _decide = async ({ client, rows, requesterId, approverId, isApprove, reaso
   await _closeApprovalMessage(
     client,
     message,
-    (isApprove ? `✅ ${approverEmail}님이 승인했습니다.` : `❌ ${approverEmail}님이 반려했습니다.`) + reasonLine,
+    (isApprove ? `✅ ${approverLabel}님이 승인했습니다.` : `❌ ${approverLabel}님이 반려했습니다.`) + reasonLine,
   );
 
   await client.chat.postMessage({
     channel: requesterId,
     text:
       (isApprove
-        ? `✅ 초과근무 신청이 승인되었습니다. (승인자: ${approverEmail})`
-        : `❌ 초과근무 신청이 반려되었습니다. (반려자: ${approverEmail})`) +
+        ? `✅ 초과근무 신청이 승인되었습니다. (승인자: ${approverLabel})`
+        : `❌ 초과근무 신청이 반려되었습니다. (반려자: ${approverLabel})`) +
       `${reasonLine}\n\n${message.card.subtitle}\n${message.card.body}`,
   });
   debugLog('Overtime approval decision', { rows, status, approverEmail });
@@ -88,7 +97,7 @@ const sendOvertimeApprovalDm = async ({ client, rows, requesterId, card }) => {
   await _writeApproval(rows, ['', STATUS.PENDING, '']);
   const value = JSON.stringify({ rows, requesterId });
 
-  for (const email of APPROVER_EMAILS) {
+  for (const email of Object.keys(APPROVERS)) {
     try {
       const { user } = await client.users.lookupByEmail({ email });
       await client.chat.postMessage({
