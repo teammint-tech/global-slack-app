@@ -11,12 +11,10 @@ const APPROVERS = {
   'hoan@team-mint.io': '호안',
 };
 
-// Slack 메시지 표시용: "윤지윤(jyj6070@team-mint.io)", 맵에 없으면 이메일만
-const _approverLabel = (email) => (APPROVERS[email] ? `${APPROVERS[email]}(${email})` : email);
 
 const STATUS = { PENDING: 'PENDING', APPROVED: 'APPROVED', REJECTED: 'REJECTED' };
 
-// N열: Approver, O열: Approval Status, P열: Rejection Reason
+// N열: Approver (이름), O열: Approval Status, P열: Rejection Reason
 const approvalRange = (row) => `${OVERTIME_TAB}!N${row}:P${row}`;
 
 // 한 신청(여러 프로젝트 행)의 승인 상태를 모든 행에 기록
@@ -30,7 +28,7 @@ const _findDecision = async (rows) => {
   return status && status.toUpperCase() !== STATUS.PENDING ? { handledBy, status } : null;
 };
 
-const _handledText = ({ handledBy, status }) => `ℹ️ ${_approverLabel(handledBy)}님이 이미 처리한 요청입니다. (${status.toUpperCase()})`;
+const _handledText = ({ handledBy, status }) => `ℹ️ ${handledBy}님이 이미 처리한 요청입니다. (${status.toUpperCase()})`;
 
 // 승인 요청 카드 (actions 없으면 결과 표시용)
 const _approvalCard = ({ title, subtitle, body }, actions) => ({
@@ -60,8 +58,8 @@ const _closeApprovalMessage = (client, { channel, ts, card }, resultText) =>
 // 승인/반려 확정: 상태 재확인 → 시트 N:P 기록 → 승인자 DM 갱신 → 신청자 DM
 const _decide = async ({ client, rows, requesterId, approverId, isApprove, reason = '', message }) => {
   const { user } = await client.users.info({ user: approverId });
-  const approverEmail = user.profile.email;
-  const approverLabel = _approverLabel(approverEmail);
+  // 시트/메시지에는 이름만 기록. 맵에 없으면 (주석 처리된 승인자 등) Slack 이름 사용
+  const approverName = APPROVERS[user.profile.email] || user.profile.real_name || user.name;
 
   const decided = await _findDecision(rows);
   if (decided) {
@@ -71,24 +69,24 @@ const _decide = async ({ client, rows, requesterId, approverId, isApprove, reaso
   }
 
   const status = isApprove ? STATUS.APPROVED : STATUS.REJECTED;
-  await _writeApproval(rows, [approverEmail, status, reason]);
+  await _writeApproval(rows, [approverName, status, reason]);
 
   const reasonLine = isApprove ? '' : `\n*반려 사유:* ${reason}`;
   await _closeApprovalMessage(
     client,
     message,
-    (isApprove ? `✅ ${approverLabel}님이 승인했습니다.` : `❌ ${approverLabel}님이 반려했습니다.`) + reasonLine,
+    (isApprove ? `✅ ${approverName}님이 승인했습니다.` : `❌ ${approverName}님이 반려했습니다.`) + reasonLine,
   );
 
   await client.chat.postMessage({
     channel: requesterId,
     text:
       (isApprove
-        ? `✅ 초과근무 신청이 승인되었습니다. (승인자: ${approverLabel})`
-        : `❌ 초과근무 신청이 반려되었습니다. (반려자: ${approverLabel})`) +
+        ? `✅ 초과근무 신청이 승인되었습니다. (승인자: ${approverName})`
+        : `❌ 초과근무 신청이 반려되었습니다. (반려자: ${approverName})`) +
       `${reasonLine}\n\n${message.card.subtitle}\n${message.card.body}`,
   });
-  debugLog('Overtime approval decision', { rows, status, approverEmail });
+  debugLog('Overtime approval decision', { rows, status, approverName });
 };
 
 // 승인 요청 DM 발송. 버튼에는 시트 행 번호들과 신청자 ID만 전달 (value 2000자 제한)

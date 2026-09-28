@@ -19,7 +19,7 @@ const logger = { error: mock.fn() };
 
 const makeClient = (approverEmail = 'hoan@team-mint.io') => ({
   users: {
-    info: mock.fn(async () => ({ user: { profile: { email: approverEmail } } })),
+    info: mock.fn(async () => ({ user: { name: 'other', profile: { email: approverEmail, real_name: 'Other' } } })),
     lookupByEmail: mock.fn(async () => ({ user: { id: 'APPROVER' } })),
   },
   chat: { postMessage: mock.fn(), update: mock.fn() },
@@ -65,12 +65,13 @@ describe('overtime approval', () => {
     await sendOvertimeApprovalDm({ client, rows: [331, 332], requesterId: 'REQ', card: CARD });
     await overtimeApprovalCallback({ ack: mock.fn(), body: clickBody('overtime_approve'), client, logger });
 
-    assert.deepStrictEqual(cell(331), ['hoan@team-mint.io', 'APPROVED', '']);
-    assert.deepStrictEqual(cell(332), ['hoan@team-mint.io', 'APPROVED', '']);
-    assert.match(lastUpdateText(client), /호안\(hoan@team-mint.io\)님이 승인했습니다/);
+    assert.deepStrictEqual(cell(331), ['호안', 'APPROVED', '']);
+    assert.deepStrictEqual(cell(332), ['호안', 'APPROVED', '']);
+    assert.match(lastUpdateText(client), /^✅ 호안님이 승인했습니다/);
     const dm = client.chat.postMessage.mock.calls.at(-1).arguments[0];
     assert.strictEqual(dm.channel, 'REQ');
-    assert.match(dm.text, /승인되었습니다/);
+    assert.match(dm.text, /승인되었습니다\. \(승인자: 호안\)/);
+    assert.ok(!dm.text.includes('hoan@team-mint.io'));
     assert.ok(dm.text.includes(CARD.body));
     // 결과 카드: 버튼 제거, 내용 유지
     const [card] = client.chat.update.mock.calls.at(-1).arguments[0].blocks;
@@ -102,8 +103,8 @@ describe('overtime approval', () => {
     await sendOvertimeApprovalDm({ client, rows: [331, 332], requesterId: 'REQ', card: CARD });
     await overtimeRejectSubmissionCallback({ ack: mock.fn(), view: rejectView('시간 확인 필요'), body: { user: { id: 'APPROVER' } }, client, logger });
 
-    assert.deepStrictEqual(cell(331), ['hoan@team-mint.io', 'REJECTED', '시간 확인 필요']);
-    assert.deepStrictEqual(cell(332), ['hoan@team-mint.io', 'REJECTED', '시간 확인 필요']);
+    assert.deepStrictEqual(cell(331), ['호안', 'REJECTED', '시간 확인 필요']);
+    assert.deepStrictEqual(cell(332), ['호안', 'REJECTED', '시간 확인 필요']);
     const dm = client.chat.postMessage.mock.calls.at(-1).arguments[0];
     assert.strictEqual(dm.channel, 'REQ');
     assert.match(dm.text, /반려되었습니다/);
@@ -118,11 +119,18 @@ describe('overtime approval', () => {
     for (const actionId of ['overtime_approve', 'overtime_reject']) {
       const second = makeClient('other@team-mint.io');
       await overtimeApprovalCallback({ ack: mock.fn(), body: clickBody(actionId, [331]), client: second, logger });
-      assert.strictEqual(lastUpdateText(second), 'ℹ️ 호안(hoan@team-mint.io)님이 이미 처리한 요청입니다. (APPROVED)');
+      assert.strictEqual(lastUpdateText(second), 'ℹ️ 호안님이 이미 처리한 요청입니다. (APPROVED)');
       assert.strictEqual(second.chat.postMessage.mock.callCount(), 0);
       assert.strictEqual(second.views.open.mock.callCount(), 0);
     }
-    assert.deepStrictEqual(cell(331), ['hoan@team-mint.io', 'APPROVED', '']);
+    assert.deepStrictEqual(cell(331), ['호안', 'APPROVED', '']);
+  });
+
+  it('approver not in the map is saved with their Slack name', async () => {
+    const client = makeClient('other@team-mint.io');
+    await sendOvertimeApprovalDm({ client, rows: [331], requesterId: 'REQ', card: CARD });
+    await overtimeApprovalCallback({ ack: mock.fn(), body: clickBody('overtime_approve', [331]), client, logger });
+    assert.deepStrictEqual(cell(331), ['Other', 'APPROVED', '']);
   });
 
   it('reject submitted after another approver decided does not overwrite', async () => {
@@ -132,7 +140,7 @@ describe('overtime approval', () => {
 
     const second = makeClient('other@team-mint.io');
     await overtimeRejectSubmissionCallback({ ack: mock.fn(), view: rejectView('늦음', [331]), body: { user: { id: 'APPROVER' } }, client: second, logger });
-    assert.deepStrictEqual(cell(331), ['hoan@team-mint.io', 'APPROVED', '']);
+    assert.deepStrictEqual(cell(331), ['호안', 'APPROVED', '']);
     assert.match(lastUpdateText(second), /이미 처리한 요청/);
     assert.strictEqual(second.chat.postMessage.mock.callCount(), 0);
   });
