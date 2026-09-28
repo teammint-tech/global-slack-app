@@ -70,7 +70,9 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
       workingPlace,
       bufferedEntries = [],
       previousEndTime,
+      mode,
     } = metadata;
+    const isOvertime = mode === 'overtime';
 
     const currentPairIndex = Number.parseInt(rawPairIndex, 10);
     const formValues = view.state.values;
@@ -107,21 +109,24 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
     }
 
     // Guard: block if new time range overlaps an existing entry for the same user+date
+    // 초과근무는 파트타임 시트와 비교하지 않고, 이번 신청 내 항목끼리만 겹침 확인
     const spreadsheetId = process.env.GOOGLE_SPREADSHEET_ID_WORKTIME;
-    if (timeStart && timeEnd && spreadsheetId) {
-      const emailForCheck = userEmail || (await client.users.info({ user: userId })).user.profile.email;
-      let existingEntries;
-      try {
-        existingEntries = await sheetsClient.getWorktimeEntriesForDate(emailForCheck, createdDate, spreadsheetId);
-      } catch (fetchErr) {
-        debugLog('Overlap check fetch failed — blocking submission', fetchErr);
-        await ack({
-          response_action: 'errors',
-          errors: {
-            time_end_block: '기존 기록을 확인하는 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.',
-          },
-        });
-        return;
+    if (timeStart && timeEnd && (spreadsheetId || isOvertime)) {
+      let existingEntries = [];
+      if (!isOvertime) {
+        const emailForCheck = userEmail || (await client.users.info({ user: userId })).user.profile.email;
+        try {
+          existingEntries = await sheetsClient.getWorktimeEntriesForDate(emailForCheck, createdDate, spreadsheetId);
+        } catch (fetchErr) {
+          debugLog('Overlap check fetch failed — blocking submission', fetchErr);
+          await ack({
+            response_action: 'errors',
+            errors: {
+              time_end_block: '기존 기록을 확인하는 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.',
+            },
+          });
+          return;
+        }
       }
       const overlaps = _getOverlaps([...existingEntries, ...bufferedEntries], timeStart, timeEnd).slice(-10);
       if (overlaps.length > 0) {
@@ -181,6 +186,7 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
           workingPlace,
           bufferedEntries,
           previousEndTime: timeEnd,
+          mode,
         }),
       });
       return;
@@ -195,7 +201,7 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
       response_action: 'update',
       view: {
         type: 'modal',
-        callback_id: 'worktime_confirmation_modal',
+        callback_id: isOvertime ? 'overtime_confirmation_modal' : 'worktime_confirmation_modal',
         title: { type: 'plain_text', text: '제출 내용 확인' },
         submit: { type: 'plain_text', text: '확인 후 제출' },
         close: { type: 'plain_text', text: '취소' },

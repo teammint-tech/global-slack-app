@@ -12,6 +12,7 @@ import {
  * @param {string} params.userEmail - User's email
  * @param {string} params.userName - User's name
  * @param {string} params.workingPlace - Working place value (remote/office)
+ * @param {string} [params.mode] - "overtime"이면 초과근무 요청용 (사유 필수, 기본 시작 시간 없음)
  * @returns {Object} Slack modal view definition
  */
 const createWorktimeEntryView = ({
@@ -23,7 +24,9 @@ const createWorktimeEntryView = ({
   workingPlace,
   bufferedEntries = [],
   previousEndTime,
+  mode,
 }) => {
+  const isOvertime = mode === "overtime";
   const currentPair = projectTaskCodePairs[currentPairIndex];
   const projectInfo = PROJECT_INFO[currentPair.project];
   const workingPlaceLabel = WORKING_PLACE_LABELS[workingPlace] || workingPlace;
@@ -31,7 +34,7 @@ const createWorktimeEntryView = ({
   return {
     type: "modal",
     callback_id: "worktime_entry_modal",
-    title: { type: "plain_text", text: "파트타임 근무 기록" },
+    title: { type: "plain_text", text: isOvertime ? "초과근무 요청" : "파트타임 근무 기록" },
     submit: { type: "plain_text", text: "제출" },
     close: { type: "plain_text", text: "취소" },
     private_metadata: JSON.stringify({
@@ -43,6 +46,7 @@ const createWorktimeEntryView = ({
       workingPlace,
       bufferedEntries,
       previousEndTime,
+      mode,
     }),
     blocks: [
       {
@@ -60,7 +64,9 @@ const createWorktimeEntryView = ({
         element: {
           type: "timepicker",
           action_id: "time_start",
-          initial_time: previousEndTime || "07:30",
+          ...(isOvertime
+            ? previousEndTime && { initial_time: previousEndTime }
+            : { initial_time: previousEndTime || "07:30" }),
         },
       },
       {
@@ -76,15 +82,17 @@ const createWorktimeEntryView = ({
       {
         type: "input",
         block_id: "reason_block",
-        optional: true,
-        label: { type: "plain_text", text: "진행 업무" },
+        optional: !isOvertime,
+        label: { type: "plain_text", text: isOvertime ? "사유" : "진행 업무" },
         element: {
           type: "plain_text_input",
           action_id: "reason",
           multiline: true,
           placeholder: {
             type: "plain_text",
-            text: "오늘 진행한 업무 리스트를 간략하게 작성해주세요.",
+            text: isOvertime
+              ? "사유를 작성하세요"
+              : "오늘 진행한 업무 리스트를 간략하게 작성해주세요.",
           },
         },
       },

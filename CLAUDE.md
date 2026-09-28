@@ -41,10 +41,11 @@ Delegates to `listeners/commands/my-hour.js` to calculate total recorded hours f
 
 **Entry point:** `listeners/commands/time-entry.js`
 
-**Full flow (in order):**
-1. `listeners/commands/time-entry.js` - Opens `time_entry_modal`
-2. `listeners/views/project-selection-overtime.js` - Project selection (has its own PROJECT_INFO)
-3. `listeners/views/time-entry-submission.js` - Date/time/reason form, uploads to Google Sheets
+**Flow:** reuses the `/part-time` modals with `mode: 'overtime'` in `private_metadata`.
+1. `listeners/commands/time-entry.js` - `buildOvertimeProjectSelectionView()` opens `project_selection_worktime_modal` (mode overtime)
+2. `project-selection-worktime.js` → `task-code-selection.js` → `worktime-entry-submission.js` (same as part-time). Overtime-only rules gated on mode: 3-day date limit (`utils/overtimeDeadline.js`), 사유 required, no part-time sheet overlap check
+3. `listeners/views/overtime-confirmation-submission.js` (`overtime_confirmation_modal`) - one row per project/task in the overtime tab (A:L, E = Project Name, F = Project Code), then approval DM
+4. `listeners/actions/overtime-approval.js` - approve/reject buttons carry all row numbers; writes N = Approver (email), O = Approval Status (PENDING/APPROVED/REJECTED), P = Rejection Reason. Reject opens `overtime_reject_modal` (reason required). Status re-checked on click and on modal submit; already-handled shows the approver's email
 
 **Shortcut:** `listeners/shortcuts/overtime-request-shortcut.js` (same flow)
 
@@ -58,7 +59,7 @@ Delegates to `listeners/commands/my-hour.js` to calculate total recorded hours f
 | `/part-time edit` | `listeners/commands/worktime-entry.js` | Subcommand via `body.text === "edit"`, multi-step edit modal flow |
 | `/part-time duplicate` | `listeners/commands/worktime-entry.js` | Subcommand via `body.text === "duplicate [email\|all]"`, duplicate detection & management modal |
 | `/part-time my-hour` | `listeners/commands/worktime-entry.js` | Subcommand via `body.text === "my-hour [email]"`, delegates to `my-hour.js` |
-| `/request-overtime` | `listeners/commands/time-entry.js` | Opens overtime entry modal |
+| `/request-overtime` | `listeners/commands/time-entry.js` | Opens project selection modal in overtime mode |
 | `/sample-command` | `listeners/commands/sample-command.js` | Template only |
 
 ---

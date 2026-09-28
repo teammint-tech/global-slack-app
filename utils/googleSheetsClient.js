@@ -116,40 +116,31 @@ class GoogleSheetsClient {
       // Combine with double space and prefix with single quote to force text format in Google Sheets
       const timestamp = `'${datePart}  ${timePart}`;
 
-      // Check if this is a worktime entry (has project info) or overtime entry (no project info)
-      const hasProjectInfo = projectCode && projectName;
+      // Worktime format: Date, Email, Name, Project, Project Code, Project Name, Task Code, Start Time, End Time, Working Place, Notes, Timestamp
+      // 초과근무 탭은 E/F 순서가 반대: Project Name, Project Code
+      const projectSimpleName =
+        timeData.project || projectName?.split("_")[0] || "N/A";
+      const taskCode = timeData.taskCode || "N/A";
+      const projectColumns = timeData.isOvertime
+        ? [projectName, projectCode]
+        : [projectCode, projectName];
 
-      let values;
-      let range;
-
-      if (hasProjectInfo) {
-        // Worktime format: Date, Email, Name, Project, Project Code, Project Name, Task Code, Start Time, End Time, Working Place, Notes, Timestamp
-        const projectSimpleName =
-          timeData.project || projectName.split("_")[0] || "N/A";
-        const taskCode = timeData.taskCode || "N/A";
-
-        values = [
-          [
-            date,
-            email,
-            name,
-            projectSimpleName,
-            projectCode,
-            projectName,
-            taskCode,
-            startTime,
-            endTime,
-            workingFormat || "N/A",
-            reason,
-            timestamp,
-          ],
-        ];
-        range = `${tabName}!A:L`;
-      } else {
-        // Overtime format: Date, Email, Name, Start Time, End Time, Reason, Timestamp
-        values = [[date, email, name, startTime, endTime, reason, timestamp]];
-        range = `${tabName}!A:G`;
-      }
+      const values = [
+        [
+          date,
+          email,
+          name,
+          projectSimpleName,
+          ...projectColumns,
+          taskCode,
+          startTime,
+          endTime,
+          workingFormat || "N/A",
+          reason,
+          timestamp,
+        ],
+      ];
+      const range = `${tabName}!A:L`;
 
       const request = {
         spreadsheetId,
@@ -165,7 +156,6 @@ class GoogleSheetsClient {
         spreadsheetId,
         range,
         values,
-        hasProjectInfo,
       });
 
       const response = await this.sheets.spreadsheets.values.append(request);
@@ -326,6 +316,19 @@ class GoogleSheetsClient {
     await this.sheets.spreadsheets.values.update({
       spreadsheetId,
       range: `'${tabName}'!A${rowIndex}:L${rowIndex}`,
+      valueInputOption: 'USER_ENTERED',
+      resource: { values },
+    });
+  }
+
+  /**
+   * Overwrite an arbitrary A1 range (e.g. "'Overtime'!I5:J5")
+   */
+  async updateRange(spreadsheetId, range, values) {
+    if (!this.sheets) await this.initialize();
+    await this.sheets.spreadsheets.values.update({
+      spreadsheetId,
+      range,
       valueInputOption: 'USER_ENTERED',
       resource: { values },
     });
