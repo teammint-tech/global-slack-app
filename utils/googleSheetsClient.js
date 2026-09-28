@@ -332,19 +332,6 @@ class GoogleSheetsClient {
   }
 
   /**
-   * Overwrite an arbitrary A1 range (e.g. "'Overtime'!I5:J5")
-   */
-  async updateRange(spreadsheetId, range, values) {
-    if (!this.sheets) await this.initialize();
-    await this.sheets.spreadsheets.values.update({
-      spreadsheetId,
-      range,
-      valueInputOption: 'USER_ENTERED',
-      resource: { values },
-    });
-  }
-
-  /**
    * Find the sheet row index (1-based) for a given entry by composite key
    * Returns -1 if not found
    *
