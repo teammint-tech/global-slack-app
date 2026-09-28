@@ -154,5 +154,6 @@ Vercel routes: `/` serves the Next.js landing page; `/api/slack/events` serves t
 
 - Conventional commits: `feat(scope):`, `fix(scope):`, `chore(scope):` etc.
 - No AI co-authored-by lines
-- Always work on feature branches, not main
+- Commit automatically as soon as a feature is finished and tests pass, without waiting to be asked
+- Commit on the current branch (committing directly on main is fine); never push, pushing main deploys to prod on Vercel
 
