@@ -25,6 +25,7 @@ const taskCodeSelectionCallback = async ({
       userEmail,
       userName,
       workingPlace,
+      mode,
     } = metadata;
 
     // Extract task codes for each project
@@ -83,6 +84,7 @@ const taskCodeSelectionCallback = async ({
         userEmail,
         userName,
         workingPlace,
+        mode,
       }),
     });
 

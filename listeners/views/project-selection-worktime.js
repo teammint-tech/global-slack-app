@@ -1,5 +1,9 @@
 import { createWorktimeEntryView } from "./view-utils.js";
 import sheetsClient from "../../utils/googleSheetsClient.js";
+import {
+  isWithinOvertimeDeadline,
+  OVERTIME_DEADLINE_MESSAGE,
+} from "../../utils/overtimeDeadline.js";
 
 // 프로젝트별 고정 작업 코드 목록
 const TASK_CODES = {
@@ -111,6 +115,8 @@ const projectSelectionWorktimeCallback = async ({
   try {
     // Extract selected projects, date, and working place
     const formValues = view.state.values;
+    // /request-overtime에서 열린 경우 mode === "overtime"
+    const { mode } = JSON.parse(view.private_metadata || "{}");
     const selectedProjects =
       formValues.project_selection_block.selected_projects.selected_options;
     const createdDate =
@@ -130,6 +136,10 @@ const projectSelectionWorktimeCallback = async ({
 
     if (!selectedProjects || selectedProjects.length === 0) {
       errors.project_selection_block = "최소 1개의 프로젝트를 선택해주세요";
+    }
+
+    if (mode === "overtime" && !isWithinOvertimeDeadline(createdDate)) {
+      errors.created_date_block = OVERTIME_DEADLINE_MESSAGE;
     }
 
     // Only validate working place if the field exists in the modal
@@ -241,6 +251,7 @@ const projectSelectionWorktimeCallback = async ({
           userEmail,
           userName,
           workingPlace,
+          mode,
         }),
       });
       logger.info(
@@ -273,6 +284,7 @@ const projectSelectionWorktimeCallback = async ({
           userEmail,
           userName,
           workingPlace,
+          mode,
         }),
         blocks: taskCodeBlocks,
       },

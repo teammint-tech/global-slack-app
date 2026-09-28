@@ -6,13 +6,17 @@ const OVERTIME_SPREADSHEET_ID = '18dzqO31_ozzh0-AEuTx_ffcqnTWtC3nQxTgP5-YQhus';
 const OVERTIME_TAB = "'Overtime의 사본'";
 const APPROVER_EMAILS = ['hoan@team-mint.io'];
 
-// I열: Approver, J열: Approval Status
-const approvalRange = (row) => `${OVERTIME_TAB}!I${row}:J${row}`;
+// N열: Approver, O열: Approval Status
+const approvalRange = (row) => `${OVERTIME_TAB}!N${row}:O${row}`;
 
-// 승인 요청 DM 발송. 버튼에는 시트 행 번호와 신청자 ID만 전달 (value 2000자 제한)
-const sendOvertimeApprovalDm = async ({ client, row, requesterId, summaryText }) => {
-  await sheetsClient.updateRange(OVERTIME_SPREADSHEET_ID, approvalRange(row), [['', 'Pending']]);
-  const value = JSON.stringify({ row, requesterId });
+// 한 신청(여러 프로젝트 행)의 승인 상태를 모든 행에 기록
+const _writeApproval = (rows, values) =>
+  Promise.all(rows.map((row) => sheetsClient.updateRange(OVERTIME_SPREADSHEET_ID, approvalRange(row), [values])));
+
+// 승인 요청 DM 발송. 버튼에는 시트 행 번호들과 신청자 ID만 전달 (value 2000자 제한)
+const sendOvertimeApprovalDm = async ({ client, rows, requesterId, summaryText }) => {
+  await _writeApproval(rows, ['', 'Pending']);
+  const value = JSON.stringify({ rows, requesterId });
 
   for (const email of APPROVER_EMAILS) {
     try {
@@ -43,7 +47,7 @@ const overtimeApprovalCallback = async ({ ack, body, client, logger }) => {
   await ack();
 
   const isApprove = body.actions[0].action_id === 'overtime_approve';
-  const { row, requesterId } = JSON.parse(body.actions[0].value);
+  const { rows, requesterId } = JSON.parse(body.actions[0].value);
 
   try {
     const { user } = await client.users.info({ user: body.user.id });
@@ -51,12 +55,13 @@ const overtimeApprovalCallback = async ({ ack, body, client, logger }) => {
 
     // 이미 처리된 요청이면 시트를 덮어쓰지 않음 (다른 승인자가 먼저 처리한 경우)
     // ponytail: 읽기→쓰기 사이 동시 클릭(1초 내)은 막지 못함, 필요 시 Redis SETNX 등 원자적 락으로 교체
-    const [[handledBy, currentStatus] = []] = await sheetsClient.readSheetData(OVERTIME_SPREADSHEET_ID, approvalRange(row));
+    // 한 신청의 행들은 항상 함께 갱신되므로 첫 행만 확인
+    const [[handledBy, currentStatus] = []] = await sheetsClient.readSheetData(OVERTIME_SPREADSHEET_ID, approvalRange(rows[0]));
     const alreadyDone = currentStatus && currentStatus !== 'Pending';
 
     const status = isApprove ? 'Approved' : 'Rejected';
     if (!alreadyDone) {
-      await sheetsClient.updateRange(OVERTIME_SPREADSHEET_ID, approvalRange(row), [[approverName, status]]);
+      await _writeApproval(rows, [approverName, status]);
     }
 
     const resultText = alreadyDone
@@ -78,7 +83,7 @@ const overtimeApprovalCallback = async ({ ack, body, client, logger }) => {
           : `초과근무 신청이 반려되었습니다. (반려자: ${approverName})`,
       });
     }
-    debugLog('Overtime approval decision', { row, status, approverName, alreadyDone });
+    debugLog('Overtime approval decision', { rows, status, approverName, alreadyDone });
   } catch (error) {
     logger.error('Error handling overtime approval:', error);
   }
