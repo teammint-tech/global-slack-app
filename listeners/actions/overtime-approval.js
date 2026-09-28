@@ -50,7 +50,8 @@ const overtimeApprovalCallback = async ({ ack, body, client, logger }) => {
     const approverName = user.profile.real_name || user.name;
 
     // 이미 처리된 요청이면 시트를 덮어쓰지 않음 (다른 승인자가 먼저 처리한 경우)
-    const [[, currentStatus] = []] = await sheetsClient.readSheetData(OVERTIME_SPREADSHEET_ID, approvalRange(row));
+    // ponytail: 읽기→쓰기 사이 동시 클릭(1초 내)은 막지 못함, 필요 시 Redis SETNX 등 원자적 락으로 교체
+    const [[handledBy, currentStatus] = []] = await sheetsClient.readSheetData(OVERTIME_SPREADSHEET_ID, approvalRange(row));
     const alreadyDone = currentStatus && currentStatus !== 'Pending';
 
     const status = isApprove ? 'Approved' : 'Rejected';
@@ -59,7 +60,7 @@ const overtimeApprovalCallback = async ({ ack, body, client, logger }) => {
     }
 
     const resultText = alreadyDone
-      ? `ℹ️ 이미 처리된 요청입니다. (${currentStatus})`
+      ? `ℹ️ ${handledBy}님이 이미 처리한 요청입니다. (${currentStatus})`
       : isApprove
         ? `✅ ${approverName}님이 승인했습니다.`
         : `❌ ${approverName}님이 반려했습니다.`;
