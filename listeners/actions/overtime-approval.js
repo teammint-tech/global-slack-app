@@ -125,8 +125,15 @@ const _card = ({ title, subtitle, body }, actions) => ({
   ...(actions && { actions }),
 });
 
-// 승인자에게 보이는 요청 카드 + 표 (actions 없으면 결과 표시용)
+// 모바일 알림 미리보기는 카드가 아닌 첫 텍스트 블록을 보여주므로, 상태 문구를 맨 위 section에 둠
+const _headline = (text) => ({
+  type: "section",
+  text: { type: "mrkdwn", text },
+});
+
+// 승인자에게 보이는 요청 문구 + 카드 + 표 (actions 없으면 결과 표시용)
 const _requestBlocks = (request, actions) => [
+  _headline(`🕐 *${request.name}*님의 초과근무 승인 요청이 도착했습니다`),
   _card(
     {
       title: `🕐 초과근무 승인 요청: ${request.name}`,
@@ -193,15 +200,20 @@ const _decide = async ({
       (isApprove ? "" : `\n*반려 사유*\n${_quote(reason)}`),
   );
 
-  const title = isApprove
+  const headline = isApprove
     ? "✅ 초과근무 신청이 승인되었습니다"
     : "❌ 초과근무 신청이 반려되었습니다";
-  const subtitle = `${isApprove ? "승인자" : "반려자"}: ${approverName} · ${request.date}`;
+  const subtitle = `${isApprove ? "승인자" : "반려자"}: ${approverName}`;
   await client.chat.postMessage({
     channel: requesterId,
-    text: `${title} (${subtitle})`,
+    text: `${headline} (${subtitle})`,
     blocks: [
-      _card({ title, subtitle, body: _summary(request) }),
+      _headline(`*${headline}*`),
+      _card({
+        title: `초과근무 신청 · ${request.date}`,
+        subtitle,
+        body: _summary(request),
+      }),
       _entriesTable(
         request,
         isApprove ? "" : `**반려 사유**\n${_quote(reason)}\n\n`,
