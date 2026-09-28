@@ -102,10 +102,9 @@ const _cell = (v) =>
     .replace(/\|/g, "\\|");
 
 // 항목 표 (markdown 블록 12,000자 제한)
-const _entriesTable = ({ entries }, prefix = "") => ({
+const _entriesTable = ({ entries }) => ({
   type: "markdown",
   text: (
-    prefix +
     "**✦ 신청 내역 ✦**\n\n| 프로젝트 | 작업 코드 | 시간 | 사유 |\n|---|---|---|---|\n" +
     entries
       .map(
@@ -126,10 +125,13 @@ const _card = ({ title, subtitle, body }, actions) => ({
 });
 
 // 모바일 알림 미리보기는 카드가 아닌 첫 텍스트 블록을 보여주므로, 상태 문구를 맨 위 section에 둠
-const _headline = (text) => ({
+// detail: 상태 문구 바로 아래에 붙는 내용 (반려 사유 등)
+const _headline = (text, detail = "") => ({
   type: "section",
-  text: { type: "mrkdwn", text: `*[초과근무] ${text}*` },
+  text: { type: "mrkdwn", text: `*[초과근무] ${text}*${detail}` },
 });
+
+const _reasonText = (reason) => `\n*반려 사유*\n${_quote(reason)}`;
 
 // 승인자에게 보이는 요청 문구 + 카드 + 표 (actions 없으면 결과 표시용)
 const _requestBlocks = (request, actions) => [
@@ -197,7 +199,7 @@ const _decide = async ({
     (isApprove
       ? `✅ ${approverName}님이 승인했습니다.`
       : `❌ ${approverName}님이 반려했습니다.`) +
-      (isApprove ? "" : `\n*반려 사유*\n${_quote(reason)}`),
+      (isApprove ? "" : _reasonText(reason)),
   );
 
   const headline = isApprove
@@ -208,16 +210,13 @@ const _decide = async ({
     channel: requesterId,
     text: `${headline} (${subtitle})`,
     blocks: [
-      _headline(headline),
+      _headline(headline, isApprove ? "" : _reasonText(reason)),
       _card({
         title: `초과근무 신청 · ${request.date}`,
         subtitle,
         body: _summary(request),
       }),
-      _entriesTable(
-        request,
-        isApprove ? "" : `**반려 사유**\n${_quote(reason)}\n\n`,
-      ),
+      _entriesTable(request),
     ],
   });
   debugLog("Overtime approval decision", { rows, status, approverName });
