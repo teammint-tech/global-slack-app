@@ -106,7 +106,7 @@ const _entriesTable = ({ entries }, prefix = "") => ({
   type: "markdown",
   text: (
     prefix +
-    "** ✦ 신청 내역 ✦ **\n\n| 프로젝트 | 작업 코드 | 시간 | 사유 |\n|---|---|---|---|\n" +
+    "**✦ 신청 내역 ✦**\n\n| 프로젝트 | 작업 코드 | 시간 | 사유 |\n|---|---|---|---|\n" +
     entries
       .map(
         (e) =>
