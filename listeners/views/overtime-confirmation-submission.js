@@ -52,7 +52,11 @@ const overtimeConfirmationSubmissionCallback = async ({ ack, view, body, client,
       client,
       rows: saved.map((e) => e.row),
       requesterId: userId,
-      summaryText: `*신청자:* ${userName}\n*이메일:* ${userEmail}\n*날짜:* ${createdDate}\n\n${lines(saved)}`,
+      card: {
+        title: `🕐 초과근무 승인 요청: ${userName}`,
+        subtitle: `${userEmail} · ${createdDate}`,
+        body: lines(saved),
+      },
     });
   } catch (err) {
     logger.error('Failed to request overtime approval:', err);

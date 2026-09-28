@@ -1,21 +1,91 @@
 import debugLog from '../../utils/debugLogger.js';
 import sheetsClient from '../../utils/googleSheetsClient.js';
 
-// ponytail: 테스트용 시트/승인자 하드코딩, 확정 후 env(GOOGLE_SPREADSHEET_ID_OVERTIME, 승인자 ID)로 교체
+// ponytail: 테스트용 시트/승인자 하드코딩, 확정 후 env(GOOGLE_SPREADSHEET_ID_OVERTIME, 승인자 이메일)로 교체
 const OVERTIME_SPREADSHEET_ID = '18dzqO31_ozzh0-AEuTx_ffcqnTWtC3nQxTgP5-YQhus';
 const OVERTIME_TAB = "'Overtime의 사본'";
 const APPROVER_EMAILS = ['hoan@team-mint.io'];
 
-// N열: Approver, O열: Approval Status
-const approvalRange = (row) => `${OVERTIME_TAB}!N${row}:O${row}`;
+const STATUS = { PENDING: 'PENDING', APPROVED: 'APPROVED', REJECTED: 'REJECTED' };
+
+// N열: Approver, O열: Approval Status, P열: Rejection Reason
+const approvalRange = (row) => `${OVERTIME_TAB}!N${row}:P${row}`;
 
 // 한 신청(여러 프로젝트 행)의 승인 상태를 모든 행에 기록
 const _writeApproval = (rows, values) =>
   Promise.all(rows.map((row) => sheetsClient.updateRange(OVERTIME_SPREADSHEET_ID, approvalRange(row), [values])));
 
+// 이미 처리된 요청이면 { handledBy, status }, 대기 중이면 null. 한 신청의 행들은 항상 함께 갱신되므로 첫 행만 확인
+// ponytail: 읽기→쓰기 사이 동시 클릭(1초 내)은 막지 못함, 필요 시 Redis SETNX 등 원자적 락으로 교체
+const _findDecision = async (rows) => {
+  const [[handledBy, status] = []] = await sheetsClient.readSheetData(OVERTIME_SPREADSHEET_ID, approvalRange(rows[0]));
+  return status && status.toUpperCase() !== STATUS.PENDING ? { handledBy, status } : null;
+};
+
+const _handledText = ({ handledBy, status }) => `ℹ️ ${handledBy}님이 이미 처리한 요청입니다. (${status.toUpperCase()})`;
+
+// 승인 요청 카드 (actions 없으면 결과 표시용)
+const _approvalCard = ({ title, subtitle, body }, actions) => ({
+  type: 'card',
+  block_id: 'overtime_approval_card',
+  title: { type: 'mrkdwn', text: title },
+  subtitle: { type: 'mrkdwn', text: subtitle },
+  body: { type: 'mrkdwn', text: body },
+  ...(actions && { actions }),
+});
+
+// 클릭된 메시지의 카드에서 title/subtitle/body 추출
+const _cardFromMessage = (message) => {
+  const card = message.blocks.find((b) => b.block_id === 'overtime_approval_card') ?? {};
+  return { title: card.title?.text ?? '', subtitle: card.subtitle?.text ?? '', body: card.body?.text ?? '' };
+};
+
+// 승인자 DM의 버튼을 결과 문구로 교체
+const _closeApprovalMessage = (client, { channel, ts, card }, resultText) =>
+  client.chat.update({
+    channel,
+    ts,
+    text: resultText,
+    blocks: [_approvalCard(card), { type: 'context', elements: [{ type: 'mrkdwn', text: resultText }] }],
+  });
+
+// 승인/반려 확정: 상태 재확인 → 시트 N:P 기록 → 승인자 DM 갱신 → 신청자 DM
+const _decide = async ({ client, rows, requesterId, approverId, isApprove, reason = '', message }) => {
+  const { user } = await client.users.info({ user: approverId });
+  const approverEmail = user.profile.email;
+
+  const decided = await _findDecision(rows);
+  if (decided) {
+    await _closeApprovalMessage(client, message, _handledText(decided));
+    debugLog('Overtime approval skipped: already handled', { rows, ...decided });
+    return;
+  }
+
+  const status = isApprove ? STATUS.APPROVED : STATUS.REJECTED;
+  await _writeApproval(rows, [approverEmail, status, reason]);
+
+  const reasonLine = isApprove ? '' : `\n*반려 사유:* ${reason}`;
+  await _closeApprovalMessage(
+    client,
+    message,
+    (isApprove ? `✅ ${approverEmail}님이 승인했습니다.` : `❌ ${approverEmail}님이 반려했습니다.`) + reasonLine,
+  );
+
+  await client.chat.postMessage({
+    channel: requesterId,
+    text:
+      (isApprove
+        ? `✅ 초과근무 신청이 승인되었습니다. (승인자: ${approverEmail})`
+        : `❌ 초과근무 신청이 반려되었습니다. (반려자: ${approverEmail})`) +
+      `${reasonLine}\n\n${message.card.subtitle}\n${message.card.body}`,
+  });
+  debugLog('Overtime approval decision', { rows, status, approverEmail });
+};
+
 // 승인 요청 DM 발송. 버튼에는 시트 행 번호들과 신청자 ID만 전달 (value 2000자 제한)
-const sendOvertimeApprovalDm = async ({ client, rows, requesterId, summaryText }) => {
-  await _writeApproval(rows, ['', 'Pending']);
+// card: { title, subtitle, body } (mrkdwn)
+const sendOvertimeApprovalDm = async ({ client, rows, requesterId, card }) => {
+  await _writeApproval(rows, ['', STATUS.PENDING, '']);
   const value = JSON.stringify({ rows, requesterId });
 
   for (const email of APPROVER_EMAILS) {
@@ -25,15 +95,10 @@ const sendOvertimeApprovalDm = async ({ client, rows, requesterId, summaryText }
         channel: user.id,
         text: '새로운 초과근무 승인 요청',
         blocks: [
-          { type: 'section', text: { type: 'mrkdwn', text: `*🕐 초과근무 승인 요청*\n\n${summaryText}` } },
-          {
-            type: 'actions',
-            block_id: 'overtime_approval_actions',
-            elements: [
-              { type: 'button', style: 'primary', text: { type: 'plain_text', text: '승인' }, action_id: 'overtime_approve', value },
-              { type: 'button', style: 'danger', text: { type: 'plain_text', text: '반려' }, action_id: 'overtime_reject', value },
-            ],
-          },
+          _approvalCard(card, [
+            { type: 'button', style: 'danger', text: { type: 'plain_text', text: '반려' }, action_id: 'overtime_reject', value },
+            { type: 'button', style: 'primary', text: { type: 'plain_text', text: '승인' }, action_id: 'overtime_approve', value },
+          ]),
         ],
       });
     } catch (e) {
@@ -42,51 +107,76 @@ const sendOvertimeApprovalDm = async ({ client, rows, requesterId, summaryText }
   }
 };
 
-// 승인/반려 클릭: 시트 I:J 갱신 → 버튼 제거 → 신청자 DM
+// 승인 클릭: 바로 확정. 반려 클릭: 이미 처리됐는지 확인 후 반려 사유 모달 열기
 const overtimeApprovalCallback = async ({ ack, body, client, logger }) => {
   await ack();
 
   const isApprove = body.actions[0].action_id === 'overtime_approve';
   const { rows, requesterId } = JSON.parse(body.actions[0].value);
+  const message = { channel: body.channel.id, ts: body.message.ts, card: _cardFromMessage(body.message) };
 
   try {
-    const { user } = await client.users.info({ user: body.user.id });
-    const approverName = user.profile.real_name || user.name;
-
-    // 이미 처리된 요청이면 시트를 덮어쓰지 않음 (다른 승인자가 먼저 처리한 경우)
-    // ponytail: 읽기→쓰기 사이 동시 클릭(1초 내)은 막지 못함, 필요 시 Redis SETNX 등 원자적 락으로 교체
-    // 한 신청의 행들은 항상 함께 갱신되므로 첫 행만 확인
-    const [[handledBy, currentStatus] = []] = await sheetsClient.readSheetData(OVERTIME_SPREADSHEET_ID, approvalRange(rows[0]));
-    const alreadyDone = currentStatus && currentStatus !== 'Pending';
-
-    const status = isApprove ? 'Approved' : 'Rejected';
-    if (!alreadyDone) {
-      await _writeApproval(rows, [approverName, status]);
+    if (isApprove) {
+      await _decide({ client, rows, requesterId, approverId: body.user.id, isApprove: true, message });
+      return;
     }
 
-    const resultText = alreadyDone
-      ? `ℹ️ ${handledBy}님이 이미 처리한 요청입니다. (${currentStatus})`
-      : isApprove
-        ? `✅ ${approverName}님이 승인했습니다.`
-        : `❌ ${approverName}님이 반려했습니다.`;
-
-    const blocks = body.message.blocks
-      .filter((b) => b.block_id !== 'overtime_approval_actions')
-      .concat({ type: 'context', elements: [{ type: 'mrkdwn', text: resultText }] });
-    await client.chat.update({ channel: body.channel.id, ts: body.message.ts, text: resultText, blocks });
-
-    if (!alreadyDone) {
-      await client.chat.postMessage({
-        channel: requesterId,
-        text: isApprove
-          ? `초과근무 신청이 승인되었습니다. (승인자: ${approverName})`
-          : `초과근무 신청이 반려되었습니다. (반려자: ${approverName})`,
-      });
+    const decided = await _findDecision(rows);
+    if (decided) {
+      await _closeApprovalMessage(client, message, _handledText(decided));
+      return;
     }
-    debugLog('Overtime approval decision', { rows, status, approverName, alreadyDone });
+
+    await client.views.open({
+      trigger_id: body.trigger_id,
+      view: {
+        type: 'modal',
+        callback_id: 'overtime_reject_modal',
+        title: { type: 'plain_text', text: '초과근무 반려' },
+        submit: { type: 'plain_text', text: '반려' },
+        close: { type: 'plain_text', text: '취소' },
+        // private_metadata 3000자 제한: 카드 본문은 잘라서 저장
+        private_metadata: JSON.stringify({
+          rows,
+          requesterId,
+          message: { ...message, card: { ...message.card, body: message.card.body.slice(0, 2000) } },
+        }),
+        blocks: [
+          {
+            type: 'input',
+            block_id: 'rejection_reason_block',
+            label: { type: 'plain_text', text: '반려 사유' },
+            element: { type: 'plain_text_input', action_id: 'rejection_reason', multiline: true },
+          },
+        ],
+      },
+    });
   } catch (error) {
     logger.error('Error handling overtime approval:', error);
   }
 };
 
-export { OVERTIME_SPREADSHEET_ID, OVERTIME_TAB, sendOvertimeApprovalDm, overtimeApprovalCallback };
+// 반려 사유 모달 제출: 사유 필수 → 반려 확정 (제출 시점에 상태 재확인)
+const overtimeRejectSubmissionCallback = async ({ ack, view, body, client, logger }) => {
+  const reason = view.state.values.rejection_reason_block?.rejection_reason?.value?.trim();
+  if (!reason) {
+    await ack({ response_action: 'errors', errors: { rejection_reason_block: '반려 사유를 입력해주세요.' } });
+    return;
+  }
+  await ack();
+
+  const { rows, requesterId, message } = JSON.parse(view.private_metadata);
+  try {
+    await _decide({ client, rows, requesterId, approverId: body.user.id, isApprove: false, reason, message });
+  } catch (error) {
+    logger.error('Error handling overtime rejection:', error);
+  }
+};
+
+export {
+  OVERTIME_SPREADSHEET_ID,
+  OVERTIME_TAB,
+  sendOvertimeApprovalDm,
+  overtimeApprovalCallback,
+  overtimeRejectSubmissionCallback,
+};
