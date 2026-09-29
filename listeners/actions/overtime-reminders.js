@@ -3,7 +3,7 @@ import sheetsClient from "../../utils/googleSheetsClient.js";
 import {
   OVERTIME_SPREADSHEET_ID,
   OVERTIME_TAB,
-  APPROVERS,
+  getApprovers,
   STATUS,
   _status,
   _toRequest,
@@ -87,7 +87,7 @@ const _notifyArchived = async (client, requesterId, request) => {
       request,
     ),
   ];
-  for (const email of Object.keys(APPROVERS)) {
+  for (const email of await getApprovers()) {
     try {
       const { user } = await client.users.lookupByEmail({ email });
       messages.push(

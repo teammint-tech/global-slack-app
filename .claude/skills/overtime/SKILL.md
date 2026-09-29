@@ -16,7 +16,7 @@ Reuses the part-time modals with `mode: 'overtime'` in `private_metadata`.
 
 ## Config (in `overtime-approval.js`)
 - `OVERTIME_SPREADSHEET_ID`, `OVERTIME_TAB` hardcoded (currently test tab `'Overtime_260929'`, gid 224783620). Real tab `Overtime` (gid 0) not migrated yet; summary tab `정리` must count only 승인
-- `APPROVERS` map email -> name; only these get DMs. Default: jyj6070 (윤지윤), sykwon (권세영). Env `OVERTIME_APPROVERS_TEST=true` swaps the map to hoan (호안) only; read at module load, so on Vercel it needs a redeploy
+- `APPROVER_NAMES` email -> name. Recipients come from `getApprovers()`: default jyj6070 (윤지윤), sykwon (권세영); Vercel Flags boolean `overtime-approvers-test` on -> hoan (호안) only. Evaluated per call via `@vercel/flags-core` (OIDC on Vercel), no redeploy needed; evaluation failure falls back to default. Skipped under `node --test` (`NODE_TEST_CONTEXT`). Toggle: `vercel flags enable|disable overtime-approvers-test --environment production`
 
 ## Sheet layout (overtime tab, header is user-defined)
 A Date, B Email, C Name, D Project, E Project Name, F Project Code, G Task Code, H Start, I End, J Working Place, K OT Reason, L Created At (`'YYYY.MM.DD  HH:MM:SS` VN, text), M Working Duration (ARRAYFORMULA, never write), N Approver (name), O Approval Status, P Rejection Reason, Q Reminded At.

@@ -1,18 +1,35 @@
 import debugLog from "../../utils/debugLogger.js";
+import { createClient } from "@vercel/flags-core";
 import sheetsClient from "../../utils/googleSheetsClient.js";
 
 // ponytail: 테스트용 시트 하드코딩, 확정 후 env(GOOGLE_SPREADSHEET_ID_OVERTIME)로 교체
 const OVERTIME_SPREADSHEET_ID = "18dzqO31_ozzh0-AEuTx_ffcqnTWtC3nQxTgP5-YQhus";
 const OVERTIME_TAB = "'Overtime_260929'";
-// 승인자 이메일 → 이름. 여기 있는 승인자에게만 승인 요청 DM 발송
-// OVERTIME_APPROVERS_TEST=true 이면 호안에게만 발송 (테스트용)
-const APPROVERS =
-  process.env.OVERTIME_APPROVERS_TEST === "true"
-    ? { "hoan@team-mint.io": "호안" }
-    : {
-        "jyj6070@team-mint.io": "윤지윤",
-        "sykwon@team-mint.io": "권세영",
-      };
+// 승인자 이메일 → 이름 (시트/메시지 표기용)
+const APPROVER_NAMES = {
+  "jyj6070@team-mint.io": "윤지윤",
+  "sykwon@team-mint.io": "권세영",
+  "hoan@team-mint.io": "호안",
+};
+const DEFAULT_APPROVERS = ["jyj6070@team-mint.io", "sykwon@team-mint.io"];
+const TEST_APPROVERS = ["hoan@team-mint.io"];
+
+// Vercel Flags 클라이언트 (Vercel에서는 OIDC 인증, 첫 evaluate 때 연결)
+const flags = createClient();
+
+// 승인 요청 DM 수신자. Vercel Flags `overtime-approvers-test`가 켜지면 호안에게만 발송
+// 요청마다 평가하므로 대시보드에서 바꾸면 재배포 없이 반영. 평가 실패 시 기본 승인자
+const getApprovers = async () => {
+  // node --test: 네트워크 연결 없이 기본 승인자
+  if (process.env.NODE_TEST_CONTEXT) return DEFAULT_APPROVERS;
+  try {
+    const { value } = await flags.evaluate("overtime-approvers-test", false);
+    return value ? TEST_APPROVERS : DEFAULT_APPROVERS;
+  } catch (error) {
+    debugLog("overtime-approvers-test flag evaluation failed", { error: error.message });
+    return DEFAULT_APPROVERS;
+  }
+};
 
 // O열 저장 값 (한국어)
 const STATUS = {
@@ -199,10 +216,10 @@ const _closeApprovalMessage = (client, { channel, ts }, request, resultText) =>
     ],
   });
 
-// 시트/메시지에는 이름만 기록. 맵에 없으면 (주석 처리된 승인자 등) Slack 이름 사용
+// 시트/메시지에는 이름만 기록. 맵에 없으면 Slack 이름 사용
 const _approverName = async (client, userId) => {
   const { user } = await client.users.info({ user: userId });
-  return APPROVERS[user.profile.email] || user.profile.real_name || user.name;
+  return APPROVER_NAMES[user.profile.email] || user.profile.real_name || user.name;
 };
 
 // 승인/반려 확정: 상태 재확인 → 시트 N:P 기록 → 승인자 DM 갱신 → 신청자 DM
@@ -287,7 +304,7 @@ const _sendToApprovers = async ({
 }) => {
   const value = JSON.stringify({ rows, requesterId });
 
-  for (const email of Object.keys(APPROVERS)) {
+  for (const email of await getApprovers()) {
     try {
       const { user } = await client.users.lookupByEmail({ email });
       await client.chat.postMessage({
@@ -418,7 +435,7 @@ const overtimeRejectSubmissionCallback = async ({
 export {
   OVERTIME_SPREADSHEET_ID,
   OVERTIME_TAB,
-  APPROVERS,
+  getApprovers,
   STATUS,
   _status,
   _hhmm,
