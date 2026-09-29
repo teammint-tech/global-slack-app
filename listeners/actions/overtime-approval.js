@@ -88,7 +88,7 @@ const _quote = (text) =>
 // 시트 값은 영어 유지 (정리 탭이 APPROVED로 필터), 메시지에만 한국어로 표시
 const STATUS_LABELS = { APPROVED: "승인", REJECTED: "반려" };
 const _handledText = ({ handledBy, status }, viewerName) =>
-  `ℹ️ ${handledBy === viewerName ? "내가" : `${handledBy}님이`} 이미 처리한 요청입니다. (${STATUS_LABELS[status.toUpperCase()] || status})`;
+  `${handledBy === viewerName ? "내가" : `${handledBy}님이`} 이미 처리한 요청입니다. (${STATUS_LABELS[status.toUpperCase()] || status})`;
 
 const _hours = (list) =>
   Number(

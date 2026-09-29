@@ -197,7 +197,7 @@ describe('overtime approval', () => {
     for (const actionId of ['overtime_approve', 'overtime_reject']) {
       const second = makeClient('other@team-mint.io');
       await overtimeApprovalCallback({ ack: mock.fn(), body: clickBody(actionId, [331]), client: second, logger });
-      assert.strictEqual(lastUpdate(second).text, 'ℹ️ 호안님이 이미 처리한 요청입니다. (승인)');
+      assert.strictEqual(lastUpdate(second).text, '호안님이 이미 처리한 요청입니다. (승인)');
       assert.strictEqual(second.chat.postMessage.mock.callCount(), 0);
       assert.strictEqual(second.views.open.mock.callCount(), 0);
     }
@@ -210,7 +210,7 @@ describe('overtime approval', () => {
     await overtimeApprovalCallback({ ack: mock.fn(), body: clickBody('overtime_approve', [331]), client, logger });
     for (const actionId of ['overtime_approve', 'overtime_reject']) {
       await overtimeApprovalCallback({ ack: mock.fn(), body: clickBody(actionId, [331]), client, logger });
-      assert.strictEqual(lastUpdate(client).text, 'ℹ️ 내가 이미 처리한 요청입니다. (승인)');
+      assert.strictEqual(lastUpdate(client).text, '내가 이미 처리한 요청입니다. (승인)');
     }
   });
 
