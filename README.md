@@ -1,119 +1,64 @@
 # Global TeamMint VN Slack App
 
-A Slack application built with **@slack/bolt** (v3.17.1) for tracking part-time worktime and overtime records at Global TeamMint VN. Integrates directly with Google Sheets for persistent record keeping and includes duplicate detection and management tools.
+Slack app that records part-time worktime and overtime in Google Sheets. Built on `@slack/bolt` v3. Runs in Socket Mode locally and as a Vercel serverless function in production.
 
-The repository also includes a Next.js landing page deployed to Vercel alongside a serverless Bolt handler endpoint (`/api/slack/events`).
+## Commands
 
----
+| Command | Description |
+|---|---|
+| `/part-time` | Log worktime per project and task code (Craver, LG, Encar, GlobalTeam) |
+| `/part-time edit` | Edit or delete an existing entry; offers duplicate cleanup when duplicates exist |
+| `/part-time duplicate [email\|all]` | Find and remove duplicate entries. `email` and `all` are admin only |
+| `/part-time my-hour [email]` | This month's worktime. `email` is admin only |
+| `/request-overtime` | Submit an overtime request; approvers get a DM to approve or reject |
+| `/request-overtime my-hour` | This month's overtime rows with approval status |
 
-## Key Features & Slash Commands
+Pending overtime requests get a reminder after 24h and are archived after 48h by a Vercel cron (`vercel.json`).
 
-### 1. Worktime Entry (`/part-time`)
-* **Multi-Step Modal Flow:** Allows users to log worktime per project and task code across active projects (Craver, LG, Encar, GlobalTeam).
-* **Worktime Edit (`/part-time edit`):** Date selection modal for reviewing, updating, or deleting existing worktime entries from Google Sheets. When duplicate entries are detected, the modal displays a preview of rows to be removed and surfaces two quick-action buttons (Refresh, Remove All Duplicates) directly in the date selection step.
-* **Duplicate Detection (`/part-time duplicate [email|all]`):**
-  * Detects duplicate entries matching date, task code, start time, and end time.
-  * Admins (`DUPLICATE_CHECK_ADMIN_EMAILS`) can inspect duplicates for specific users or scan all users globally with pagination constraints.
-  * Provides quick-action buttons and modal submission flows to delete duplicate entries while preserving the earliest recorded entry.
-* **Inline Duplicate Warning on `/part-time`:** When a user invokes `/part-time`, the command handler checks for existing duplicate entries and injects a warning notice into the response if any are found, prompting the user to run `/part-time edit` before logging new entries.
-* **Worktime Hours Summary (`/part-time my-hour [email]`):** Calculates total recorded hours for self or target user (admin only).
-
-### 2. Overtime Request (`/request-overtime`)
-* Modal form submission for requesting overtime hours per project with detailed reasons.
-
----
-
-## Project Structure & Architecture
+## Layout
 
 ```text
-.
-├── api/
-│   └── slack/
-│       └── events.js         # Vercel serverless HTTP endpoint (Bolt + ExpressReceiver)
-├── app.js                    # Local development entry point (Socket Mode)
-├── app-oauth.js              # Development entry point for OAuth/HTTP mode
-├── app/                      # Next.js App Router landing page
-├── listeners/
-│   ├── index.js              # Main listener aggregator
-│   ├── actions/              # Interactive component action listeners
-│   │   ├── worktime-refresh-date-list.js           # refresh_date_list action
-│   │   └── worktime-remove-all-duplicate-entries.js # remove_all_duplicate_entries action
-│   ├── commands/             # Slash command listeners (/part-time, /request-overtime)
-│   │   ├── worktime-entry.js
-│   │   ├── time-entry.js
-│   │   └── my-hour.js
-│   ├── shortcuts/            # Global Slack shortcuts
-│   ├── views/                # Modal view submission & UI handlers
-│   │   ├── project-selection-worktime.js
-│   │   ├── task-code-selection.js
-│   │   ├── worktime-entry-submission.js
-│   │   ├── worktime-edit-date-selection.js
-│   │   ├── worktime-edit-selection.js
-│   │   ├── worktime-edit-submission.js
-│   │   ├── worktime-duplicate-selection.js
-│   │   ├── worktime-duplicate-submission.js
-│   │   └── worktime-confirmation-submission.js
-│   └── events/               # Slack events (e.g. app_home_opened)
-├── utils/
-│   ├── googleSheetsClient.js # Singleton Google Sheets API client (row indexing, read/write, deletion)
-│   ├── worktimeDuplicates.js # Duplicate detection logic & row index mapping helpers
-│   └── debugLogger.js        # File and console debug logging
-└── manifest.json             # Slack App manifest configuration
+api/slack/events.js   Production Bolt handler (ExpressReceiver)
+api/cron/             Vercel cron routes
+app.js                Local entry point (Socket Mode)
+app-oauth.js          OAuth/HTTP entry point
+app/                  Next.js landing page
+listeners/            commands, views, actions, shortcuts, events; each folder's index.js registers its handlers
+utils/                Google Sheets client, debug logger, helpers
+tests/                node:test specs
+manifest.json         Slack app manifest
 ```
 
----
+## Development
 
-## Setup & Local Development
-
-### Prerequisites
-* Node.js (v18+)
-* Google Cloud Service Account credentials with read/write access to Google Sheets.
-
-### Installation
+Requires Node.js 18+ and a Google service account with edit access to the sheets.
 
 ```bash
-# Install dependencies
 npm install
-
-# Start Slack App locally (Socket Mode)
-npm run dev
-
-# Start Next.js landing page locally
-npm run next:dev
-
-# Build Next.js app for production
-npm run next:build
+cp .env.sample .env
+npm run dev                          # Slack app, Socket Mode
+npm run next:dev                     # landing page
+node --test 'tests/**/*.spec.js'     # tests
 ```
 
----
+The production Slack app has Socket Mode off, so `npm run dev` receives no events with its tokens. Use a separate dev Slack app with Socket Mode on.
 
-## Environment Variables
+## Environment
 
-Copy `.env.sample` (or create `.env`) and configure the required keys:
+| Variable | Purpose |
+|---|---|
+| `SLACK_BOT_TOKEN`, `SLACK_SIGNING_SECRET` | Required everywhere |
+| `SLACK_APP_TOKEN` | Socket Mode (local) |
+| `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET` | OAuth mode |
+| `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY` | Sheets API credentials |
+| `GOOGLE_SPREADSHEET_ID_WORKTIME` | Part-time worktime sheet |
+| `GOOGLE_TASK_CODES_SPREADSHEET_ID`, `GOOGLE_TASK_CODES_TAB_NAME` | Task code source |
+| `ADMIN_EMAILS` | Comma-separated emails allowed to query other users |
+| `TIME_ENTRY_NOTIFICATION_RECIPIENTS` | Slack user or channel IDs notified on submission |
+| `CRON_SECRET` | Bearer token for cron routes; all cron calls are rejected when unset |
 
-```env
-# Slack Credentials
-SLACK_BOT_TOKEN=xoxb-...
-SLACK_APP_TOKEN=xapp-...
-SLACK_SIGNING_SECRET=...
-SLACK_CLIENT_ID=...
-SLACK_CLIENT_SECRET=...
+The overtime spreadsheet ID, tab, and approvers are hardcoded in `listeners/actions/overtime-approval.js`.
 
-# Google Sheets Configuration
-GOOGLE_SERVICE_ACCOUNT_EMAIL=...
-GOOGLE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
-GOOGLE_SPREADSHEET_ID_WORKTIME=...
-GOOGLE_SPREADSHEET_ID_OVERTIME=...
-GOOGLE_WORKTIME_SPREADSHEET_ID=...
-GOOGLE_WORKTIME_TAB_NAME=Worktime
+## Deployment
 
-# Permissions & Notifications
-ADMIN_EMAILS=user1@team-mint.io,user2@team-mint.io
-TIME_ENTRY_NOTIFICATION_RECIPIENTS=U12345678,C12345678
-```
-
----
-
-## License
-
-Internal application for Global TeamMint VN.
+Pushing `main` deploys to production on Vercel. Env var changes take effect on the next deployment. See `VERCEL_DEPLOYMENT.md` and `GOOGLE_SHEETS_SETUP.md` for first-time setup.
