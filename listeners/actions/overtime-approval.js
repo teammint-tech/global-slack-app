@@ -203,12 +203,12 @@ const _decide = async ({
   );
 
   const headline = isApprove
-    ? "초과근무 신청이 승인되었습니다"
-    : "초과근무 신청이 반려되었습니다";
+    ? "신청이 승인되었습니다"
+    : "신청이 반려되었습니다";
   const subtitle = `${isApprove ? "승인자" : "반려자"}: ${approverName}`;
   await client.chat.postMessage({
     channel: requesterId,
-    text: `${headline} (${subtitle})`,
+    text: `[초과근무] ${headline} (${subtitle})`,
     blocks: [
       _headline(headline, isApprove ? "" : _reasonText(reason)),
       _card({
