@@ -439,6 +439,7 @@ export {
   STATUS,
   _status,
   _hhmm,
+  _hours,
   _cell,
   _toRequest,
   _writeApproval,
