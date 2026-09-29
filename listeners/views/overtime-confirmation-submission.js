@@ -18,7 +18,7 @@ const overtimeConfirmationSubmissionCallback = async ({ ack, view, body, client,
   for (const entry of bufferedEntries) {
     try {
       const result = await sheetsClient.appendTimeRecord({ ...entry, isOvertime: true }, OVERTIME_SPREADSHEET_ID, OVERTIME_TAB);
-      // 추가된 행 번호 추출 (예: "'Overtime의 사본'!A331:L331" → 331)
+      // 추가된 행 번호 추출 (예: "'Overtime_260929'!A331:L331" → 331)
       saved.push({ ...entry, row: Number(result.updates.updatedRange.match(/!A(\d+)/)[1]) });
     } catch (err) {
       failed.push(entry);

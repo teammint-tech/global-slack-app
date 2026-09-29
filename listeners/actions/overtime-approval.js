@@ -3,7 +3,7 @@ import sheetsClient from "../../utils/googleSheetsClient.js";
 
 // ponytail: 테스트용 시트 하드코딩, 확정 후 env(GOOGLE_SPREADSHEET_ID_OVERTIME)로 교체
 const OVERTIME_SPREADSHEET_ID = "18dzqO31_ozzh0-AEuTx_ffcqnTWtC3nQxTgP5-YQhus";
-const OVERTIME_TAB = "'Overtime의 사본'";
+const OVERTIME_TAB = "'Overtime_260929'";
 // 승인자 이메일 → 이름. 여기 있는 승인자에게만 승인 요청 DM 발송 (주석 처리로 on/off)
 const APPROVERS = {
   // 'jyj6070@team-mint.io': '윤지윤',
