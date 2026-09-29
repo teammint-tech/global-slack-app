@@ -11,7 +11,7 @@ Reuses the part-time modals with `mode: 'overtime'` in `private_metadata`.
 2. `project-selection-worktime.js` -> `task-code-selection.js` -> `worktime-entry-submission.js`. Overtime-only rules gated on mode: 3-day limit (`utils/overtimeDeadline.js`: VN UTC+7, calendar days, inclusive, future allowed), 사유 required, no part-time overlap check
 3. `listeners/views/overtime-confirmation-submission.js` (`overtime_confirmation_modal`) - one row per project/task (`appendTimeRecord` with `isOvertime`), row numbers parsed from `updates.updatedRange`, then `sendOvertimeApprovalDm()`. No retry guard yet (`ponytail:` note)
 4. `listeners/actions/overtime-approval.js` - approve/reject. Reject opens `overtime_reject_modal` (reason required). Status re-checked on click and on modal submit; the second approver sees `{name}님이 이미 처리한 요청입니다. (승인)`
-5. `/request-overtime my-hour [email]` (email: `ADMIN_EMAILS` only) - `listeners/commands/overtime-my-hour.js`: this month's (VN) own rows from A2:P as an ephemeral `markdown` table (날짜/프로젝트/작업 코드/시간/상태), date ascending. Above it: `*name* (email)` + bullets for total hours and per-project hours (승인 only) and status counts
+5. `/request-overtime my-hour [email]` (email: `ADMIN_EMAILS` only) - `listeners/commands/overtime-my-hour.js`: this month's (VN) own rows from A2:P as an ephemeral `markdown` table (날짜/프로젝트/작업 코드/시간/상태), date ascending, split into one markdown block per 8 rows (a single table past 8 rows renders broken in Slack). Above it: `*name* (email)` + bullets for total hours and per-project hours (승인 only) and status counts
 6. `listeners/actions/overtime-reminders.js` + `api/cron/overtime-reminders.js` - reminder/archive cron (below)
 
 ## Config (in `overtime-approval.js`)

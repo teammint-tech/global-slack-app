@@ -39,6 +39,15 @@ describe('overtime my-hour', () => {
     ].join('\n'));
   });
 
+  it('8행씩 표를 나누고 표마다 헤더 반복', () => {
+    const rows = Array.from({ length: 17 }, (_, i) => row(`2026-09-${String(i + 1).padStart(2, '0')}`, 'u@team-mint.io', '승인'));
+    const tables = buildOvertimeMyHourBlocks(rows, 'u@team-mint.io', now).slice(2);
+    assert.deepStrictEqual(tables.map((t) => t.type), ['markdown', 'markdown', 'markdown']);
+    assert.deepStrictEqual(tables.map((t) => t.text.split('\n').length - 2), [8, 8, 1]);
+    assert.ok(tables.every((t) => t.text.startsWith('| 날짜 |')));
+    assert.ok(tables[2].text.includes('2026-09-17'));
+  });
+
   it('기록 없으면 null', () => {
     assert.strictEqual(buildOvertimeMyHourBlocks([row('2026-08-01', 'u@team-mint.io', '승인')], 'u@team-mint.io', now), null);
   });

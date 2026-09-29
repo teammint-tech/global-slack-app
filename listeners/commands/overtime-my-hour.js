@@ -15,6 +15,9 @@ const _date = (d = "") => {
   return m ? `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}` : d;
 };
 
+const TABLE_ROWS = 8;
+const TABLE_HEADER = "| 날짜 | 프로젝트 | 작업 코드 | 시간 | 상태 |\n|---|---|---|---|---|\n";
+
 // 이번 달(VN 기준) 본인 초과근무 행(A:P) → markdown 표 블록, 없으면 null
 const buildOvertimeMyHourBlocks = (rows, email, now = new Date()) => {
   const month = new Date(now.getTime() + 7 * 3600 * 1000).toISOString().slice(0, 7);
@@ -23,14 +26,20 @@ const buildOvertimeMyHourBlocks = (rows, email, now = new Date()) => {
     .sort((a, b) => _date(a[0]).localeCompare(_date(b[0])));
   if (mine.length === 0) return null;
 
-  const table =
-    "| 날짜 | 프로젝트 | 작업 코드 | 시간 | 상태 |\n|---|---|---|---|---|\n" +
-    mine
-      .map(
-        (r) =>
-          `| ${_date(r[0])} | ${_cell(r[3])} | ${_cell(r[6])} | ${_hhmm(r[7])} ~ ${_hhmm(r[8])} | ${_cell(_status(r[14]))} |`,
-      )
-      .join("\n");
+  // 표가 8행을 넘으면 Slack에서 깨지므로 8행씩 나눠 표마다 헤더 반복
+  const lines = mine.map(
+    (r) =>
+      `| ${_date(r[0])} | ${_cell(r[3])} | ${_cell(r[6])} | ${_hhmm(r[7])} ~ ${_hhmm(r[8])} | ${_cell(_status(r[14]))} |`,
+  );
+  const tables = [];
+  let chars = 0;
+  for (let i = 0; i < lines.length; i += TABLE_ROWS) {
+    const text = TABLE_HEADER + lines.slice(i, i + TABLE_ROWS).join("\n");
+    // markdown 블록은 메시지 전체 12,000자 제한 → 넘기 전에 중단
+    if (chars + text.length > 11000) break;
+    chars += text.length;
+    tables.push({ type: "markdown", text });
+  }
 
   // 요약: 총/프로젝트별 시간은 승인 건만
   const entries = mine.map((r) => ({
@@ -55,8 +64,7 @@ const buildOvertimeMyHourBlocks = (rows, email, now = new Date()) => {
   return [
     { type: "header", text: { type: "plain_text", text: `초과근무 기록 (${month})`, emoji: false } },
     { type: "section", text: { type: "mrkdwn", text: summary } },
-    // markdown 블록 12,000자 제한
-    { type: "markdown", text: table.slice(0, 11000) },
+    ...tables,
   ];
 };
 
