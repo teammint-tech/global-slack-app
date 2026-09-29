@@ -5,8 +5,20 @@
     "framework": "nextjs",
     "crons": [
         {
-            "path": "/api/cron/overtime-reminders",
-            "schedule": "0 2 * * *"
+            "path": "/api/cron/overtime-reminders?at=0800",
+            "schedule": "0 1 * * *"
+        },
+        {
+            "path": "/api/cron/overtime-reminders?at=1130",
+            "schedule": "30 4 * * *"
+        },
+        {
+            "path": "/api/cron/overtime-reminders?at=1300",
+            "schedule": "0 6 * * *"
+        },
+        {
+            "path": "/api/cron/overtime-reminders?at=1800",
+            "schedule": "0 11 * * *"
         }
     ]
 }

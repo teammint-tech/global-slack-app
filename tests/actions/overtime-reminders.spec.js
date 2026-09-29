@@ -59,6 +59,21 @@ describe('overtime reminders', () => {
     assert.strictEqual(archived[0].blocks[0].text.text, '*[초과근무] 신청이 48시간 내 처리되지 않아 보관되었습니다*');
   });
 
+  it('reminds only once across the day checks, then still archives at 48h', async () => {
+    sheet = [row('b@team-mint.io', '2026.09.28  20:00:00')];
+    const client = makeClient();
+    // 09-30 08:00, 11:30, 13:00, 18:00 VN (36~46시간)
+    for (const t of ['01:00', '04:30', '06:00', '11:00']) {
+      await runOvertimeReminders({ client, now: new Date(`2026-09-30T${t}:00Z`) });
+    }
+    assert.strictEqual(posts(client).length, 1);
+    assert.strictEqual(sheet[0][16], "'2026.09.30  08:00:00");
+
+    const result = await runOvertimeReminders({ client, now: new Date('2026-10-01T01:00:00Z') });
+    assert.deepStrictEqual(result, { reminded: 0, archived: 1, failed: 0 });
+    assert.strictEqual(status(2), '보관');
+  });
+
   it('does not merge rows from different people or far-apart submissions', async () => {
     sheet = [
       row('b@team-mint.io', '2026.09.28  20:00:00'),

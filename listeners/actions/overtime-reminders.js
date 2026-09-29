@@ -24,6 +24,23 @@ const _createdAt = (value = "") => {
   return new Date(Date.UTC(y, mo - 1, d, h - 7, mi, s));
 };
 
+// Q열 Reminded At: L열과 같은 형식 (텍스트로 저장되도록 ' 접두)
+const _vnTimestamp = (date) => {
+  const iso = new Date(date.getTime() + 7 * 60 * 60 * 1000).toISOString();
+  return `'${iso.slice(0, 10).replace(/-/g, ".")}  ${iso.slice(11, 19)}`;
+};
+
+const _markReminded = (rows, now) =>
+  Promise.all(
+    rows.map((row) =>
+      sheetsClient.updateRange(
+        OVERTIME_SPREADSHEET_ID,
+        `${OVERTIME_TAB}!Q${row}:Q${row}`,
+        [[_vnTimestamp(now)]],
+      ),
+    ),
+  );
+
 // 대기 중인 행을 신청 단위로 묶음: 연속된 행 + 같은 이메일 + 생성 시각 60초 이내
 // ponytail: 행마다 타임스탬프가 따로 찍혀 휴리스틱으로 묶음, 동시 제출로 행이 섞이면 신청 ID 열 추가
 const _pendingRequests = (data) => {
@@ -42,7 +59,7 @@ const _pendingRequests = (data) => {
       last.rows.push(row);
       last.picked.push(r);
     } else {
-      groups.push({ rows: [row], picked: [r], createdAt });
+      groups.push({ rows: [row], picked: [r], createdAt, reminded: !!r[16] });
     }
   });
   return groups;
@@ -65,18 +82,21 @@ const _notifyArchived = (client, requesterId, request) =>
     ],
   });
 
-// 매일 1회 실행 (vercel.json crons): 24시간 경과 → 승인자에게 리마인더, 48시간 경과 → 보관 처리
-// ponytail: 하루 1회 실행이라 24~48시간 구간에 리마인더 1회, 보관은 최대 약 72시간에 처리. 정확한 시점이 필요하면 매시간 실행(Pro 플랜)
+// 하루 4회 실행 (vercel.json crons, 08:00/11:30/13:00/18:00 VN)
+// 24시간 경과 → 승인자에게 리마인더 1회 (Q열 Reminded At이 있으면 건너뜀), 48시간 경과 → 보관
+// ponytail: Hobby 플랜은 크론마다 하루 1회 + 최대 59분 지연, 정확한 시점이 필요하면 Pro 플랜에서 매시간 실행
 const runOvertimeReminders = async ({ client, now = new Date() }) => {
   const data = await sheetsClient.readSheetData(
     OVERTIME_SPREADSHEET_ID,
-    `${OVERTIME_TAB}!A2:P`,
+    `${OVERTIME_TAB}!A2:Q`,
   );
   const result = { reminded: 0, archived: 0, failed: 0 };
 
-  for (const { rows, picked, createdAt } of _pendingRequests(data || [])) {
+  for (const { rows, picked, createdAt, reminded } of _pendingRequests(
+    data || [],
+  )) {
     const age = now - createdAt;
-    if (age < DAY_MS) continue;
+    if (age < DAY_MS || (age < 2 * DAY_MS && reminded)) continue;
     try {
       const request = _toRequest(picked);
       const { user } = await client.users.lookupByEmail({
@@ -94,6 +114,7 @@ const runOvertimeReminders = async ({ client, now = new Date() }) => {
           request,
           headline: "24시간 동안 처리되지 않은 요청입니다",
         });
+        await _markReminded(rows, now);
         result.reminded++;
       }
     } catch (e) {
