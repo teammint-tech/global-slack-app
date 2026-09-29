@@ -100,11 +100,10 @@ const _quote = (text) =>
     .map((line) => `> ${line}`)
     .join("\n");
 
-// 시트에는 이름만 저장되므로 이름으로 본인 여부 판단
-const _handledText = ({ handledBy, status }, viewerName) =>
+const _handledText = ({ handledBy, status }) =>
   status === STATUS.ARCHIVED
     ? `48시간 내 처리되지 않아 보관된 요청입니다. (${status})`
-    : `${handledBy === viewerName ? "내가" : `${handledBy}님이`} 이미 처리한 요청입니다. (${status})`;
+    : `${handledBy}님이 이미 처리한 요청입니다. (${status})`;
 
 const _hours = (list) =>
   Number(
@@ -221,7 +220,7 @@ const _decide = async ({
       client,
       message,
       request,
-      _handledText(decided, approverName),
+      _handledText(decided),
     );
     debugLog("Overtime approval skipped: already handled", {
       rows,
@@ -345,7 +344,7 @@ const overtimeApprovalCallback = async ({ ack, body, client, logger }) => {
         client,
         message,
         request,
-        _handledText(decided, await _approverName(client, body.user.id)),
+        _handledText(decided),
       );
       return;
     }

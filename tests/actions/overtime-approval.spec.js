@@ -207,13 +207,13 @@ describe('overtime approval', () => {
     assert.deepStrictEqual(approval(331), ['호안', '승인', '']);
   });
 
-  it('same approver clicking again sees 내가 instead of their name', async () => {
+  it('same approver clicking again sees their own name', async () => {
     const client = makeClient('hoan@team-mint.io');
     await submit(client, [331]);
     await overtimeApprovalCallback({ ack: mock.fn(), body: clickBody('overtime_approve', [331]), client, logger });
     for (const actionId of ['overtime_approve', 'overtime_reject']) {
       await overtimeApprovalCallback({ ack: mock.fn(), body: clickBody(actionId, [331]), client, logger });
-      assert.strictEqual(lastUpdate(client).text, '내가 이미 처리한 요청입니다. (승인)');
+      assert.strictEqual(lastUpdate(client).text, '호안님이 이미 처리한 요청입니다. (승인)');
     }
   });
 
