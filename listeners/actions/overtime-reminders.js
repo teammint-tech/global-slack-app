@@ -3,6 +3,7 @@ import sheetsClient from "../../utils/googleSheetsClient.js";
 import {
   OVERTIME_SPREADSHEET_ID,
   OVERTIME_TAB,
+  APPROVERS,
   STATUS,
   _status,
   _toRequest,
@@ -65,22 +66,38 @@ const _pendingRequests = (data) => {
   return groups;
 };
 
-// 신청자에게 보관 안내 DM
-const _notifyArchived = (client, requesterId, request) =>
-  client.chat.postMessage({
-    channel: requesterId,
-    text: `[초과근무] ${request.name}님의 신청이 48시간 내 처리되지 않아 보관되었습니다`,
-    blocks: [
-      _headline(`${request.name}님의 신청이 48시간 내 처리되지 않아 보관되었습니다`),
-      _card({
-        title: `초과근무 신청 · ${request.date}`,
-        subtitle: "처리 기한 초과",
-        body: _summary(request),
-      }),
-      { type: "divider" },
-      _entriesTable(request),
-    ],
-  });
+// 신청자 + 승인자 전원에게 보관 안내 DM (신청자가 승인자이기도 하면 1회만)
+const _notifyArchived = async (client, requesterId, request) => {
+  const approverIds = await Promise.all(
+    Object.keys(APPROVERS).map((email) =>
+      client.users
+        .lookupByEmail({ email })
+        .then(({ user }) => user.id)
+        .catch((e) => debugLog(`Approver lookup failed: ${email}`, e)),
+    ),
+  );
+  const text = `${request.name}님의 신청이 48시간 내 처리되지 않아 보관되었습니다`;
+  for (const channel of new Set([requesterId, ...approverIds.filter(Boolean)])) {
+    try {
+      await client.chat.postMessage({
+        channel,
+        text: `[초과근무] ${text}`,
+        blocks: [
+          _headline(text),
+          _card({
+            title: `초과근무 신청 · ${request.date}`,
+            subtitle: "처리 기한 초과",
+            body: _summary(request),
+          }),
+          { type: "divider" },
+          _entriesTable(request),
+        ],
+      });
+    } catch (e) {
+      debugLog(`Archived DM failed: ${channel}`, e);
+    }
+  }
+};
 
 // 하루 4회 실행 (vercel.json crons, 08:00/11:30/13:00/18:00 VN)
 // 24시간 경과 → 승인자에게 리마인더 1회 (Q열 Reminded At이 있으면 건너뜀), 48시간 경과 → 보관
