@@ -87,12 +87,25 @@ const _quote = (text) =>
 const _handledText = ({ handledBy, status }) =>
   `ℹ️ ${handledBy}님이 이미 처리한 요청입니다. (${status.toUpperCase()})`;
 
-const _summary = ({ entries }) => {
-  const minutes = entries.reduce(
-    (sum, e) => sum + _minutes(e.endTime) - _minutes(e.startTime),
-    0,
+const _hours = (list) =>
+  Number(
+    (
+      list.reduce(
+        (sum, e) => sum + _minutes(e.endTime) - _minutes(e.startTime),
+        0,
+      ) / 60
+    ).toFixed(2),
   );
-  return `${entries.length}건 · 총 ${Number((minutes / 60).toFixed(2))}시간`;
+
+// 프로젝트별 시간 + 합계 (카드 body 200자 제한)
+const _summary = ({ entries }) => {
+  const projects = [...new Set(entries.map((e) => e.project))];
+  const lines = projects.map(
+    (p) => `${p} ${_hours(entries.filter((e) => e.project === p))}시간`,
+  );
+  return [...lines, `${entries.length}건 · 총 ${_hours(entries)}시간`]
+    .join("\n")
+    .slice(0, 200);
 };
 
 // 표 셀: 줄바꿈/파이프가 표를 깨지 않도록 정리
