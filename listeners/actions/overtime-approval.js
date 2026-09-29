@@ -197,14 +197,14 @@ const _decide = async ({
     message,
     request,
     (isApprove
-      ? `✅ ${approverName}님이 승인했습니다.`
-      : `❌ ${approverName}님이 반려했습니다.`) +
+      ? `${approverName}님이 승인했습니다.`
+      : `${approverName}님이 반려했습니다.`) +
       (isApprove ? "" : _reasonText(reason)),
   );
 
   const headline = isApprove
-    ? "✅ 초과근무 신청이 승인되었습니다"
-    : "❌ 초과근무 신청이 반려되었습니다";
+    ? "초과근무 신청이 승인되었습니다"
+    : "초과근무 신청이 반려되었습니다";
   const subtitle = `${isApprove ? "승인자" : "반려자"}: ${approverName}`;
   await client.chat.postMessage({
     channel: requesterId,
