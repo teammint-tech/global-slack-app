@@ -80,7 +80,7 @@ describe('overtime approval', () => {
     assert.deepStrictEqual(approval(332), ['', 'PENDING', '']);
     const { channel, blocks } = client.chat.postMessage.mock.calls[0].arguments[0];
     assert.strictEqual(channel, 'APPROVER');
-    const [headline, card, table] = blocks;
+    const [headline, card, divider, table] = blocks;
     assert.strictEqual(headline.type, 'section');
     assert.strictEqual(headline.text.text, '*[초과근무] U님의 승인 요청이 도착했습니다*');
     assert.strictEqual(card.type, 'card');
@@ -88,10 +88,11 @@ describe('overtime approval', () => {
     assert.strictEqual(card.body.text, '2건 · 총 2.5시간');
     assert.deepStrictEqual(card.actions.map((a) => a.action_id), ['overtime_reject', 'overtime_approve']);
     assert.deepStrictEqual(JSON.parse(card.actions[0].value), { rows: [331, 332], requesterId: 'REQ' });
+    assert.strictEqual(divider.type, 'divider');
     assert.strictEqual(table.type, 'markdown');
     assert.strictEqual(
       table.text,
-      '**✦ 신청 내역 ✦**\n\n| 프로젝트 | 작업 코드 | 시간 | 사유 |\n|---|---|---|---|\n' +
+      '| 프로젝트 | 작업 코드 | 시간 | 사유 |\n|---|---|---|---|\n' +
         '| Craver | C1 | 18:00 ~ 19:00 | 리포트 |\n' +
         '| LG전자 | L1 | 19:00 ~ 20:30 | 줄 바꿈 \\| 파이프 |',
     );
@@ -110,17 +111,17 @@ describe('overtime approval', () => {
     const { blocks, text } = lastUpdate(client);
     assert.match(text, /^호안님이 승인했습니다/);
     assert.ok(!('actions' in blocks[1]));
-    assert.strictEqual(blocks[2].text, sent[2].text);
+    assert.strictEqual(blocks[3].text, sent[3].text);
 
     const dm = client.chat.postMessage.mock.calls.at(-1).arguments[0];
     assert.strictEqual(dm.channel, 'REQ');
-    const [headline, card, table] = dm.blocks;
+    const [headline, card, divider, table] = dm.blocks;
     assert.strictEqual(headline.text.text, '*[초과근무] 신청이 승인되었습니다*');
     assert.strictEqual(dm.text, '[초과근무] 신청이 승인되었습니다 (승인자: 호안)');
     assert.strictEqual(card.title.text, '초과근무 신청 · 2026-09-28');
     assert.strictEqual(card.subtitle.text, '승인자: 호안');
     assert.strictEqual(card.body.text, '2건 · 총 2.5시간');
-    assert.strictEqual(table.text, sent[2].text);
+    assert.strictEqual(table.text, sent[3].text);
     assert.ok(!JSON.stringify(dm).includes('hoan@team-mint.io'));
   });
 
@@ -128,9 +129,9 @@ describe('overtime approval', () => {
     sheet.set(333, sheetRow('Encar', 'E1', '3:00', '4:00', 'x'));
     const client = makeClient();
     await sendOvertimeApprovalDm({ client, rows: [333], requesterId: 'REQ', request: REQUEST_EARLY });
-    const sent = client.chat.postMessage.mock.calls[0].arguments[0].blocks[2].text;
+    const sent = client.chat.postMessage.mock.calls[0].arguments[0].blocks[3].text;
     await overtimeApprovalCallback({ ack: mock.fn(), body: clickBody('overtime_approve', [333]), client, logger });
-    assert.strictEqual(lastUpdate(client).blocks[2].text, sent);
+    assert.strictEqual(lastUpdate(client).blocks[3].text, sent);
     assert.match(sent, /03:00 ~ 04:00/);
   });
 
@@ -163,7 +164,7 @@ describe('overtime approval', () => {
     const dm = client.chat.postMessage.mock.calls.at(-1).arguments[0];
     assert.strictEqual(dm.blocks[0].text.text, '*[초과근무] 신청이 반려되었습니다*\n*반려 사유*\n> 시간 확인 필요');
     assert.strictEqual(dm.blocks[1].subtitle.text, '반려자: 호안');
-    assert.ok(dm.blocks[2].text.startsWith('**✦ 신청 내역 ✦**\n\n| 프로젝트'));
+    assert.ok(dm.blocks[3].text.startsWith('| 프로젝트'));
     assert.strictEqual(lastUpdate(client).text, '호안님이 반려했습니다.\n*반려 사유*\n> 시간 확인 필요');
   });
 

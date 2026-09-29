@@ -105,7 +105,7 @@ const _cell = (v) =>
 const _entriesTable = ({ entries }) => ({
   type: "markdown",
   text: (
-    "**✦ 신청 내역 ✦**\n\n| 프로젝트 | 작업 코드 | 시간 | 사유 |\n|---|---|---|---|\n" +
+    "| 프로젝트 | 작업 코드 | 시간 | 사유 |\n|---|---|---|---|\n" +
     entries
       .map(
         (e) =>
@@ -144,6 +144,7 @@ const _requestBlocks = (request, actions) => [
     },
     actions,
   ),
+  { type: "divider" },
   _entriesTable(request),
 ];
 
@@ -216,6 +217,7 @@ const _decide = async ({
         subtitle,
         body: _summary(request),
       }),
+      { type: "divider" },
       _entriesTable(request),
     ],
   });
