@@ -45,9 +45,10 @@ Delegates to `listeners/commands/my-hour.js` to calculate total recorded hours f
 1. `listeners/commands/time-entry.js` - `buildOvertimeProjectSelectionView()` opens `project_selection_worktime_modal` (mode overtime)
 2. `project-selection-worktime.js` → `task-code-selection.js` → `worktime-entry-submission.js` (same as part-time). Overtime-only rules gated on mode: 3-day date limit (`utils/overtimeDeadline.js`), 사유 required, no part-time sheet overlap check
 3. `listeners/views/overtime-confirmation-submission.js` (`overtime_confirmation_modal`) - one row per project/task in the overtime tab (A:L, E = Project Name, F = Project Code), then approval DM
-4. `listeners/actions/overtime-approval.js` - approve/reject buttons carry all row numbers; writes N = Approver (name from APPROVERS map), O = Approval Status (대기/승인/반려; old English rows still read), P = Rejection Reason. Reject opens `overtime_reject_modal` (reason required). Status re-checked on click and on modal submit; already-handled shows the approver name. DMs are a `card` (summary, body max 200 chars) plus a `markdown` table of entries; after a click the message is rebuilt from sheet rows A:P, since markdown blocks don't keep block_id
+4. `listeners/actions/overtime-approval.js` - approve/reject buttons carry all row numbers; writes N = Approver (name from APPROVERS map), O = Approval Status (대기/승인/반려/보관; old English rows still read), P = Rejection Reason. Reject opens `overtime_reject_modal` (reason required). Status re-checked on click and on modal submit; already-handled shows the approver name. DMs are a `card` (summary, body max 200 chars) plus a `markdown` table of entries; after a click the message is rebuilt from sheet rows A:P, since markdown blocks don't keep block_id
 
 **Shortcut:** `listeners/shortcuts/overtime-request-shortcut.js` (same flow)
+**Cron:** `vercel.json` runs `api/cron/overtime-reminders.js` daily at 02:00 UTC (09:00 VN, Hobby plan = once a day). Logic in `listeners/actions/overtime-reminders.js`: pending requests older than 24h get a new approver DM with buttons; older than 48h get O = 보관 and a requester DM. Rows are grouped into requests by consecutive rows + same email + Created At within 60s. Needs `CRON_SECRET` env (Vercel sends it as Bearer token; unset = all calls rejected)
 
 ---
 
@@ -122,6 +123,7 @@ Delegates to `listeners/commands/my-hour.js` to calculate total recorded hours f
 
 ### Permissions & Notifications
 - `ADMIN_EMAILS` (comma-separated admin user emails for `/my-hour [email]` queries)
+- `CRON_SECRET` (Vercel Cron auth for `/api/cron/overtime-reminders`)
 - `TIME_ENTRY_NOTIFICATION_RECIPIENTS` (comma-separated user/channel IDs)
 
 ## Development

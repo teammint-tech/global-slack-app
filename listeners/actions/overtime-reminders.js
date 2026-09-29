@@ -1,0 +1,108 @@
+import debugLog from "../../utils/debugLogger.js";
+import sheetsClient from "../../utils/googleSheetsClient.js";
+import {
+  OVERTIME_SPREADSHEET_ID,
+  OVERTIME_TAB,
+  STATUS,
+  _status,
+  _toRequest,
+  _writeApproval,
+  _sendToApprovers,
+  _headline,
+  _card,
+  _summary,
+  _entriesTable,
+} from "./overtime-approval.js";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// L열 Created At "2026.09.29  10:00:00" (베트남 시간, UTC+7) → Date
+const _createdAt = (value = "") => {
+  const m = value.match(/(\d{4})\.(\d{2})\.(\d{2})\s+(\d{2}):(\d{2}):(\d{2})/);
+  if (!m) return null;
+  const [, y, mo, d, h, mi, s] = m.map(Number);
+  return new Date(Date.UTC(y, mo - 1, d, h - 7, mi, s));
+};
+
+// 대기 중인 행을 신청 단위로 묶음: 연속된 행 + 같은 이메일 + 생성 시각 60초 이내
+// ponytail: 행마다 타임스탬프가 따로 찍혀 휴리스틱으로 묶음, 동시 제출로 행이 섞이면 신청 ID 열 추가
+const _pendingRequests = (data) => {
+  const groups = [];
+  data.forEach((r, i) => {
+    const createdAt = _createdAt(r[11]);
+    if (_status(r[14]) !== STATUS.PENDING || !createdAt) return;
+    const row = i + 2;
+    const last = groups.at(-1);
+    if (
+      last &&
+      last.rows.at(-1) === row - 1 &&
+      last.picked[0][1] === r[1] &&
+      Math.abs(createdAt - last.createdAt) <= 60 * 1000
+    ) {
+      last.rows.push(row);
+      last.picked.push(r);
+    } else {
+      groups.push({ rows: [row], picked: [r], createdAt });
+    }
+  });
+  return groups;
+};
+
+// 신청자에게 보관 안내 DM
+const _notifyArchived = (client, requesterId, request) =>
+  client.chat.postMessage({
+    channel: requesterId,
+    text: "[초과근무] 신청이 48시간 내 처리되지 않아 보관되었습니다",
+    blocks: [
+      _headline("신청이 48시간 내 처리되지 않아 보관되었습니다"),
+      _card({
+        title: `초과근무 신청 · ${request.date}`,
+        subtitle: "처리 기한 초과",
+        body: _summary(request),
+      }),
+      { type: "divider" },
+      _entriesTable(request),
+    ],
+  });
+
+// 매일 1회 실행 (vercel.json crons): 24시간 경과 → 승인자에게 리마인더, 48시간 경과 → 보관 처리
+// ponytail: 하루 1회 실행이라 24~48시간 구간에 리마인더 1회, 보관은 최대 약 72시간에 처리. 정확한 시점이 필요하면 매시간 실행(Pro 플랜)
+const runOvertimeReminders = async ({ client, now = new Date() }) => {
+  const data = await sheetsClient.readSheetData(
+    OVERTIME_SPREADSHEET_ID,
+    `${OVERTIME_TAB}!A2:P`,
+  );
+  const result = { reminded: 0, archived: 0, failed: 0 };
+
+  for (const { rows, picked, createdAt } of _pendingRequests(data || [])) {
+    const age = now - createdAt;
+    if (age < DAY_MS) continue;
+    try {
+      const request = _toRequest(picked);
+      const { user } = await client.users.lookupByEmail({
+        email: request.email,
+      });
+      if (age >= 2 * DAY_MS) {
+        await _writeApproval(rows, ["", STATUS.ARCHIVED, ""]);
+        await _notifyArchived(client, user.id, request);
+        result.archived++;
+      } else {
+        await _sendToApprovers({
+          client,
+          rows,
+          requesterId: user.id,
+          request,
+          headline: "24시간 동안 처리되지 않은 요청입니다",
+        });
+        result.reminded++;
+      }
+    } catch (e) {
+      result.failed++;
+      debugLog("Overtime reminder failed", { rows, error: e.message });
+    }
+  }
+  debugLog("Overtime reminders done", result);
+  return result;
+};
+
+export { runOvertimeReminders };

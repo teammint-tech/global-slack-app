@@ -16,12 +16,14 @@ const STATUS = {
   PENDING: "대기",
   APPROVED: "승인",
   REJECTED: "반려",
+  ARCHIVED: "보관", // 48시간 내 미처리 시 크론이 기록
 };
 // ponytail: 이전에 영어로 저장된 행 호환용, 기존 행 정리 후 삭제
 const LEGACY_STATUS = {
   PENDING: STATUS.PENDING,
   APPROVED: STATUS.APPROVED,
   REJECTED: STATUS.REJECTED,
+  ARCHIVED: STATUS.ARCHIVED,
 };
 const _status = (value = "") =>
   LEGACY_STATUS[value.toUpperCase()] || value;
@@ -53,6 +55,23 @@ const _minutes = (t) => {
   return h * 60 + m;
 };
 
+// 한 신청의 시트 행들(A:P 배열) → { date, email, name, entries }
+const _toRequest = (picked) => {
+  const [date, email, name] = picked[0];
+  return {
+    date,
+    email,
+    name,
+    entries: picked.map((r) => ({
+      project: r[3],
+      taskCode: r[6],
+      startTime: _hhmm(r[7]),
+      endTime: _hhmm(r[8]),
+      reason: r[10],
+    })),
+  };
+};
+
 // 버튼 클릭 후에는 메시지 블록을 되읽을 수 없으므로(markdown 블록은 block_id 미보존) 시트 행에서 신청 내용을 복원
 // A:P = Date, Email, Name, Project, Project Name, Project Code, Task Code, Start, End, Place, OT Reason, Created, Duration, Approver, Status, Rejection Reason
 const _loadRequest = async (rows) => {
@@ -62,21 +81,9 @@ const _loadRequest = async (rows) => {
     `${OVERTIME_TAB}!A${first}:P${Math.max(...rows)}`,
   );
   const picked = rows.map((row) => data[row - first] ?? []);
-  const [date, email, name] = picked[0];
   const [handledBy, status] = [picked[0][13], picked[0][14]];
   return {
-    request: {
-      date,
-      email,
-      name,
-      entries: picked.map((r) => ({
-        project: r[3],
-        taskCode: r[6],
-        startTime: _hhmm(r[7]),
-        endTime: _hhmm(r[8]),
-        reason: r[10],
-      })),
-    },
+    request: _toRequest(picked),
     // 이미 처리된 요청이면 { handledBy, status }, 대기 중이면 null. 한 신청의 행들은 항상 함께 갱신되므로 첫 행만 확인
     // ponytail: 읽기→쓰기 사이 동시 클릭(1초 내)은 막지 못함, 필요 시 Redis SETNX 등 원자적 락으로 교체
     decided:
@@ -95,7 +102,9 @@ const _quote = (text) =>
 
 // 시트에는 이름만 저장되므로 이름으로 본인 여부 판단
 const _handledText = ({ handledBy, status }, viewerName) =>
-  `${handledBy === viewerName ? "내가" : `${handledBy}님이`} 이미 처리한 요청입니다. (${status})`;
+  status === STATUS.ARCHIVED
+    ? `48시간 내 처리되지 않아 보관된 요청입니다. (${status})`
+    : `${handledBy === viewerName ? "내가" : `${handledBy}님이`} 이미 처리한 요청입니다. (${status})`;
 
 const _hours = (list) =>
   Number(
@@ -157,8 +166,12 @@ const _headline = (text, detail = "") => ({
 const _reasonText = (reason) => `\n*반려 사유*\n${_quote(reason)}`;
 
 // 승인자에게 보이는 요청 문구 + 카드 + 표 (actions 없으면 결과 표시용)
-const _requestBlocks = (request, actions) => [
-  _headline("승인 요청이 도착했습니다"),
+const _requestBlocks = (
+  request,
+  actions,
+  headline = "승인 요청이 도착했습니다",
+) => [
+  _headline(headline),
   _card(
     {
       title: `${request.name} (${request.email})`,
@@ -259,6 +272,17 @@ const sendOvertimeApprovalDm = async ({
   request,
 }) => {
   await _writeApproval(rows, ["", STATUS.PENDING, ""]);
+  await _sendToApprovers({ client, rows, requesterId, request });
+};
+
+// 승인자 전원에게 승인/반려 버튼이 있는 DM 발송 (최초 요청, 24시간 리마인더 공용)
+const _sendToApprovers = async ({
+  client,
+  rows,
+  requesterId,
+  request,
+  headline,
+}) => {
   const value = JSON.stringify({ rows, requesterId });
 
   for (const email of Object.keys(APPROVERS)) {
@@ -267,22 +291,26 @@ const sendOvertimeApprovalDm = async ({
       await client.chat.postMessage({
         channel: user.id,
         text: `새로운 초과근무 승인 요청: ${request.name}`,
-        blocks: _requestBlocks(request, [
-          {
-            type: "button",
-            style: "danger",
-            text: { type: "plain_text", text: "반려" },
-            action_id: "overtime_reject",
-            value,
-          },
-          {
-            type: "button",
-            style: "primary",
-            text: { type: "plain_text", text: "승인" },
-            action_id: "overtime_approve",
-            value,
-          },
-        ]),
+        blocks: _requestBlocks(
+          request,
+          [
+            {
+              type: "button",
+              style: "danger",
+              text: { type: "plain_text", text: "반려" },
+              action_id: "overtime_reject",
+              value,
+            },
+            {
+              type: "button",
+              style: "primary",
+              text: { type: "plain_text", text: "승인" },
+              action_id: "overtime_approve",
+              value,
+            },
+          ],
+          headline,
+        ),
       });
     } catch (e) {
       debugLog(`Overtime approval DM failed: ${email}`, e);
@@ -388,6 +416,15 @@ const overtimeRejectSubmissionCallback = async ({
 export {
   OVERTIME_SPREADSHEET_ID,
   OVERTIME_TAB,
+  STATUS,
+  _status,
+  _toRequest,
+  _writeApproval,
+  _sendToApprovers,
+  _headline,
+  _card,
+  _summary,
+  _entriesTable,
   sendOvertimeApprovalDm,
   overtimeApprovalCallback,
   overtimeRejectSubmissionCallback,
