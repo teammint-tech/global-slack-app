@@ -11,11 +11,20 @@ const APPROVERS = {
   "hoan@team-mint.io": "호안",
 };
 
+// O열 저장 값 (한국어)
 const STATUS = {
-  PENDING: "PENDING",
-  APPROVED: "APPROVED",
-  REJECTED: "REJECTED",
+  PENDING: "대기",
+  APPROVED: "승인",
+  REJECTED: "반려",
 };
+// ponytail: 이전에 영어로 저장된 행 호환용, 기존 행 정리 후 삭제
+const LEGACY_STATUS = {
+  PENDING: STATUS.PENDING,
+  APPROVED: STATUS.APPROVED,
+  REJECTED: STATUS.REJECTED,
+};
+const _status = (value = "") =>
+  LEGACY_STATUS[value.toUpperCase()] || value;
 
 // N열: Approver (이름), O열: Approval Status, P열: Rejection Reason
 const approvalRange = (row) => `${OVERTIME_TAB}!N${row}:P${row}`;
@@ -71,8 +80,8 @@ const _loadRequest = async (rows) => {
     // 이미 처리된 요청이면 { handledBy, status }, 대기 중이면 null. 한 신청의 행들은 항상 함께 갱신되므로 첫 행만 확인
     // ponytail: 읽기→쓰기 사이 동시 클릭(1초 내)은 막지 못함, 필요 시 Redis SETNX 등 원자적 락으로 교체
     decided:
-      status && status.toUpperCase() !== STATUS.PENDING
-        ? { handledBy, status }
+      status && _status(status) !== STATUS.PENDING
+        ? { handledBy, status: _status(status) }
         : null,
   };
 };
@@ -85,10 +94,8 @@ const _quote = (text) =>
     .join("\n");
 
 // 시트에는 이름만 저장되므로 이름으로 본인 여부 판단
-// 시트 값은 영어 유지 (정리 탭이 APPROVED로 필터), 메시지에만 한국어로 표시
-const STATUS_LABELS = { APPROVED: "승인", REJECTED: "반려" };
 const _handledText = ({ handledBy, status }, viewerName) =>
-  `${handledBy === viewerName ? "내가" : `${handledBy}님이`} 이미 처리한 요청입니다. (${STATUS_LABELS[status.toUpperCase()] || status})`;
+  `${handledBy === viewerName ? "내가" : `${handledBy}님이`} 이미 처리한 요청입니다. (${status})`;
 
 const _hours = (list) =>
   Number(

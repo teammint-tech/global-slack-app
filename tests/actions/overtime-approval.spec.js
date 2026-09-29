@@ -88,8 +88,8 @@ describe('overtime approval', () => {
     const client = makeClient();
     await submit(client);
 
-    assert.deepStrictEqual(approval(331), ['', 'PENDING', '']);
-    assert.deepStrictEqual(approval(332), ['', 'PENDING', '']);
+    assert.deepStrictEqual(approval(331), ['', '대기', '']);
+    assert.deepStrictEqual(approval(332), ['', '대기', '']);
     const { channel, blocks } = client.chat.postMessage.mock.calls[0].arguments[0];
     assert.strictEqual(channel, 'APPROVER');
     const [headline, card, divider, table] = blocks;
@@ -117,8 +117,8 @@ describe('overtime approval', () => {
     const sent = client.chat.postMessage.mock.calls[0].arguments[0].blocks;
     await overtimeApprovalCallback({ ack: mock.fn(), body: clickBody('overtime_approve'), client, logger });
 
-    assert.deepStrictEqual(approval(331), ['호안', 'APPROVED', '']);
-    assert.deepStrictEqual(approval(332), ['호안', 'APPROVED', '']);
+    assert.deepStrictEqual(approval(331), ['호안', '승인', '']);
+    assert.deepStrictEqual(approval(332), ['호안', '승인', '']);
 
     // 시트에서 복원한 표가 발송 시 표와 동일 ("오후 7:00:00" → "19:00")
     const { blocks, text } = lastUpdate(client);
@@ -155,7 +155,7 @@ describe('overtime approval', () => {
 
     assert.strictEqual(client.views.open.mock.callCount(), 1);
     assert.strictEqual(client.views.open.mock.calls[0].arguments[0].view.callback_id, 'overtime_reject_modal');
-    assert.deepStrictEqual(approval(331), ['', 'PENDING', '']);
+    assert.deepStrictEqual(approval(331), ['', '대기', '']);
   });
 
   it('reject submit requires a non-empty reason', async () => {
@@ -172,8 +172,8 @@ describe('overtime approval', () => {
     await submit(client);
     await overtimeRejectSubmissionCallback({ ack: mock.fn(), view: rejectView('시간 확인 필요'), body: { user: { id: 'APPROVER' } }, client, logger });
 
-    assert.deepStrictEqual(approval(331), ['호안', 'REJECTED', '시간 확인 필요']);
-    assert.deepStrictEqual(approval(332), ['호안', 'REJECTED', '시간 확인 필요']);
+    assert.deepStrictEqual(approval(331), ['호안', '반려', '시간 확인 필요']);
+    assert.deepStrictEqual(approval(332), ['호안', '반려', '시간 확인 필요']);
     const dm = client.chat.postMessage.mock.calls.at(-1).arguments[0];
     assert.strictEqual(dm.blocks[0].text.text, '*[초과근무] 신청이 반려되었습니다*\n*반려 사유*\n> 시간 확인 필요');
     assert.strictEqual(dm.blocks[1].subtitle.text, '반려자: 호안');
@@ -201,7 +201,7 @@ describe('overtime approval', () => {
       assert.strictEqual(second.chat.postMessage.mock.callCount(), 0);
       assert.strictEqual(second.views.open.mock.callCount(), 0);
     }
-    assert.deepStrictEqual(approval(331), ['호안', 'APPROVED', '']);
+    assert.deepStrictEqual(approval(331), ['호안', '승인', '']);
   });
 
   it('same approver clicking again sees 내가 instead of their name', async () => {
@@ -214,11 +214,22 @@ describe('overtime approval', () => {
     }
   });
 
+  it('legacy English statuses still work: PENDING is approvable, APPROVED shows 승인', async () => {
+    sheet.set(331, [...sheetRow('Craver', 'C1', '18:00', '19:00', 'x'), '', 'PENDING', '']);
+    sheet.set(332, [...sheetRow('Craver', 'C1', '18:00', '19:00', 'x'), '권세영', 'APPROVED', '']);
+    const client = makeClient('hoan@team-mint.io');
+    await overtimeApprovalCallback({ ack: mock.fn(), body: clickBody('overtime_approve', [331]), client, logger });
+    assert.deepStrictEqual(approval(331), ['호안', '승인', '']);
+    await overtimeApprovalCallback({ ack: mock.fn(), body: clickBody('overtime_approve', [332]), client, logger });
+    assert.deepStrictEqual(approval(332), ['권세영', 'APPROVED', '']);
+    assert.strictEqual(lastUpdate(client).text, '권세영님이 이미 처리한 요청입니다. (승인)');
+  });
+
   it('approver not in the map is saved with their Slack name', async () => {
     const client = makeClient('other@team-mint.io');
     await submit(client, [331]);
     await overtimeApprovalCallback({ ack: mock.fn(), body: clickBody('overtime_approve', [331]), client, logger });
-    assert.deepStrictEqual(approval(331), ['Other', 'APPROVED', '']);
+    assert.deepStrictEqual(approval(331), ['Other', '승인', '']);
   });
 
   it('reject submitted after another approver decided does not overwrite', async () => {
@@ -228,7 +239,7 @@ describe('overtime approval', () => {
 
     const second = makeClient('other@team-mint.io');
     await overtimeRejectSubmissionCallback({ ack: mock.fn(), view: rejectView('늦음', [331]), body: { user: { id: 'APPROVER' } }, client: second, logger });
-    assert.deepStrictEqual(approval(331), ['호안', 'APPROVED', '']);
+    assert.deepStrictEqual(approval(331), ['호안', '승인', '']);
     assert.match(lastUpdate(second).text, /이미 처리한 요청/);
     assert.strictEqual(second.chat.postMessage.mock.callCount(), 0);
   });
