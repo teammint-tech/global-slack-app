@@ -81,7 +81,7 @@ describe('overtime approval', () => {
     ];
     await sendOvertimeApprovalDm({ client, rows: [331], requesterId: 'REQ', request: { ...REQUEST, entries } });
     const card = client.chat.postMessage.mock.calls[0].arguments[0].blocks[1];
-    assert.strictEqual(card.body.text, 'Craver 2.5시간\nEncar 0.5시간\n3건 · 총 3시간');
+    assert.strictEqual(card.body.text, '3건 · 총 3시간\n──────────\nCraver 2.5시간\nEncar 0.5시간');
   });
 
   it('sends card + table and writes PENDING to every row', async () => {
@@ -98,7 +98,7 @@ describe('overtime approval', () => {
     assert.strictEqual(card.type, 'card');
     assert.strictEqual(card.title.text, 'U (u@team-mint.io)');
     assert.strictEqual(card.subtitle.text, '2026-09-28');
-    assert.strictEqual(card.body.text, 'Craver 1시간\nLG전자 1.5시간\n2건 · 총 2.5시간');
+    assert.strictEqual(card.body.text, '2건 · 총 2.5시간\n──────────\nCraver 1시간\nLG전자 1.5시간');
     assert.deepStrictEqual(card.actions.map((a) => a.action_id), ['overtime_reject', 'overtime_approve']);
     assert.deepStrictEqual(JSON.parse(card.actions[0].value), { rows: [331, 332], requesterId: 'REQ' });
     assert.strictEqual(divider.type, 'divider');
@@ -133,7 +133,7 @@ describe('overtime approval', () => {
     assert.strictEqual(dm.text, '[초과근무] 신청이 승인되었습니다 (승인자: 호안)');
     assert.strictEqual(card.title.text, '초과근무 신청 · 2026-09-28');
     assert.strictEqual(card.subtitle.text, '승인자: 호안');
-    assert.strictEqual(card.body.text, 'Craver 1시간\nLG전자 1.5시간\n2건 · 총 2.5시간');
+    assert.strictEqual(card.body.text, '2건 · 총 2.5시간\n──────────\nCraver 1시간\nLG전자 1.5시간');
     assert.strictEqual(table.text, sent[3].text);
     assert.ok(!JSON.stringify(dm).includes('hoan@team-mint.io'));
   });

@@ -97,13 +97,13 @@ const _hours = (list) =>
     ).toFixed(2),
   );
 
-// 프로젝트별 시간 + 합계 (카드 body 200자 제한)
+// 합계 + 구분선 + 프로젝트별 시간 (카드 body 200자 제한)
 const _summary = ({ entries }) => {
   const projects = [...new Set(entries.map((e) => e.project))];
   const lines = projects.map(
     (p) => `${p} ${_hours(entries.filter((e) => e.project === p))}시간`,
   );
-  return [...lines, `${entries.length}건 · 총 ${_hours(entries)}시간`]
+  return [`${entries.length}건 · 총 ${_hours(entries)}시간`, "──────────", ...lines]
     .join("\n")
     .slice(0, 200);
 };
