@@ -418,6 +418,8 @@ export {
   APPROVERS,
   STATUS,
   _status,
+  _hhmm,
+  _cell,
   _toRequest,
   _writeApproval,
   _sendToApprovers,

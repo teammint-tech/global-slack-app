@@ -1,5 +1,6 @@
 import { PROJECT_INFO, WORKING_PLACE_LABELS } from '../views/project-selection-worktime.js';
 import { OVERTIME_DEADLINE_MESSAGE } from '../../utils/overtimeDeadline.js';
+import { respondWithOvertimeMyHour } from './overtime-my-hour.js';
 
 // 파트타임과 같은 프로젝트 선택 모달을 overtime 모드로 연다 (이후 단계는 private_metadata.mode로 분기)
 const buildOvertimeProjectSelectionView = () => ({
@@ -53,9 +54,13 @@ const buildOvertimeProjectSelectionView = () => ({
   ],
 });
 
-const timeEntryCommandCallback = async ({ ack, body, client, logger }) => {
+const timeEntryCommandCallback = async ({ ack, body, respond, client, logger }) => {
   try {
     await ack();
+    if (body.text?.trim() === 'my-hour') {
+      await respondWithOvertimeMyHour({ userId: body.user_id, respond, client, logger });
+      return;
+    }
     await client.views.open({ trigger_id: body.trigger_id, view: buildOvertimeProjectSelectionView() });
     logger.info(`Overtime project selection modal opened by user ${body.user_id}`);
   } catch (error) {
