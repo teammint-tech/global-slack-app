@@ -6,9 +6,9 @@ const OVERTIME_SPREADSHEET_ID = "18dzqO31_ozzh0-AEuTx_ffcqnTWtC3nQxTgP5-YQhus";
 const OVERTIME_TAB = "'Overtime_260929'";
 // 승인자 이메일 → 이름. 여기 있는 승인자에게만 승인 요청 DM 발송 (주석 처리로 on/off)
 const APPROVERS = {
-  // 'jyj6070@team-mint.io': '윤지윤',
-  // 'sykwon@team-mint.io': '권세영',
-  "hoan@team-mint.io": "호안",
+  "jyj6070@team-mint.io": "윤지윤",
+  "sykwon@team-mint.io": "권세영",
+  // "hoan@team-mint.io": "호안",
 };
 
 // O열 저장 값 (한국어)

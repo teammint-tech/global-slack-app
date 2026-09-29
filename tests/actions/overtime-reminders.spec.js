@@ -26,7 +26,7 @@ const row = (email, created, st = '대기', project = 'Craver') =>
 const makeClient = () => ({
   users: {
     lookupByEmail: mock.fn(async ({ email }) => ({ user: { id: `ID:${email}` } })),
-    info: mock.fn(async () => ({ user: { name: 'h', profile: { email: 'hoan@team-mint.io' } } })),
+    info: mock.fn(async () => ({ user: { name: 'h', profile: { email: 'jyj6070@team-mint.io' } } })),
   },
   chat: { postMessage: mock.fn(), update: mock.fn() },
 });
@@ -51,11 +51,12 @@ describe('overtime reminders', () => {
     assert.deepStrictEqual(result, { reminded: 1, archived: 2, failed: 0 });
     assert.deepStrictEqual([2, 3, 4, 5, 6, 7].map(status), ['대기', '대기', '대기', '보관', '승인', '보관']);
 
-    const [reminder, ...archived] = posts(client);
-    assert.strictEqual(reminder.channel, 'ID:hoan@team-mint.io');
+    const [reminder, reminder2, ...archived] = posts(client);
+    assert.strictEqual(reminder2.channel, 'ID:sykwon@team-mint.io');
+    assert.strictEqual(reminder.channel, 'ID:jyj6070@team-mint.io');
     assert.strictEqual(reminder.blocks[0].text.text, '*[초과근무] 24시간 동안 처리되지 않은 요청입니다*');
     assert.deepStrictEqual(JSON.parse(reminder.blocks[1].actions[1].value), { rows: [3, 4], requesterId: 'ID:b@team-mint.io' });
-    assert.deepStrictEqual(archived.map((m) => m.channel), ['ID:c@team-mint.io', 'ID:hoan@team-mint.io', 'ID:e@team-mint.io', 'ID:hoan@team-mint.io']);
+    assert.deepStrictEqual(archived.map((m) => m.channel), ['ID:c@team-mint.io', 'ID:jyj6070@team-mint.io', 'ID:sykwon@team-mint.io', 'ID:e@team-mint.io', 'ID:jyj6070@team-mint.io', 'ID:sykwon@team-mint.io']);
     assert.strictEqual(archived[0].blocks[0].text.text, '*[초과근무] U님의 신청이 48시간 내 처리되지 않아 보관되었습니다*');
   });
 
@@ -66,7 +67,7 @@ describe('overtime reminders', () => {
     for (const t of ['01:00', '04:30', '06:00', '11:00']) {
       await runOvertimeReminders({ client, now: new Date(`2026-09-30T${t}:00Z`) });
     }
-    assert.strictEqual(posts(client).length, 1);
+    assert.strictEqual(posts(client).length, 2); // 승인자 2명에게 1회씩;
     assert.strictEqual(sheet[0][16], "'2026.09.30  08:00:00");
 
     const result = await runOvertimeReminders({ client, now: new Date('2026-10-01T01:00:00Z') });
@@ -75,14 +76,14 @@ describe('overtime reminders', () => {
   });
 
   it('submitter who is also an approver gets both the submitter and approver notice', async () => {
-    sheet = [row('hoan@team-mint.io', '2026.09.27  20:00:00')];
+    sheet = [row('jyj6070@team-mint.io', '2026.09.27  20:00:00')];
     const client = makeClient();
     await runOvertimeReminders({ client, now: NOW });
     const [submitter, approver] = posts(client);
-    assert.deepStrictEqual([submitter.channel, approver.channel], ['ID:hoan@team-mint.io', 'ID:hoan@team-mint.io']);
+    assert.deepStrictEqual([submitter.channel, approver.channel], ['ID:jyj6070@team-mint.io', 'ID:jyj6070@team-mint.io']);
     assert.strictEqual(submitter.blocks[0].text.text, '*[초과근무] U님의 신청이 48시간 내 처리되지 않아 보관되었습니다*');
     assert.strictEqual(approver.blocks[0].text.text, '*[초과근무] U님의 승인 요청이 48시간 내 처리되지 않아 보관되었습니다*');
-    assert.strictEqual(approver.blocks[1].title.text, 'U (hoan@team-mint.io)');
+    assert.strictEqual(approver.blocks[1].title.text, 'U (jyj6070@team-mint.io)');
   });
 
   it('does not merge rows from different people or far-apart submissions', async () => {
