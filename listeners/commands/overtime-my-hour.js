@@ -32,24 +32,23 @@ const buildOvertimeMyHourBlocks = (rows, email, now = new Date()) => {
       )
       .join("\n");
 
-  // 요약: 총/프로젝트별 시간은 반려·보관 제외 (승인 + 대기)
+  // 요약: 총/프로젝트별 시간은 승인 건만
   const entries = mine.map((r) => ({
     project: r[3],
     status: _status(r[14]),
     startTime: _hhmm(r[7]),
     endTime: _hhmm(r[8]),
   }));
-  const counted = entries.filter((e) => e.status === STATUS.APPROVED || e.status === STATUS.PENDING);
-  const projects = [...new Set(counted.map((e) => e.project))];
+  const approved = entries.filter((e) => e.status === STATUS.APPROVED);
+  const projects = [...new Set(approved.map((e) => e.project))];
   const statusCounts = [STATUS.APPROVED, STATUS.PENDING, STATUS.REJECTED, STATUS.ARCHIVED]
     .map((st) => [st, entries.filter((e) => e.status === st).length])
     .filter(([, n]) => n > 0)
     .map(([st, n]) => `${st} ${n}`);
   const summary = [
     `*${mine[0][2] || email}* (${email})`,
-    `• 총 시간 (승인+대기): ${_hours(counted)}시간`,
-    `• 승인 시간: ${_hours(entries.filter((e) => e.status === STATUS.APPROVED))}시간`,
-    `• 프로젝트별: ${projects.map((p) => `${p} ${_hours(counted.filter((e) => e.project === p))}시간`).join(", ") || "-"}`,
+    `• 총 시간: ${_hours(approved)}시간`,
+    `• 프로젝트별: ${projects.map((p) => `${p} ${_hours(approved.filter((e) => e.project === p))}시간`).join(", ") || "-"}`,
     `• 상태: ${statusCounts.join(" · ")}`,
   ].join("\n");
 

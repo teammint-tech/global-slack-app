@@ -22,7 +22,7 @@ describe('overtime my-hour', () => {
     assert.strictEqual(lines[3], '| 2026-09-28 | Craver | C\\|1 | 18:00 ~ 19:30 | 대기 |');
   });
 
-  it('요약: 총/프로젝트별 시간은 반려·보관 제외, 상태별 건수', () => {
+  it('요약: 총/프로젝트별 시간은 승인 건만, 상태별 건수', () => {
     const r = (status, project, start, end) => [...row('2026-09-10', 'u@team-mint.io', status).slice(0, 3), project, 'n', 'c', 'T', start, end, '', '', '', '', '', status];
     const blocks = buildOvertimeMyHourBlocks([
       r('승인', 'Craver', '18:00', '20:00'),
@@ -32,9 +32,8 @@ describe('overtime my-hour', () => {
     ], 'u@team-mint.io', now);
     assert.strictEqual(blocks[1].text.text, [
       '*U* (u@team-mint.io)',
-      '• 총 시간 (승인+대기): 3.5시간',
-      '• 승인 시간: 2시간',
-      '• 프로젝트별: Craver 2시간, LG전자 1.5시간',
+      '• 총 시간: 2시간',
+      '• 프로젝트별: Craver 2시간',
       '• 상태: 승인 1 · 대기 1 · 반려 1 · 보관 1',
     ].join('\n'));
   });
