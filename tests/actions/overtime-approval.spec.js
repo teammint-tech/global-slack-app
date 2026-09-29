@@ -82,9 +82,10 @@ describe('overtime approval', () => {
     assert.strictEqual(channel, 'APPROVER');
     const [headline, card, divider, table] = blocks;
     assert.strictEqual(headline.type, 'section');
-    assert.strictEqual(headline.text.text, '*[초과근무] U님의 승인 요청이 도착했습니다*');
+    assert.strictEqual(headline.text.text, '*[초과근무] 승인 요청이 도착했습니다*');
     assert.strictEqual(card.type, 'card');
-    assert.strictEqual(card.title.text, '초과근무 승인 요청 · 2026-09-28');
+    assert.strictEqual(card.title.text, 'U (u@team-mint.io)');
+    assert.strictEqual(card.subtitle.text, '2026-09-28');
     assert.strictEqual(card.body.text, '2건 · 총 2.5시간');
     assert.deepStrictEqual(card.actions.map((a) => a.action_id), ['overtime_reject', 'overtime_approve']);
     assert.deepStrictEqual(JSON.parse(card.actions[0].value), { rows: [331, 332], requesterId: 'REQ' });

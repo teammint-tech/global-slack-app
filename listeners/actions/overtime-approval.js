@@ -135,11 +135,11 @@ const _reasonText = (reason) => `\n*반려 사유*\n${_quote(reason)}`;
 
 // 승인자에게 보이는 요청 문구 + 카드 + 표 (actions 없으면 결과 표시용)
 const _requestBlocks = (request, actions) => [
-  _headline(`${request.name}님의 승인 요청이 도착했습니다`),
+  _headline("승인 요청이 도착했습니다"),
   _card(
     {
-      title: `초과근무 승인 요청 · ${request.date}`,
-      subtitle: request.email,
+      title: `${request.name} (${request.email})`,
+      subtitle: request.date,
       body: _summary(request),
     },
     actions,
