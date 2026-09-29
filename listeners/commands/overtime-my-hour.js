@@ -18,7 +18,7 @@ const buildOvertimeMyHourBlocks = (rows, email, now = new Date()) => {
   const month = new Date(now.getTime() + 7 * 3600 * 1000).toISOString().slice(0, 7);
   const mine = rows
     .filter((r) => r[1]?.toLowerCase() === email.toLowerCase() && _date(r[0]).startsWith(month))
-    .sort((a, b) => _date(b[0]).localeCompare(_date(a[0])));
+    .sort((a, b) => _date(a[0]).localeCompare(_date(b[0])));
   if (mine.length === 0) return null;
 
   const table =
