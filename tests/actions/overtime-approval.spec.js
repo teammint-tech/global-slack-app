@@ -179,6 +179,9 @@ describe('overtime approval', () => {
     assert.strictEqual(dm.blocks[1].subtitle.text, '반려자: 호안');
     assert.ok(dm.blocks[3].text.startsWith('| 프로젝트'));
     assert.strictEqual(lastUpdate(client).text, '내가 반려했습니다.\n*반려 사유*\n> 시간 확인 필요');
+    const result = lastUpdate(client).blocks.at(-1);
+    assert.strictEqual(result.type, 'section');
+    assert.strictEqual(result.text.text, '내가 반려했습니다.\n*반려 사유*\n> 시간 확인 필요');
   });
 
   it('quotes every line of a multi-line rejection reason', async () => {

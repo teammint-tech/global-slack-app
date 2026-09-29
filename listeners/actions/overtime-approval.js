@@ -179,7 +179,8 @@ const _closeApprovalMessage = (client, { channel, ts }, request, resultText) =>
     text: resultText,
     blocks: [
       ..._requestBlocks(request),
-      { type: "context", elements: [{ type: "mrkdwn", text: resultText }] },
+      // context 블록은 인용(>)을 렌더링하지 않으므로 section 사용
+      { type: "section", text: { type: "mrkdwn", text: resultText } },
     ],
   });
 
