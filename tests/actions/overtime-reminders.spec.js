@@ -56,7 +56,7 @@ describe('overtime reminders', () => {
     assert.strictEqual(reminder.blocks[0].text.text, '*[초과근무] 24시간 동안 처리되지 않은 요청입니다*');
     assert.deepStrictEqual(JSON.parse(reminder.blocks[1].actions[1].value), { rows: [3, 4], requesterId: 'ID:b@team-mint.io' });
     assert.deepStrictEqual(archived.map((m) => m.channel), ['ID:c@team-mint.io', 'ID:e@team-mint.io']);
-    assert.strictEqual(archived[0].blocks[0].text.text, '*[초과근무] 신청이 48시간 내 처리되지 않아 보관되었습니다*');
+    assert.strictEqual(archived[0].blocks[0].text.text, '*[초과근무] U님의 신청이 48시간 내 처리되지 않아 보관되었습니다*');
   });
 
   it('reminds only once across the day checks, then still archives at 48h', async () => {

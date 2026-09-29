@@ -69,9 +69,9 @@ const _pendingRequests = (data) => {
 const _notifyArchived = (client, requesterId, request) =>
   client.chat.postMessage({
     channel: requesterId,
-    text: "[초과근무] 신청이 48시간 내 처리되지 않아 보관되었습니다",
+    text: `[초과근무] ${request.name}님의 신청이 48시간 내 처리되지 않아 보관되었습니다`,
     blocks: [
-      _headline("신청이 48시간 내 처리되지 않아 보관되었습니다"),
+      _headline(`${request.name}님의 신청이 48시간 내 처리되지 않아 보관되었습니다`),
       _card({
         title: `초과근무 신청 · ${request.date}`,
         subtitle: "처리 기한 초과",
