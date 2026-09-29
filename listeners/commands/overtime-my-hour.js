@@ -60,14 +60,21 @@ const buildOvertimeMyHourBlocks = (rows, email, now = new Date()) => {
   ];
 };
 
-const respondWithOvertimeMyHour = async ({ userId, respond, client, logger }) => {
+// targetEmail: 다른 사용자 조회 (ADMIN_EMAILS만 가능, /part-time my-hour와 동일)
+const respondWithOvertimeMyHour = async ({ userId, targetEmail, respond, client, logger }) => {
   try {
     const { user } = await client.users.info({ user: userId });
-    const email = user?.profile?.email;
-    if (!email) {
+    const callerEmail = user?.profile?.email;
+    if (!callerEmail) {
       await respond({ text: "이메일 주소를 불러올 수 없습니다.", response_type: "ephemeral" });
       return;
     }
+    const adminEmails = (process.env.ADMIN_EMAILS ?? "").split(",").map((e) => e.trim()).filter(Boolean);
+    if (targetEmail && !adminEmails.includes(callerEmail)) {
+      await respond({ text: "다른 사용자의 초과근무 기록을 조회할 권한이 없습니다.", response_type: "ephemeral" });
+      return;
+    }
+    const email = targetEmail || callerEmail;
     const rows = await sheetsClient.readSheetData(OVERTIME_SPREADSHEET_ID, `${OVERTIME_TAB}!A2:P`);
     const blocks = buildOvertimeMyHourBlocks(rows || [], email);
     await respond(

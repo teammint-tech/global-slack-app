@@ -57,8 +57,10 @@ const buildOvertimeProjectSelectionView = () => ({
 const timeEntryCommandCallback = async ({ ack, body, respond, client, logger }) => {
   try {
     await ack();
-    if (body.text?.trim() === 'my-hour') {
-      await respondWithOvertimeMyHour({ userId: body.user_id, respond, client, logger });
+    // /request-overtime my-hour [email]
+    const [sub, targetEmail] = body.text?.trim().split(/\s+/) ?? [];
+    if (sub === 'my-hour') {
+      await respondWithOvertimeMyHour({ userId: body.user_id, targetEmail, respond, client, logger });
       return;
     }
     await client.views.open({ trigger_id: body.trigger_id, view: buildOvertimeProjectSelectionView() });

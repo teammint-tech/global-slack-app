@@ -1,6 +1,7 @@
 import assert from 'node:assert';
 import { describe, it } from 'node:test';
-import { buildOvertimeMyHourBlocks } from '../../listeners/commands/overtime-my-hour.js';
+import sheetsClient from '../../utils/googleSheetsClient.js';
+import { buildOvertimeMyHourBlocks, respondWithOvertimeMyHour } from '../../listeners/commands/overtime-my-hour.js';
 
 const row = (date, email, status) =>
   [date, email, 'U', 'Craver', 'n', 'c', 'C|1', '오후 6:00:00', '19:30', '재택', 'x', 'ts', '1', '', status];
@@ -40,5 +41,33 @@ describe('overtime my-hour', () => {
 
   it('기록 없으면 null', () => {
     assert.strictEqual(buildOvertimeMyHourBlocks([row('2026-08-01', 'u@team-mint.io', '승인')], 'u@team-mint.io', now), null);
+  });
+});
+
+describe('overtime my-hour 관리자 조회', () => {
+  const run = async (callerEmail, targetEmail) => {
+    const sent = [];
+    sheetsClient.readSheetData = async () => [row('2026-09-10', 'other@team-mint.io', '승인')];
+    await respondWithOvertimeMyHour({
+      userId: 'U1',
+      targetEmail,
+      respond: async (m) => sent.push(m),
+      client: { users: { info: async () => ({ user: { profile: { email: callerEmail } } }) } },
+      logger: { error: () => {} },
+    });
+    return sent[0];
+  };
+
+  it('관리자가 아니면 거부', async () => {
+    process.env.ADMIN_EMAILS = 'admin@team-mint.io';
+    const res = await run('u@team-mint.io', 'other@team-mint.io');
+    assert.strictEqual(res.text, '다른 사용자의 초과근무 기록을 조회할 권한이 없습니다.');
+  });
+
+  it('관리자는 다른 사용자 기록 조회', async () => {
+    process.env.ADMIN_EMAILS = 'x@team-mint.io, admin@team-mint.io';
+    const res = await run('admin@team-mint.io', 'other@team-mint.io');
+    assert.ok(JSON.stringify(res).includes('other@team-mint.io'));
+    assert.ok(!JSON.stringify(res).includes('권한이 없습니다'));
   });
 });
