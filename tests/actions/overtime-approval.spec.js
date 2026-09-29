@@ -122,7 +122,7 @@ describe('overtime approval', () => {
 
     // 시트에서 복원한 표가 발송 시 표와 동일 ("오후 7:00:00" → "19:00")
     const { blocks, text } = lastUpdate(client);
-    assert.match(text, /^호안님이 승인했습니다/);
+    assert.match(text, /^내가 승인했습니다/);
     assert.ok(!('actions' in blocks[1]));
     assert.strictEqual(blocks[3].text, sent[3].text);
 
@@ -178,7 +178,7 @@ describe('overtime approval', () => {
     assert.strictEqual(dm.blocks[0].text.text, '*[초과근무] 신청이 반려되었습니다*\n*반려 사유*\n> 시간 확인 필요');
     assert.strictEqual(dm.blocks[1].subtitle.text, '반려자: 호안');
     assert.ok(dm.blocks[3].text.startsWith('| 프로젝트'));
-    assert.strictEqual(lastUpdate(client).text, '호안님이 반려했습니다.\n*반려 사유*\n> 시간 확인 필요');
+    assert.strictEqual(lastUpdate(client).text, '내가 반려했습니다.\n*반려 사유*\n> 시간 확인 필요');
   });
 
   it('quotes every line of a multi-line rejection reason', async () => {
@@ -202,6 +202,16 @@ describe('overtime approval', () => {
       assert.strictEqual(second.views.open.mock.callCount(), 0);
     }
     assert.deepStrictEqual(approval(331), ['호안', 'APPROVED', '']);
+  });
+
+  it('same approver clicking again sees 내가 instead of their name', async () => {
+    const client = makeClient('hoan@team-mint.io');
+    await submit(client, [331]);
+    await overtimeApprovalCallback({ ack: mock.fn(), body: clickBody('overtime_approve', [331]), client, logger });
+    for (const actionId of ['overtime_approve', 'overtime_reject']) {
+      await overtimeApprovalCallback({ ack: mock.fn(), body: clickBody(actionId, [331]), client, logger });
+      assert.strictEqual(lastUpdate(client).text, 'ℹ️ 내가 이미 처리한 요청입니다. (APPROVED)');
+    }
   });
 
   it('approver not in the map is saved with their Slack name', async () => {

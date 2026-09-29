@@ -84,8 +84,9 @@ const _quote = (text) =>
     .map((line) => `> ${line}`)
     .join("\n");
 
-const _handledText = ({ handledBy, status }) =>
-  `ℹ️ ${handledBy}님이 이미 처리한 요청입니다. (${status.toUpperCase()})`;
+// 시트에는 이름만 저장되므로 이름으로 본인 여부 판단
+const _handledText = ({ handledBy, status }, viewerName) =>
+  `ℹ️ ${handledBy === viewerName ? "내가" : `${handledBy}님이`} 이미 처리한 요청입니다. (${status.toUpperCase()})`;
 
 const _hours = (list) =>
   Number(
@@ -173,6 +174,12 @@ const _closeApprovalMessage = (client, { channel, ts }, request, resultText) =>
     ],
   });
 
+// 시트/메시지에는 이름만 기록. 맵에 없으면 (주석 처리된 승인자 등) Slack 이름 사용
+const _approverName = async (client, userId) => {
+  const { user } = await client.users.info({ user: userId });
+  return APPROVERS[user.profile.email] || user.profile.real_name || user.name;
+};
+
 // 승인/반려 확정: 상태 재확인 → 시트 N:P 기록 → 승인자 DM 갱신 → 신청자 DM
 const _decide = async ({
   client,
@@ -183,10 +190,7 @@ const _decide = async ({
   reason = "",
   message,
 }) => {
-  const { user } = await client.users.info({ user: approverId });
-  // 시트/메시지에는 이름만 기록. 맵에 없으면 (주석 처리된 승인자 등) Slack 이름 사용
-  const approverName =
-    APPROVERS[user.profile.email] || user.profile.real_name || user.name;
+  const approverName = await _approverName(client, approverId);
 
   const { request, decided } = await _loadRequest(rows);
   if (decided) {
@@ -194,7 +198,7 @@ const _decide = async ({
       client,
       message,
       request,
-      _handledText(decided),
+      _handledText(decided, approverName),
     );
     debugLog("Overtime approval skipped: already handled", {
       rows,
@@ -210,9 +214,8 @@ const _decide = async ({
     client,
     message,
     request,
-    (isApprove
-      ? `${approverName}님이 승인했습니다.`
-      : `${approverName}님이 반려했습니다.`) +
+    // 이 문구는 클릭한 승인자 본인 DM에만 표시됨
+    (isApprove ? "내가 승인했습니다." : "내가 반려했습니다.") +
       (isApprove ? "" : _reasonText(reason)),
   );
 
@@ -304,7 +307,7 @@ const overtimeApprovalCallback = async ({ ack, body, client, logger }) => {
         client,
         message,
         request,
-        _handledText(decided),
+        _handledText(decided, await _approverName(client, body.user.id)),
       );
       return;
     }
