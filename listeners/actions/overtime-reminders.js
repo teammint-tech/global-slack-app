@@ -66,35 +66,47 @@ const _pendingRequests = (data) => {
   return groups;
 };
 
-// 신청자 + 승인자 전원에게 보관 안내 DM (신청자가 승인자이기도 하면 1회만)
+const _archivedDm = (channel, text, card, request) => ({
+  channel,
+  text: `[초과근무] ${text}`,
+  blocks: [
+    _headline(text),
+    _card({ ...card, body: _summary(request) }),
+    { type: "divider" },
+    _entriesTable(request),
+  ],
+});
+
+// 보관 안내: 신청자용 1건 + 승인자마다 1건 (신청자가 승인자여도 역할별로 각각 발송)
 const _notifyArchived = async (client, requesterId, request) => {
-  const approverIds = await Promise.all(
-    Object.keys(APPROVERS).map((email) =>
-      client.users
-        .lookupByEmail({ email })
-        .then(({ user }) => user.id)
-        .catch((e) => debugLog(`Approver lookup failed: ${email}`, e)),
+  const messages = [
+    _archivedDm(
+      requesterId,
+      `${request.name}님의 신청이 48시간 내 처리되지 않아 보관되었습니다`,
+      { title: `초과근무 신청 · ${request.date}`, subtitle: "처리 기한 초과" },
+      request,
     ),
-  );
-  const text = `${request.name}님의 신청이 48시간 내 처리되지 않아 보관되었습니다`;
-  for (const channel of new Set([requesterId, ...approverIds.filter(Boolean)])) {
+  ];
+  for (const email of Object.keys(APPROVERS)) {
     try {
-      await client.chat.postMessage({
-        channel,
-        text: `[초과근무] ${text}`,
-        blocks: [
-          _headline(text),
-          _card({
-            title: `초과근무 신청 · ${request.date}`,
-            subtitle: "처리 기한 초과",
-            body: _summary(request),
-          }),
-          { type: "divider" },
-          _entriesTable(request),
-        ],
-      });
+      const { user } = await client.users.lookupByEmail({ email });
+      messages.push(
+        _archivedDm(
+          user.id,
+          `${request.name}님의 승인 요청이 48시간 내 처리되지 않아 보관되었습니다`,
+          { title: `${request.name} (${request.email})`, subtitle: request.date },
+          request,
+        ),
+      );
     } catch (e) {
-      debugLog(`Archived DM failed: ${channel}`, e);
+      debugLog(`Approver lookup failed: ${email}`, e);
+    }
+  }
+  for (const message of messages) {
+    try {
+      await client.chat.postMessage(message);
+    } catch (e) {
+      debugLog(`Archived DM failed: ${message.channel}`, e);
     }
   }
 };

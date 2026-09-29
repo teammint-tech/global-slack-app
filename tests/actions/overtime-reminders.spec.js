@@ -74,11 +74,15 @@ describe('overtime reminders', () => {
     assert.strictEqual(status(2), '보관');
   });
 
-  it('archived notice goes once to a submitter who is also an approver', async () => {
+  it('submitter who is also an approver gets both the submitter and approver notice', async () => {
     sheet = [row('hoan@team-mint.io', '2026.09.27  20:00:00')];
     const client = makeClient();
     await runOvertimeReminders({ client, now: NOW });
-    assert.deepStrictEqual(posts(client).map((m) => m.channel), ['ID:hoan@team-mint.io']);
+    const [submitter, approver] = posts(client);
+    assert.deepStrictEqual([submitter.channel, approver.channel], ['ID:hoan@team-mint.io', 'ID:hoan@team-mint.io']);
+    assert.strictEqual(submitter.blocks[0].text.text, '*[초과근무] U님의 신청이 48시간 내 처리되지 않아 보관되었습니다*');
+    assert.strictEqual(approver.blocks[0].text.text, '*[초과근무] U님의 승인 요청이 48시간 내 처리되지 않아 보관되었습니다*');
+    assert.strictEqual(approver.blocks[1].title.text, 'U (hoan@team-mint.io)');
   });
 
   it('does not merge rows from different people or far-apart submissions', async () => {
