@@ -4,12 +4,15 @@ import sheetsClient from "../../utils/googleSheetsClient.js";
 // ponytail: 테스트용 시트 하드코딩, 확정 후 env(GOOGLE_SPREADSHEET_ID_OVERTIME)로 교체
 const OVERTIME_SPREADSHEET_ID = "18dzqO31_ozzh0-AEuTx_ffcqnTWtC3nQxTgP5-YQhus";
 const OVERTIME_TAB = "'Overtime_260929'";
-// 승인자 이메일 → 이름. 여기 있는 승인자에게만 승인 요청 DM 발송 (주석 처리로 on/off)
-const APPROVERS = {
-  "jyj6070@team-mint.io": "윤지윤",
-  "sykwon@team-mint.io": "권세영",
-  // "hoan@team-mint.io": "호안",
-};
+// 승인자 이메일 → 이름. 여기 있는 승인자에게만 승인 요청 DM 발송
+// OVERTIME_APPROVERS_TEST=true 이면 호안에게만 발송 (테스트용)
+const APPROVERS =
+  process.env.OVERTIME_APPROVERS_TEST === "true"
+    ? { "hoan@team-mint.io": "호안" }
+    : {
+        "jyj6070@team-mint.io": "윤지윤",
+        "sykwon@team-mint.io": "권세영",
+      };
 
 // O열 저장 값 (한국어)
 const STATUS = {

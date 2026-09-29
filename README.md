@@ -55,6 +55,7 @@ The production Slack app has Socket Mode off, so `npm run dev` receives no event
 | `GOOGLE_TASK_CODES_SPREADSHEET_ID`, `GOOGLE_TASK_CODES_TAB_NAME` | Task code source |
 | `ADMIN_EMAILS` | Comma-separated emails allowed to query other users |
 | `TIME_ENTRY_NOTIFICATION_RECIPIENTS` | Slack user or channel IDs notified on submission |
+| `OVERTIME_APPROVERS_TEST` | `true` sends overtime approval DMs to hoan only instead of the real approvers |
 | `CRON_SECRET` | Bearer token for cron routes; all cron calls are rejected when unset |
 
 The overtime spreadsheet ID, tab, and approvers are hardcoded in `listeners/actions/overtime-approval.js`.
