@@ -1,0 +1,44 @@
+---
+name: overtime
+description: Flow, sheet layout, approval DMs and reminder/archive cron for /request-overtime. Use when changing or debugging overtime requests, approver DMs, approval statuses, the overtime Google Sheets tab, or the overtime reminder cron.
+---
+
+# /request-overtime
+
+## Flow
+Reuses the part-time modals with `mode: 'overtime'` in `private_metadata`.
+1. `listeners/commands/time-entry.js` - `buildOvertimeProjectSelectionView()` opens `project_selection_worktime_modal`. Shortcut: `listeners/shortcuts/overtime-request-shortcut.js`
+2. `project-selection-worktime.js` -> `task-code-selection.js` -> `worktime-entry-submission.js`. Overtime-only rules gated on mode: 3-day limit (`utils/overtimeDeadline.js`: VN UTC+7, calendar days, inclusive, future allowed), 사유 required, no part-time overlap check
+3. `listeners/views/overtime-confirmation-submission.js` (`overtime_confirmation_modal`) - one row per project/task (`appendTimeRecord` with `isOvertime`), row numbers parsed from `updates.updatedRange`, then `sendOvertimeApprovalDm()`. No retry guard yet (`ponytail:` note)
+4. `listeners/actions/overtime-approval.js` - approve/reject. Reject opens `overtime_reject_modal` (reason required). Status re-checked on click and on modal submit; the second approver sees `{name}님이 이미 처리한 요청입니다. (승인)`
+5. `listeners/actions/overtime-reminders.js` + `api/cron/overtime-reminders.js` - reminder/archive cron (below)
+
+## Config (in `overtime-approval.js`)
+- `OVERTIME_SPREADSHEET_ID`, `OVERTIME_TAB` hardcoded (currently test tab `'Overtime_260929'`, gid 224783620). Real tab `Overtime` (gid 0) not migrated yet; summary tab `정리` must count only 승인
+- `APPROVERS` map email -> name; only uncommented entries get DMs. Active: jyj6070 (윤지윤), sykwon (권세영); hoan (호안) commented out
+
+## Sheet layout (overtime tab, header is user-defined)
+A Date, B Email, C Name, D Project, E Project Name, F Project Code, G Task Code, H Start, I End, J Working Place, K OT Reason, L Created At (`'YYYY.MM.DD  HH:MM:SS` VN, text), M Working Duration (ARRAYFORMULA, never write), N Approver (name), O Approval Status, P Rejection Reason, Q Reminded At.
+- O values: 대기 / 승인 / 반려 / 보관. Old English rows (PENDING/APPROVED/REJECTED) are mapped by `LEGACY_STATUS`
+
+## DMs
+- Every DM: first block is a `section` status line `*[초과근무] ...*` (phone previews show the first text block, not `text`), then a `card` (summary), a `divider`, and a `markdown` table
+- Approver card: title `{name} ({email})`, subtitle date, buttons 반려 / 승인. Requester card: title `초과근무 신청 · {date}`, subtitle `승인자/반려자: {name}`
+- Card body = total, a line, hours per project; capped at 200 chars
+- After a click the message is rebuilt from sheet rows A:P, not from `body.message.blocks`
+- Result line after a click is a `section` (context blocks don't render `>` quotes): `내가 승인했습니다.` / `내가 반려했습니다.` + `*반려 사유*` quote
+
+## Reminder / archive cron
+- `vercel.json`: 4 daily crons at 08:00 / 11:30 / 13:00 / 18:00 VN (UTC `0 1`, `30 4`, `0 6`, `0 11`; Hobby = once a day per cron, up to 59 min late). Each is `/api/cron/overtime-reminders?at=...`
+- Each run reads A2:Q, groups 대기 rows into requests (consecutive rows + same email + Created At within 60s; no request ID column)
+- Age >= 24h and Q empty: one reminder DM to each approver with buttons, then write Q. Age >= 48h: O = 보관, DM to the requester (`{name}님의 신청이 48시간 내 처리되지 않아 보관되었습니다`) and a separate DM to each approver (`{name}님의 승인 요청이 ...`), both even if the requester is an approver
+- Clicking an archived request shows `48시간 내 처리되지 않아 보관된 요청입니다. (보관)` and writes nothing
+- Route requires `Authorization: Bearer ${CRON_SECRET}`; unset = every call 401
+
+## Slack limits that bit us
+- Card: body 200 chars, title/subtitle 150, max 3 buttons; over the limit Slack rejects the whole message
+- Markdown block: 12,000 chars per payload, `block_id` not kept
+- mrkdwn `*bold*` fails when the closing `*` is followed by Korean (`*호안*님`); bold the whole line instead. CommonMark `** text **` with inner spaces is not bold
+
+## Tests
+`tests/actions/overtime-approval.spec.js`, `tests/actions/overtime-reminders.spec.js`, `tests/views/overtime-deadline.spec.js`. Tests use an approver that is active in `APPROVERS`; update them when the map changes.
