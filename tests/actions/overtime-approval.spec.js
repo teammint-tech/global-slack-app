@@ -185,10 +185,13 @@ describe('overtime approval', () => {
     assert.strictEqual(result.text.text, '내가 반려했습니다.\n*반려 사유*\n> 시간 확인 필요');
   });
 
-  it('sends the decision with request details to every OT_REQUEST_RECEIVERS member', async () => {
+  it('sends the decision with request details to OT_REQUEST_RECEIVERS except the approver who clicked', async () => {
     for (const isApprove of [true, false]) {
       const client = makeClient();
-      client.users.lookupByEmail = mock.fn(async ({ email }) => ({ user: { id: `ID:${email}` } }));
+      // 클릭한 승인자(APPROVER) = jyj6070
+      client.users.lookupByEmail = mock.fn(async ({ email }) => ({
+        user: { id: email === 'jyj6070@team-mint.io' ? 'APPROVER' : `ID:${email}` },
+      }));
       await submit(client);
       const before = client.chat.postMessage.mock.callCount();
       if (isApprove) {
@@ -197,7 +200,10 @@ describe('overtime approval', () => {
         await overtimeRejectSubmissionCallback({ ack: mock.fn(), view: rejectView('시간 확인 필요'), body: { user: { id: 'APPROVER' } }, client, logger });
       }
       const notices = client.chat.postMessage.mock.calls.slice(before).map((c) => c.arguments[0]).filter((m) => m.channel !== 'REQ');
-      assert.deepStrictEqual(notices.map((m) => m.channel), OT_REQUEST_RECEIVERS.map((e) => `ID:${e}`));
+      assert.deepStrictEqual(
+        notices.map((m) => m.channel),
+        OT_REQUEST_RECEIVERS.filter((e) => e !== 'jyj6070@team-mint.io').map((e) => `ID:${e}`),
+      );
       assert.ok(OT_REQUEST_RECEIVERS.includes('ghjoe@team-mint.io'));
       const [headline, card, , table] = notices[0].blocks;
       assert.strictEqual(

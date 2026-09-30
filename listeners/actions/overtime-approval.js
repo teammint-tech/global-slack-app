@@ -229,13 +229,15 @@ const _approverName = async (client, userId) => {
   return APPROVER_NAMES[user.profile.email] || user.profile.real_name || user.name;
 };
 
-// 확정 알림: OT_REQUEST_RECEIVERS 전원에게 신청 내용과 결과 발송 (한 명 실패해도 나머지는 발송)
-const _notifyReceivers = async ({ client, request, approverName, isApprove, reason, subtitle }) => {
+// 확정 알림: OT_REQUEST_RECEIVERS에게 신청 내용과 결과 발송 (한 명 실패해도 나머지는 발송)
+// 처리한 승인자 본인은 DM이 "내가 승인했습니다."로 바뀌므로 제외
+const _notifyReceivers = async ({ client, request, approverId, approverName, isApprove, reason, subtitle }) => {
   const headline = `${approverName}님이 ${request.name}님의 신청을 ${isApprove ? "승인" : "반려"}했습니다`;
   const receivers = await getRequestReceivers();
   const results = await Promise.allSettled(
     receivers.map(async (email) => {
       const { user } = await client.users.lookupByEmail({ email });
+      if (user.id === approverId) return;
       await client.chat.postMessage({
         channel: user.id,
         text: `[초과근무] ${headline}`,
@@ -299,7 +301,7 @@ const _decide = async ({
   );
 
   const subtitle = `${isApprove ? "승인자" : "반려자"}: ${approverName}`;
-  await _notifyReceivers({ client, request, approverName, isApprove, reason, subtitle });
+  await _notifyReceivers({ client, request, approverId, approverName, isApprove, reason, subtitle });
 
   const headline = isApprove
     ? "신청이 승인되었습니다"
