@@ -65,11 +65,11 @@ Managed in Vercel Flags and evaluated per request, so changes apply without a re
 
 | Flag | Effect when on |
 |---|---|
-| `overtime-approvers-test` | Overtime approval DMs and reminders go to hoan only instead of the real approvers |
+| `overtime-test-mode` | Approval DMs, reminders, archive notices and decision notices go to hoan only instead of the real receivers |
 
 ```bash
-vercel flags enable overtime-approvers-test --environment production
-vercel flags disable overtime-approvers-test --environment production
+vercel flags enable overtime-test-mode --environment production
+vercel flags disable overtime-test-mode --environment production
 ```
 
 ## Deployment

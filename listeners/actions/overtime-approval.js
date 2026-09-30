@@ -11,25 +11,32 @@ const APPROVER_NAMES = {
   "sykwon@team-mint.io": "권세영",
   "hoan@team-mint.io": "호안",
 };
+// 승인 요청 DM(버튼) 수신자
 const DEFAULT_APPROVERS = ["jyj6070@team-mint.io", "sykwon@team-mint.io"];
-const TEST_APPROVERS = ["hoan@team-mint.io"];
+// 승인/반려 확정 알림 수신자 (클릭한 승인자 포함)
+const OT_REQUEST_RECEIVERS = [...DEFAULT_APPROVERS, "ghjoe@team-mint.io"];
+// 테스트 모드에서는 모든 승인자용 DM을 호안에게만 발송
+const TEST_RECEIVERS = ["hoan@team-mint.io"];
 
 // Vercel Flags 클라이언트 (Vercel에서는 OIDC 인증, 첫 evaluate 때 연결)
 const flags = createClient();
 
-// 승인 요청 DM 수신자. Vercel Flags `overtime-approvers-test`가 켜지면 호안에게만 발송
-// 요청마다 평가하므로 대시보드에서 바꾸면 재배포 없이 반영. 평가 실패 시 기본 승인자
-const getApprovers = async () => {
-  // node --test: 네트워크 연결 없이 기본 승인자
-  if (process.env.NODE_TEST_CONTEXT) return DEFAULT_APPROVERS;
+// Vercel Flags `overtime-test-mode`. 요청마다 평가하므로 대시보드에서 바꾸면 재배포 없이 반영
+// 평가 실패 시 false (실제 수신자에게 발송)
+const _isTestMode = async () => {
+  // node --test: 네트워크 연결 없이 실제 수신자
+  if (process.env.NODE_TEST_CONTEXT) return false;
   try {
-    const { value } = await flags.evaluate("overtime-approvers-test", false);
-    return value ? TEST_APPROVERS : DEFAULT_APPROVERS;
+    const { value } = await flags.evaluate("overtime-test-mode", false);
+    return value === true;
   } catch (error) {
-    debugLog("overtime-approvers-test flag evaluation failed", { error: error.message });
-    return DEFAULT_APPROVERS;
+    debugLog("overtime-test-mode flag evaluation failed", { error: error.message });
+    return false;
   }
 };
+
+const getApprovers = async () => ((await _isTestMode()) ? TEST_RECEIVERS : DEFAULT_APPROVERS);
+const getRequestReceivers = async () => ((await _isTestMode()) ? TEST_RECEIVERS : OT_REQUEST_RECEIVERS);
 
 // O열 저장 값 (한국어)
 const STATUS = {
@@ -222,7 +229,37 @@ const _approverName = async (client, userId) => {
   return APPROVER_NAMES[user.profile.email] || user.profile.real_name || user.name;
 };
 
-// 승인/반려 확정: 상태 재확인 → 시트 N:P 기록 → 승인자 DM 갱신 → 신청자 DM
+// 확정 알림: OT_REQUEST_RECEIVERS 전원에게 신청 내용과 결과 발송 (한 명 실패해도 나머지는 발송)
+const _notifyReceivers = async ({ client, request, approverName, isApprove, reason, subtitle }) => {
+  const headline = `${approverName}님이 ${request.name}님의 신청을 ${isApprove ? "승인" : "반려"}했습니다`;
+  const receivers = await getRequestReceivers();
+  const results = await Promise.allSettled(
+    receivers.map(async (email) => {
+      const { user } = await client.users.lookupByEmail({ email });
+      await client.chat.postMessage({
+        channel: user.id,
+        text: `[초과근무] ${headline}`,
+        blocks: [
+          _headline(headline, isApprove ? "" : _reasonText(reason)),
+          _card({
+            title: `${request.name} (${request.email})`,
+            subtitle: `${request.date} · ${subtitle}`,
+            body: _summary(request),
+          }),
+          { type: "divider" },
+          _entriesTable(request),
+        ],
+      });
+    }),
+  );
+  results.forEach((r, i) => {
+    if (r.status === "rejected") {
+      debugLog("Overtime decision notice failed", { email: receivers[i], error: r.reason?.message });
+    }
+  });
+};
+
+// 승인/반려 확정: 상태 재확인 → 시트 N:P 기록 → 승인자 DM 갱신 → 수신자 전원 확정 알림 → 신청자 DM
 const _decide = async ({
   client,
   rows,
@@ -261,10 +298,12 @@ const _decide = async ({
       (isApprove ? "" : _reasonText(reason)),
   );
 
+  const subtitle = `${isApprove ? "승인자" : "반려자"}: ${approverName}`;
+  await _notifyReceivers({ client, request, approverName, isApprove, reason, subtitle });
+
   const headline = isApprove
     ? "신청이 승인되었습니다"
     : "신청이 반려되었습니다";
-  const subtitle = `${isApprove ? "승인자" : "반려자"}: ${approverName}`;
   await client.chat.postMessage({
     channel: requesterId,
     text: `[초과근무] ${headline} (${subtitle})`,
@@ -435,7 +474,9 @@ const overtimeRejectSubmissionCallback = async ({
 export {
   OVERTIME_SPREADSHEET_ID,
   OVERTIME_TAB,
+  OT_REQUEST_RECEIVERS,
   getApprovers,
+  getRequestReceivers,
   STATUS,
   _status,
   _hhmm,

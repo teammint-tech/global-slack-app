@@ -5,6 +5,7 @@ import {
   overtimeApprovalCallback,
   overtimeRejectSubmissionCallback,
   sendOvertimeApprovalDm,
+  OT_REQUEST_RECEIVERS,
 } from '../../listeners/actions/overtime-approval.js';
 
 // 시트를 행 번호 → A:P 배열로 대체
@@ -182,6 +183,36 @@ describe('overtime approval', () => {
     const result = lastUpdate(client).blocks.at(-1);
     assert.strictEqual(result.type, 'section');
     assert.strictEqual(result.text.text, '내가 반려했습니다.\n*반려 사유*\n> 시간 확인 필요');
+  });
+
+  it('sends the decision with request details to every OT_REQUEST_RECEIVERS member', async () => {
+    for (const isApprove of [true, false]) {
+      const client = makeClient();
+      client.users.lookupByEmail = mock.fn(async ({ email }) => ({ user: { id: `ID:${email}` } }));
+      await submit(client);
+      const before = client.chat.postMessage.mock.callCount();
+      if (isApprove) {
+        await overtimeApprovalCallback({ ack: mock.fn(), body: clickBody('overtime_approve'), client, logger });
+      } else {
+        await overtimeRejectSubmissionCallback({ ack: mock.fn(), view: rejectView('시간 확인 필요'), body: { user: { id: 'APPROVER' } }, client, logger });
+      }
+      const notices = client.chat.postMessage.mock.calls.slice(before).map((c) => c.arguments[0]).filter((m) => m.channel !== 'REQ');
+      assert.deepStrictEqual(notices.map((m) => m.channel), OT_REQUEST_RECEIVERS.map((e) => `ID:${e}`));
+      assert.ok(OT_REQUEST_RECEIVERS.includes('ghjoe@team-mint.io'));
+      const [headline, card, , table] = notices[0].blocks;
+      assert.strictEqual(
+        headline.text.text,
+        isApprove
+          ? '*[초과근무] 윤지윤님이 U님의 신청을 승인했습니다*'
+          : '*[초과근무] 윤지윤님이 U님의 신청을 반려했습니다*\n*반려 사유*\n> 시간 확인 필요',
+      );
+      assert.strictEqual(card.title.text, 'U (u@team-mint.io)');
+      assert.strictEqual(card.subtitle.text, `2026-09-28 · ${isApprove ? '승인자' : '반려자'}: 윤지윤`);
+      assert.ok(!('actions' in card));
+      assert.ok(table.text.startsWith('| 프로젝트'));
+      sheet.set(331, sheetRow('Craver', 'C1', '18:00:00', '19:00', '리포트'));
+      sheet.set(332, sheetRow('LG전자', 'L1', '오후 7:00:00', '오후 8:30:00', '줄\n바꿈 | 파이프'));
+    }
   });
 
   it('quotes every line of a multi-line rejection reason', async () => {
