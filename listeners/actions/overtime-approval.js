@@ -184,9 +184,10 @@ const _card = ({ title, subtitle, body }, actions) => ({
 
 // 모바일 알림 미리보기는 카드가 아닌 첫 텍스트 블록을 보여주므로, 상태 문구를 맨 위 section에 둠
 // detail: 상태 문구 바로 아래에 붙는 내용 (반려 사유 등)
-const _headline = (text, detail = "") => ({
+// tag: 메시지 종류 표시 (기본 [초과근무], 확정 알림은 [초과근무 · 처리 확인])
+const _headline = (text, detail = "", tag = "초과근무") => ({
   type: "section",
-  text: { type: "mrkdwn", text: `*[초과근무] ${text}*${detail}` },
+  text: { type: "mrkdwn", text: `*[${tag}] ${text}*${detail}` },
 });
 
 const _reasonText = (reason) => `\n*반려 사유*\n${_quote(reason)}`;
@@ -229,20 +230,20 @@ const _approverName = async (client, userId) => {
   return APPROVER_NAMES[user.profile.email] || user.profile.real_name || user.name;
 };
 
-// 확정 알림: OT_REQUEST_RECEIVERS에게 신청 내용과 결과 발송 (한 명 실패해도 나머지는 발송)
-// 처리한 승인자 본인은 DM이 "내가 승인했습니다."로 바뀌므로 제외
-const _notifyReceivers = async ({ client, request, approverId, approverName, isApprove, reason, subtitle }) => {
+const CONFIRM_TAG = "초과근무 · 처리 확인";
+
+// 확정 알림: OT_REQUEST_RECEIVERS 전원에게 신청 내용과 결과 발송 (한 명 실패해도 나머지는 발송)
+const _notifyReceivers = async ({ client, request, approverName, isApprove, reason, subtitle }) => {
   const headline = `${approverName}님이 ${request.name}님의 신청을 ${isApprove ? "승인" : "반려"}했습니다`;
   const receivers = await getRequestReceivers();
   const results = await Promise.allSettled(
     receivers.map(async (email) => {
       const { user } = await client.users.lookupByEmail({ email });
-      if (user.id === approverId) return;
       await client.chat.postMessage({
         channel: user.id,
-        text: `[초과근무] ${headline}`,
+        text: `[${CONFIRM_TAG}] ${headline}`,
         blocks: [
-          _headline(headline, isApprove ? "" : _reasonText(reason)),
+          _headline(headline, isApprove ? "" : _reasonText(reason), CONFIRM_TAG),
           _card({
             title: `${request.name} (${request.email})`,
             subtitle: `${request.date} · ${subtitle}`,
@@ -301,7 +302,7 @@ const _decide = async ({
   );
 
   const subtitle = `${isApprove ? "승인자" : "반려자"}: ${approverName}`;
-  await _notifyReceivers({ client, request, approverId, approverName, isApprove, reason, subtitle });
+  await _notifyReceivers({ client, request, approverName, isApprove, reason, subtitle });
 
   const headline = isApprove
     ? "신청이 승인되었습니다"
