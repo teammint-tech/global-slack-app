@@ -93,9 +93,45 @@ const PROJECT_INFO = {
   },
   hana: {
     code: "MTN2601242",
-    name: "하나은행",
+    name: "하나은행_브랜딩",
     displayName: "THM_하나은행_하나은행_2601",
     taskCodeColumn: "hana",
+  },
+  gayeon: {
+    code: "MTM260701A",
+    name: "가연",
+    displayName: "MTM_가연결혼정보_가연_2607A",
+    taskCodeColumn: "gayeon",
+  },
+  craverJp: {
+    code: "MTM2604070",
+    name: "Craver_JP",
+    displayName: "MTM_크레이버코퍼레이션_SKIN1004JP_2604",
+    taskCodeColumn: "craverJp",
+  },
+  refit: {
+    code: "MTX2603110",
+    name: "Refit",
+    displayName: "MTX_팀민트_리핏_2603",
+    taskCodeColumn: "refit",
+  },
+  kakao: {
+    code: "MTN2605111",
+    name: "카카오_단골프로젝트",
+    displayName: "THM_함께만드는세상_카카오중소상공인_2605",
+    taskCodeColumn: "kakao",
+  },
+  mix: {
+    code: "MTX2501410",
+    name: "MIX",
+    displayName: "MTX_팀민트_MIX_2501",
+    taskCodeColumn: "mix",
+  },
+  teammintDev: {
+    code: "MTX260901A",
+    name: "Teammint_Development",
+    displayName: "MTX_팀민트_내부개발_2609A",
+    taskCodeColumn: "teammintDev",
   },
 };
 

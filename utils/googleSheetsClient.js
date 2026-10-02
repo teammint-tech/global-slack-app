@@ -600,49 +600,19 @@ class GoogleSheetsClient {
         throw new Error("Task codes spreadsheet ID is not configured");
       }
 
-      // A~F 열 읽기 (A=craver, B=lg, C=encar, D=globalTeam, E=outback, F=hana)
-      const range = `${tabName}!A:F`;
+      // A~L 열 읽기 (열 순서 = 아래 키 순서)
+      const keys = ["craver", "lg", "encar", "globalTeam", "outback", "hana", "gayeon", "craverJp", "refit", "kakao", "mix", "teammintDev"];
+      const range = `${tabName}!A:L`;
       const rows = await this.readSheetData(spreadsheetId, range);
 
-      if (rows.length === 0) {
-        console.warn("No task codes found in sheet");
-        return { craver: [], lg: [], encar: [], globalTeam: [], outback: [], hana: [] };
-      }
+      if (rows.length === 0) console.warn("No task codes found in sheet");
 
       // 헤더 없이 첫 번째 행부터 작업 코드 추출
-      const dataRows = rows;
-
-      const craverCodes = dataRows
-        .map((row) => row[0])
-        .filter((code) => code && code.trim() !== "");
-      const lgCodes = dataRows
-        .map((row) => row[1])
-        .filter((code) => code && code.trim() !== "");
-      const encarCodes = dataRows
-        .map((row) => row[2])
-        .filter((code) => code && code.trim() !== "");
-      const globalTeamCodes = dataRows
-        .map((row) => row[3])
-        .filter((code) => code && code.trim() !== "");
-      const outbackCodes = dataRows
-        .map((row) => row[4])
-        .filter((code) => code && code.trim() !== "");
-      const hanaCodes = dataRows
-        .map((row) => row[5])
-        .filter((code) => code && code.trim() !== "");
-
-      const taskCodes = {
-        craver: craverCodes,
-        lg: lgCodes,
-        encar: encarCodes,
-        globalTeam: globalTeamCodes,
-        outback: outbackCodes,
-        hana: hanaCodes,
-      };
-
-      console.log(
-        `Fetched task codes - Craver: ${craverCodes.length}, LG: ${lgCodes.length}, Encar: ${encarCodes.length}, GlobalTeam: ${globalTeamCodes.length}, Outback: ${outbackCodes.length}, Hana: ${hanaCodes.length}`,
+      const taskCodes = Object.fromEntries(
+        keys.map((key, i) => [key, rows.map((row) => row[i]).filter((code) => code && code.trim() !== "")]),
       );
+
+      console.log(`Fetched task codes - ${keys.map((k) => `${k}: ${taskCodes[k].length}`).join(", ")}`);
       return taskCodes;
     } catch (error) {
       console.error("Error fetching task codes:", error);
