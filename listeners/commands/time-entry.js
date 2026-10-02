@@ -1,9 +1,10 @@
-import { PROJECT_INFO, WORKING_PLACE_LABELS } from '../views/project-selection-worktime.js';
+import { WORKING_PLACE_LABELS } from '../views/project-selection-worktime.js';
+import sheetsClient from '../../utils/googleSheetsClient.js';
 import { OVERTIME_DEADLINE_MESSAGE } from '../../utils/overtimeDeadline.js';
 import { respondWithOvertimeMyHour } from './overtime-my-hour.js';
 
 // 파트타임과 같은 프로젝트 선택 모달을 overtime 모드로 연다 (이후 단계는 private_metadata.mode로 분기)
-const buildOvertimeProjectSelectionView = () => ({
+const buildOvertimeProjectSelectionView = (projects) => ({
   type: 'modal',
   callback_id: 'project_selection_worktime_modal',
   private_metadata: JSON.stringify({ mode: 'overtime' }),
@@ -44,8 +45,8 @@ const buildOvertimeProjectSelectionView = () => ({
         type: 'multi_static_select',
         action_id: 'selected_projects',
         placeholder: { type: 'plain_text', text: '프로젝트를 선택하세요' },
-        max_selected_items: Object.keys(PROJECT_INFO).length,
-        options: Object.entries(PROJECT_INFO).map(([key, info]) => ({
+        max_selected_items: Object.keys(projects).length,
+        options: Object.entries(projects).map(([key, info]) => ({
           text: { type: 'plain_text', text: info.name },
           value: key,
         })),
@@ -63,7 +64,7 @@ const timeEntryCommandCallback = async ({ ack, body, respond, client, logger }) 
       await respondWithOvertimeMyHour({ userId: body.user_id, targetEmail, respond, client, logger });
       return;
     }
-    await client.views.open({ trigger_id: body.trigger_id, view: buildOvertimeProjectSelectionView() });
+    await client.views.open({ trigger_id: body.trigger_id, view: buildOvertimeProjectSelectionView(await sheetsClient.getProjects()) });
     logger.info(`Overtime project selection modal opened by user ${body.user_id}`);
   } catch (error) {
     logger.error('Error opening overtime project selection modal:', error);

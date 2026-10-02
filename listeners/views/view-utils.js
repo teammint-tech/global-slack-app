@@ -1,5 +1,4 @@
 import {
-  PROJECT_INFO,
   WORKING_PLACE_LABELS,
 } from "./project-selection-worktime.js";
 
@@ -12,6 +11,7 @@ import {
  * @param {string} params.userEmail - User's email
  * @param {string} params.userName - User's name
  * @param {string} params.workingPlace - Working place value (remote/office)
+ * @param {Object} params.projects - Project map from sheetsClient.getProjects()
  * @param {string} [params.mode] - "overtime"이면 초과근무 요청용 (사유 필수, 기본 시작 시간 없음)
  * @returns {Object} Slack modal view definition
  */
@@ -25,10 +25,11 @@ const createWorktimeEntryView = ({
   bufferedEntries = [],
   previousEndTime,
   mode,
+  projects,
 }) => {
   const isOvertime = mode === "overtime";
   const currentPair = projectTaskCodePairs[currentPairIndex];
-  const projectInfo = PROJECT_INFO[currentPair.project];
+  const projectInfo = projects[currentPair.project] || { name: currentPair.project };
   const workingPlaceLabel = WORKING_PLACE_LABELS[workingPlace] || workingPlace;
 
   return {

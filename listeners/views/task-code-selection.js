@@ -1,7 +1,5 @@
-import {
-  PROJECT_INFO,
-  WORKING_PLACE_LABELS,
-} from "./project-selection-worktime.js";
+import { WORKING_PLACE_LABELS } from "./project-selection-worktime.js";
+import sheetsClient from "../../utils/googleSheetsClient.js";
 import { createWorktimeEntryView } from "./view-utils.js";
 
 /**
@@ -32,8 +30,9 @@ const taskCodeSelectionCallback = async ({
     const projectTaskCodePairs = [];
 
     selectedProjects.forEach((projectKey) => {
-      // Skip task code selection for GlobalTeam (auto-assign)
-      if (projectKey === "globalTeam") {
+      const blockId = `task_codes_${projectKey}`;
+      // 작업 코드가 없어 선택 블록이 없는 프로젝트 (e.g. GlobalTeam)
+      if (!formValues[blockId]) {
         projectTaskCodePairs.push({
           project: projectKey,
           taskCode: "",
@@ -41,7 +40,6 @@ const taskCodeSelectionCallback = async ({
         return;
       }
 
-      const blockId = `task_codes_${projectKey}`;
       const selectedTaskCodes =
         formValues[blockId]?.task_codes?.selected_options || [];
 
@@ -70,7 +68,7 @@ const taskCodeSelectionCallback = async ({
     // Get first pair info
     const firstPair = projectTaskCodePairs[0];
 
-    const projectInfo = PROJECT_INFO[firstPair.project];
+    const projects = await sheetsClient.getProjects();
     const workingPlaceLabel =
       WORKING_PLACE_LABELS[workingPlace] || workingPlace;
 
@@ -85,6 +83,7 @@ const taskCodeSelectionCallback = async ({
         userName,
         workingPlace,
         mode,
+        projects,
       }),
     });
 

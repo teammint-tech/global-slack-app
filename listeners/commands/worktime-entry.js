@@ -1,4 +1,3 @@
-import { PROJECT_INFO } from "../views/project-selection-worktime.js";
 import sheetsClient from "../../utils/googleSheetsClient.js";
 import debugLog from "../../utils/debugLogger.js";
 import { respondWithMyHour } from "./my-hour.js";
@@ -183,6 +182,8 @@ const worktimeEntryCommandCallback = async ({
       }
     }
 
+    const projects = await sheetsClient.getProjects();
+
     // Open the project selection modal (first step)
     await client.views.open({
       trigger_id: body.trigger_id,
@@ -268,8 +269,8 @@ const worktimeEntryCommandCallback = async ({
                 type: "plain_text",
                 text: "프로젝트를 선택하세요",
               },
-              max_selected_items: Object.keys(PROJECT_INFO).length,
-              options: Object.entries(PROJECT_INFO).map(([key, info]) => ({
+              max_selected_items: Object.keys(projects).length,
+              options: Object.entries(projects).map(([key, info]) => ({
                 text: {
                   type: "plain_text",
                   text: info.name,

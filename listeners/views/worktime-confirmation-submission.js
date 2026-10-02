@@ -1,6 +1,5 @@
 import debugLog from '../../utils/debugLogger.js';
 import sheetsClient from '../../utils/googleSheetsClient.js';
-import { PROJECT_INFO } from './project-selection-worktime.js';
 import { findDuplicateGroups, markRowsToDelete } from '../../utils/worktimeDuplicates.js';
 
 // 첫 제출 키를 30초간 기억 — 재시도 감지용 (인스턴스 내)
@@ -70,7 +69,7 @@ const worktimeConfirmationSubmissionCallback = async ({ ack, view, body, client 
     if (bufferedEntries.every((e) => _hasOverlap(existingEntries, e.startTime, e.endTime))) {
       debugLog('All entries already in Sheets — returning success', { submitKey });
       const summaryLines = bufferedEntries
-        .map((r, i) => `${i + 1}. ${PROJECT_INFO[r.projectKey]?.name || r.projectKey} - ${r.taskCode}  ${r.startTime}~${r.endTime}`)
+        .map((r, i) => `${i + 1}. ${r.project} - ${r.taskCode}  ${r.startTime}~${r.endTime}`)
         .join('\n');
       const resultText = `:확인1: *파트타임 근무 기록이 저장되었습니다!*\n\n*날짜:* ${createdDate}\n*제출 항목:*\n${summaryLines}`;
       await ack({ response_action: 'update', view: _makeResultView({ isAllSuccess: true, resultText }) });
@@ -117,12 +116,12 @@ const worktimeConfirmationSubmissionCallback = async ({ ack, view, body, client 
   const isAllSuccess = failedResults.length === 0;
   const summaryLines = uploadResults
     .filter((r) => r.success)
-    .map((r, i) => `${i + 1}. ${PROJECT_INFO[r.projectKey]?.name || r.projectKey} - ${r.taskCode}  ${r.startTime}~${r.endTime}`)
+    .map((r, i) => `${i + 1}. ${r.project} - ${r.taskCode}  ${r.startTime}~${r.endTime}`)
     .join('\n');
 
   const resultText = isAllSuccess
     ? `:확인1: *파트타임 근무 기록이 저장되었습니다!*\n\n*날짜:* ${createdDate}\n*제출 항목:*\n${summaryLines}`
-    : `*⚠️ 일부 항목 저장에 실패했습니다.*\n*성공:* ${successCount}건 / *실패:* ${failedResults.length}건\n\n*실패 항목:*\n${failedResults.map((f) => `- ${PROJECT_INFO[f.projectKey]?.name || f.projectKey} / ${f.taskCode}`).join('\n')}\n\n관리자에게 문의해주세요.`;
+    : `*⚠️ 일부 항목 저장에 실패했습니다.*\n*성공:* ${successCount}건 / *실패:* ${failedResults.length}건\n\n*실패 항목:*\n${failedResults.map((f) => `- ${f.project} / ${f.taskCode}`).join('\n')}\n\n관리자에게 문의해주세요.`;
 
   await ack({ response_action: 'update', view: _makeResultView({ isAllSuccess, resultText }) });
 
@@ -138,7 +137,7 @@ const worktimeConfirmationSubmissionCallback = async ({ ack, view, body, client 
     const recipients = process.env.TIME_ENTRY_NOTIFICATION_RECIPIENTS?.split(',') || [];
     const notificationText = uploadResults
       .filter((r) => r.success)
-      .map((r) => `- *${PROJECT_INFO[r.projectKey]?.name || r.projectKey}* / ${r.taskCode} (${r.startTime}~${r.endTime})`)
+      .map((r) => `- *${r.project}* / ${r.taskCode} (${r.startTime}~${r.endTime})`)
       .join('\n');
 
     for (const recipientId of recipients) {

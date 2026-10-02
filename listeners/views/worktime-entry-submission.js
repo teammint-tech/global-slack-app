@@ -1,6 +1,6 @@
 import debugLog from '../../utils/debugLogger.js';
 import sheetsClient from '../../utils/googleSheetsClient.js';
-import { PROJECT_INFO, WORKING_PLACE_LABELS } from './project-selection-worktime.js';
+import { WORKING_PLACE_LABELS } from './project-selection-worktime.js';
 import { createWorktimeEntryView } from './view-utils.js';
 
 // Dedup guard: locks (userId, pairIndex, startTime, endTime) for 3s to block double-clicks
@@ -152,7 +152,8 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
     const currentPair = projectTaskCodePairs[currentPairIndex];
     if (!currentPair) throw new Error(`Invalid pair index ${currentPairIndex}`);
 
-    const projectInfo = PROJECT_INFO[currentPair.project];
+    const projects = await sheetsClient.getProjects();
+    const projectInfo = projects[currentPair.project];
     const workingPlaceLabel = workingPlace ? WORKING_PLACE_LABELS[workingPlace] || workingPlace : 'N/A';
 
     // Buffer the entry — upload happens only after confirmation
@@ -187,6 +188,7 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
           bufferedEntries,
           previousEndTime: timeEnd,
           mode,
+          projects,
         }),
       });
       return;
@@ -194,7 +196,7 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
 
     // All pairs collected — show confirmation modal
     const summaryLines = bufferedEntries.map((e, i) =>
-      `${i + 1}. *${PROJECT_INFO[e.projectKey]?.name || e.projectKey}* / ${e.taskCode}  ${e.startTime} ~ ${e.endTime}`
+      `${i + 1}. *${e.project}* / ${e.taskCode}  ${e.startTime} ~ ${e.endTime}`
     ).join('\n');
 
     await ack({
