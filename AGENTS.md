@@ -1,6 +1,6 @@
 # AGENTS.md - Global TeamMint VN Slack App
 
-Slack app for Global TeamMint VN built with **@slack/bolt** v3 (Socket Mode locally, Vercel serverless in prod). Records part-time worktime and overtime in Google Sheets. Projects: Craver, LG, Encar, GlobalTeam.
+Slack app for Global TeamMint VN built with **@slack/bolt** v3 (Socket Mode locally, Vercel serverless in prod). Records part-time worktime and overtime in Google Sheets. The project list comes from a Google Sheet, not code (see Projects).
 
 ## Skills (load the one that matches the task)
 
@@ -16,6 +16,15 @@ Slack app for Global TeamMint VN built with **@slack/bolt** v3 (Socket Mode loca
 - `utils/googleSheetsClient.js` - singleton Sheets client (`readSheetData`, `appendTimeRecord`, `updateRange`, ...)
 - `utils/debugLogger.js` - `debugLog()` to console + `/tmp/slack_debug.log`
 - `tests/` - node:test specs, Sheets and Slack client mocked in each spec
+
+## Projects
+
+- `sheetsClient.getProjects()` reads `PJ CODE` tab (A=Project Code, B=Project Name, C=비고, D=Project) of spreadsheet `1lLSQjmIe4yjzB6JRWZ2v_0_BQFuB0ZZqTn8h3BK8Ahc` (env `GOOGLE_PROJECTS_SPREADSHEET_ID` / `GOOGLE_PROJECTS_TAB_NAME`). Returns `{ [Project]: { code, name, displayName } }`
+- Key is the column D name (e.g. `Craver`, `하나은행_브랜딩`); it is the Slack option value and `pair.project`. Duplicate names: the lower row wins (old codes stay above)
+- 5-minute in-memory cache per instance; on fetch failure the last good list is used. Sheet edits show up within 5 minutes, or on restart
+- `getTaskCodes(projectNames)` reads every cell of the task-code tab (`GOOGLE_TASK_CODES_*` env) and maps each code by its `<Project>_` prefix, longest name first (`Craver_JP_` beats `Craver_`). Column order does not matter; codes without a matching prefix are dropped
+- Projects with no task codes (e.g. GlobalTeam) skip the task-code step automatically
+- Adding a project = add a row in `PJ CODE` + task codes named `<Project>_...`; no code change
 
 ## Commands
 
