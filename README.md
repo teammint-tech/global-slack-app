@@ -11,7 +11,7 @@ Slack app that records part-time worktime and overtime in Google Sheets. Built o
 | `/part-time duplicate [email\|all]` | Find and remove duplicate entries. `email` and `all` are admin only |
 | `/part-time my-hour [email]` | This month's worktime. `email` is admin only |
 | `/request-overtime` | Submit an overtime request; approvers get a DM to approve or reject |
-| `/request-overtime my-hour [email]` | This month's overtime rows with approval status. `email` is admin only |
+| `/request-overtime my-hour [month]` | Your overtime rows with approval status for `month` (`YYYY-MM` or `M` for this year), default this month |
 
 Pending overtime requests get a reminder after 24h and are archived after 48h by a Vercel cron (`vercel.json`).
 

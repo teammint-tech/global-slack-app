@@ -1,7 +1,7 @@
 import { WORKING_PLACE_LABELS } from '../views/project-selection-worktime.js';
 import sheetsClient from '../../utils/googleSheetsClient.js';
 import { OVERTIME_DEADLINE_MESSAGE } from '../../utils/overtimeDeadline.js';
-import { respondWithOvertimeMyHour } from './overtime-my-hour.js';
+import { parseMonth, respondWithOvertimeMyHour } from './overtime-my-hour.js';
 
 // 파트타임과 같은 프로젝트 선택 모달을 overtime 모드로 연다 (이후 단계는 private_metadata.mode로 분기)
 const buildOvertimeProjectSelectionView = (projects) => ({
@@ -58,10 +58,17 @@ const buildOvertimeProjectSelectionView = (projects) => ({
 const timeEntryCommandCallback = async ({ ack, body, respond, client, logger }) => {
   try {
     await ack();
-    // /request-overtime my-hour [email]
-    const [sub, targetEmail] = body.text?.trim().split(/\s+/) ?? [];
+    // /request-overtime my-hour [month] [email] (순서 무관, "@" 있으면 email)
+    const [sub, ...args] = body.text?.trim().split(/\s+/) ?? [];
     if (sub === 'my-hour') {
-      await respondWithOvertimeMyHour({ userId: body.user_id, targetEmail, respond, client, logger });
+      const targetEmail = args.find((a) => a.includes('@'));
+      const monthArg = args.find((a) => !a.includes('@'));
+      const month = monthArg ? parseMonth(monthArg) : undefined;
+      if (month === null) {
+        await respond({ text: `월 형식이 올바르지 않습니다: ${monthArg} (예: 2026-10 또는 10)`, response_type: 'ephemeral' });
+        return;
+      }
+      await respondWithOvertimeMyHour({ userId: body.user_id, targetEmail, month, respond, client, logger });
       return;
     }
     await client.views.open({ trigger_id: body.trigger_id, view: buildOvertimeProjectSelectionView(await sheetsClient.getProjects()) });

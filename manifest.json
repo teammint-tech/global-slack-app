@@ -34,7 +34,7 @@
         "command": "/request-overtime",
         "url": "https://global-teammint-vn-slack-app.vercel.app/api/slack/events",
         "description": "초과근무 요청",
-        "usage_hint": "[my-hour [email]]",
+        "usage_hint": "[my-hour [month]]",
         "should_escape": false
       },
       {

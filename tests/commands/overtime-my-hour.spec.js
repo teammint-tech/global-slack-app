@@ -1,13 +1,13 @@
 import assert from 'node:assert';
 import { describe, it } from 'node:test';
 import sheetsClient from '../../utils/googleSheetsClient.js';
-import { buildOvertimeMyHourBlocks, respondWithOvertimeMyHour } from '../../listeners/commands/overtime-my-hour.js';
+import { buildOvertimeMyHourBlocks, parseMonth, respondWithOvertimeMyHour } from '../../listeners/commands/overtime-my-hour.js';
 
 const row = (date, email, status) =>
   [date, email, 'U', 'Craver', 'n', 'c', 'C|1', '오후 6:00:00', '19:30', '재택', 'x', 'ts', '1', '', status];
 
 describe('overtime my-hour', () => {
-  const now = new Date('2026-09-29T05:00:00Z');
+  const month = '2026-09';
 
   it('이번 달 본인 행만 날짜 오름차순 markdown 표로', () => {
     const blocks = buildOvertimeMyHourBlocks([
@@ -15,7 +15,7 @@ describe('overtime my-hour', () => {
       row('2026-09-28', 'u@team-mint.io', '대기'),
       row('2026-08-30', 'u@team-mint.io', '승인'),
       row('2026-09-10', 'other@team-mint.io', '승인'),
-    ], 'u@team-mint.io', now);
+    ], 'u@team-mint.io', month);
     const lines = blocks[2].text.split('\n');
     assert.strictEqual(blocks[2].type, 'markdown');
     assert.strictEqual(lines.length, 4);
@@ -30,7 +30,7 @@ describe('overtime my-hour', () => {
       r('대기', 'LG전자', '18:00', '19:30'),
       r('반려', 'Craver', '18:00', '22:00'),
       r('보관', 'Encar', '18:00', '22:00'),
-    ], 'u@team-mint.io', now);
+    ], 'u@team-mint.io', month);
     assert.strictEqual(blocks[1].text.text, [
       '*U* (u@team-mint.io)',
       '• 총 시간: 2시간',
@@ -41,15 +41,34 @@ describe('overtime my-hour', () => {
 
   it('8행씩 표를 나누고 표마다 헤더 반복', () => {
     const rows = Array.from({ length: 17 }, (_, i) => row(`2026-09-${String(i + 1).padStart(2, '0')}`, 'u@team-mint.io', '승인'));
-    const tables = buildOvertimeMyHourBlocks(rows, 'u@team-mint.io', now).slice(2);
+    const tables = buildOvertimeMyHourBlocks(rows, 'u@team-mint.io', month).slice(2);
     assert.deepStrictEqual(tables.map((t) => t.type), ['markdown', 'markdown', 'markdown']);
     assert.deepStrictEqual(tables.map((t) => t.text.split('\n').length - 2), [8, 8, 1]);
     assert.ok(tables.every((t) => t.text.startsWith('| 날짜 |')));
     assert.ok(tables[2].text.includes('2026-09-17'));
   });
 
+  it('지정한 월만', () => {
+    const blocks = buildOvertimeMyHourBlocks([
+      row('2026-08-30', 'u@team-mint.io', '승인'),
+      row('2026-09-28', 'u@team-mint.io', '승인'),
+    ], 'u@team-mint.io', '2026-08');
+    assert.strictEqual(blocks[0].text.text, '초과근무 기록 (2026-08)');
+    assert.ok(blocks[2].text.includes('2026-08-30'));
+    assert.ok(!blocks[2].text.includes('2026-09-28'));
+  });
+
+  it('parseMonth: YYYY-MM, YYYY.MM, M(올해), 형식 오류 null', () => {
+    const at = new Date('2026-09-29T05:00:00Z');
+    assert.strictEqual(parseMonth('2025-3', at), '2025-03');
+    assert.strictEqual(parseMonth('2025.12', at), '2025-12');
+    assert.strictEqual(parseMonth('8', at), '2026-08');
+    assert.strictEqual(parseMonth('13', at), null);
+    assert.strictEqual(parseMonth('oct', at), null);
+  });
+
   it('기록 없으면 null', () => {
-    assert.strictEqual(buildOvertimeMyHourBlocks([row('2026-08-01', 'u@team-mint.io', '승인')], 'u@team-mint.io', now), null);
+    assert.strictEqual(buildOvertimeMyHourBlocks([row('2026-08-01', 'u@team-mint.io', '승인')], 'u@team-mint.io', month), null);
   });
 });
 

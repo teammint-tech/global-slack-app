@@ -18,9 +18,18 @@ const _date = (d = "") => {
 const TABLE_ROWS = 8;
 const TABLE_HEADER = "| 날짜 | 프로젝트 | 작업 코드 | 시간 | 상태 |\n|---|---|---|---|---|\n";
 
-// 이번 달(VN 기준) 본인 초과근무 행(A:P) → markdown 표 블록, 없으면 null
-const buildOvertimeMyHourBlocks = (rows, email, now = new Date()) => {
-  const month = new Date(now.getTime() + 7 * 3600 * 1000).toISOString().slice(0, 7);
+// 이번 달(VN 기준) "YYYY-MM"
+const _currentMonth = (now = new Date()) => new Date(now.getTime() + 7 * 3600 * 1000).toISOString().slice(0, 7);
+
+// 월 인자 "2026-10", "2026.10", "2026/10", "10" (올해) → "2026-10", 형식 오류면 null
+const parseMonth = (arg, now = new Date()) => {
+  const m = arg.match(/^(?:(\d{4})[-./])?(\d{1,2})$/);
+  if (!m || +m[2] < 1 || +m[2] > 12) return null;
+  return `${m[1] ?? _currentMonth(now).slice(0, 4)}-${m[2].padStart(2, "0")}`;
+};
+
+// 해당 월 본인 초과근무 행(A:P) → markdown 표 블록, 없으면 null
+const buildOvertimeMyHourBlocks = (rows, email, month) => {
   const mine = rows
     .filter((r) => r[1]?.toLowerCase() === email.toLowerCase() && _date(r[0]).startsWith(month))
     .sort((a, b) => _date(a[0]).localeCompare(_date(b[0])));
@@ -69,7 +78,8 @@ const buildOvertimeMyHourBlocks = (rows, email, now = new Date()) => {
 };
 
 // targetEmail: 다른 사용자 조회 (ADMIN_EMAILS만 가능, /part-time my-hour와 동일)
-const respondWithOvertimeMyHour = async ({ userId, targetEmail, respond, client, logger }) => {
+// month: "YYYY-MM", 없으면 이번 달
+const respondWithOvertimeMyHour = async ({ userId, targetEmail, month = _currentMonth(), respond, client, logger }) => {
   try {
     const { user } = await client.users.info({ user: userId });
     const callerEmail = user?.profile?.email;
@@ -84,11 +94,11 @@ const respondWithOvertimeMyHour = async ({ userId, targetEmail, respond, client,
     }
     const email = targetEmail || callerEmail;
     const rows = await sheetsClient.readSheetData(OVERTIME_SPREADSHEET_ID, `${OVERTIME_TAB}!A2:P`);
-    const blocks = buildOvertimeMyHourBlocks(rows || [], email);
+    const blocks = buildOvertimeMyHourBlocks(rows || [], email, month);
     await respond(
       blocks
         ? { blocks, text: "초과근무 기록", response_type: "ephemeral" }
-        : { text: `이번 달 초과근무 기록이 없습니다. (${email})`, response_type: "ephemeral" },
+        : { text: `${month} 초과근무 기록이 없습니다. (${email})`, response_type: "ephemeral" },
     );
   } catch (error) {
     logger.error("Error fetching overtime records:", error);
@@ -99,4 +109,4 @@ const respondWithOvertimeMyHour = async ({ userId, targetEmail, respond, client,
   }
 };
 
-export { buildOvertimeMyHourBlocks, respondWithOvertimeMyHour };
+export { buildOvertimeMyHourBlocks, parseMonth, respondWithOvertimeMyHour };
