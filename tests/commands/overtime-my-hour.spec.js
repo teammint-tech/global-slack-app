@@ -1,6 +1,7 @@
 import assert from 'node:assert';
 import { describe, it } from 'node:test';
 import sheetsClient from '../../utils/googleSheetsClient.js';
+import { timeEntryCommandCallback } from '../../listeners/commands/time-entry.js';
 import { buildOvertimeMyHourBlocks, parseMonth, respondWithOvertimeMyHour } from '../../listeners/commands/overtime-my-hour.js';
 
 const row = (date, email, status) =>
@@ -9,7 +10,7 @@ const row = (date, email, status) =>
 describe('overtime my-hour', () => {
   const month = '2026-09';
 
-  it('이번 달 본인 행만 날짜 오름차순 markdown 표로', () => {
+  it('지정 월 본인 행만 날짜 오름차순 markdown 표로', () => {
     const blocks = buildOvertimeMyHourBlocks([
       row('2026. 9. 3', 'U@team-mint.io', 'APPROVED'),
       row('2026-09-28', 'u@team-mint.io', '대기'),
@@ -58,11 +59,13 @@ describe('overtime my-hour', () => {
     assert.ok(!blocks[2].text.includes('2026-09-28'));
   });
 
-  it('parseMonth: YYYY-MM, YYYY.MM, M(올해), 형식 오류 null', () => {
+  it('parseMonth: YYYY-MM, YYYY.MM, M(최근 그 달), 형식 오류 null', () => {
     const at = new Date('2026-09-29T05:00:00Z');
     assert.strictEqual(parseMonth('2025-3', at), '2025-03');
     assert.strictEqual(parseMonth('2025.12', at), '2025-12');
     assert.strictEqual(parseMonth('8', at), '2026-08');
+    assert.strictEqual(parseMonth('9', at), '2026-09');
+    assert.strictEqual(parseMonth('12', new Date('2027-01-05T05:00:00Z')), '2026-12');
     assert.strictEqual(parseMonth('13', at), null);
     assert.strictEqual(parseMonth('oct', at), null);
   });
@@ -79,6 +82,7 @@ describe('overtime my-hour 관리자 조회', () => {
     await respondWithOvertimeMyHour({
       userId: 'U1',
       targetEmail,
+      month: '2026-09',
       respond: async (m) => sent.push(m),
       client: { users: { info: async () => ({ user: { profile: { email: callerEmail } } }) } },
       logger: { error: () => {} },
@@ -95,7 +99,23 @@ describe('overtime my-hour 관리자 조회', () => {
   it('관리자는 다른 사용자 기록 조회', async () => {
     process.env.ADMIN_EMAILS = 'x@team-mint.io, admin@team-mint.io';
     const res = await run('admin@team-mint.io', 'other@team-mint.io');
+    assert.ok(res.blocks, 'table blocks expected');
+    assert.ok(JSON.stringify(res.blocks).includes('2026-09-10'));
     assert.ok(JSON.stringify(res).includes('other@team-mint.io'));
     assert.ok(!JSON.stringify(res).includes('권한이 없습니다'));
   });
+});
+
+describe('/request-overtime my-hour 인자 검사', () => {
+  const run = async (text) => {
+    const sent = [];
+    await timeEntryCommandCallback({ ack: async () => {}, body: { text, user_id: 'U1' }, respond: async (m) => sent.push(m), client: {}, logger: { error: () => {}, info: () => {} } });
+    return sent[0]?.text ?? '';
+  };
+
+  for (const text of ['my-hour 10 11', 'my-hour 10 foo', 'my-hour 13', 'my-hour <@U123|name>', 'my-hour a@x.io b@x.io']) {
+    it(`사용법 안내: ${text}`, async () => {
+      assert.ok((await run(text)).startsWith('사용법:'));
+    });
+  }
 });

@@ -21,11 +21,15 @@ const TABLE_HEADER = "| 날짜 | 프로젝트 | 작업 코드 | 시간 | 상태 
 // 이번 달(VN 기준) "YYYY-MM"
 const _currentMonth = (now = new Date()) => new Date(now.getTime() + 7 * 3600 * 1000).toISOString().slice(0, 7);
 
-// 월 인자 "2026-10", "2026.10", "2026/10", "10" (올해) → "2026-10", 형식 오류면 null
+// 월 인자 "2026-10", "2026.10", "2026/10", "10" → "2026-10", 형식 오류면 null
+// 연도 없는 월은 가장 최근의 그 달 (1월에 "12" → 작년 12월)
 const parseMonth = (arg, now = new Date()) => {
   const m = arg.match(/^(?:(\d{4})[-./])?(\d{1,2})$/);
   if (!m || +m[2] < 1 || +m[2] > 12) return null;
-  return `${m[1] ?? _currentMonth(now).slice(0, 4)}-${m[2].padStart(2, "0")}`;
+  const month = m[2].padStart(2, "0");
+  if (m[1]) return `${m[1]}-${month}`;
+  const [year, current] = _currentMonth(now).split("-");
+  return `${month > current ? +year - 1 : year}-${month}`;
 };
 
 // 해당 월 본인 초과근무 행(A:P) → markdown 표 블록, 없으면 null
