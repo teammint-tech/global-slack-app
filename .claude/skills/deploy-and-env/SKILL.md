@@ -13,6 +13,9 @@ description: Vercel deployment, environment variables, cron auth, and how to tes
 - Env vars apply only to new deployments; redeploy after `vercel env add`
 - Logs: `vercel logs --since 30m --json` (filter by `requestPath`)
 
+## Slack manifest
+- `manifest.json` changes (`usage_hint`, command descriptions, scopes) do not reach Slack on deploy: paste the manifest into the Slack app config (App Manifest page) after the change ships
+
 ## Env vars
 - Slack: `SLACK_BOT_TOKEN`, `SLACK_SIGNING_SECRET`, `SLACK_APP_TOKEN` (Socket Mode), `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET` (OAuth)
 - Google: `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY`, `GOOGLE_SPREADSHEET_ID_WORKTIME`, `GOOGLE_SPREADSHEET_ID_OVERTIME`, `GOOGLE_WORKTIME_SPREADSHEET_ID` (my-hour), `GOOGLE_WORKTIME_TAB_NAME` (default "Worktime")
