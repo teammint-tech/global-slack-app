@@ -90,7 +90,7 @@ const createWorktimeEntryView = ({
         type: "section",
         text: {
           type: "mrkdwn",
-          text: `${stepLine}*프로젝트:* ${projectInfo.displayName || projectInfo.name}\n*작업 코드:* ${currentPair.taskCode}\n*날짜:* ${createdDate}\n*근무 장소:* ${workingPlaceLabel}`,
+          text: `${stepLine}◆ *프로젝트:* ${projectInfo.displayName || projectInfo.name}\n# *작업 코드:* ${currentPair.taskCode}\n◷ *날짜:* ${createdDate}\n⌂ *근무 장소:* ${workingPlaceLabel}`,
         },
       },
       ...bufferedBlocks,
