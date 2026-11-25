@@ -2,6 +2,7 @@ import debugLog from '../../utils/debugLogger.js';
 import sheetsClient from '../../utils/googleSheetsClient.js';
 import { WORKING_PLACE_LABELS } from './project-selection-worktime.js';
 import { createWorktimeEntryView } from './view-utils.js';
+import { getOverlapError, toMinutes } from '../../utils/worktimeOverlap.js';
 
 // Dedup guard: locks (userId, pairIndex, startTime, endTime) for 3s to block double-clicks
 const _inFlight = new Map();
@@ -12,48 +13,6 @@ const _acquireSubmit = (key) => {
   _inFlight.set(key, true);
   setTimeout(() => _inFlight.delete(key), DEDUPE_TTL_MS);
   return true;
-};
-
-// "HH:MM" or Korean sheet format "오전 H:MM:SS" / "오후 H:MM:SS" -> minutes as integer
-const _toMinutes = (t) => {
-  if (!t) return 0;
-  const koMatch = t.match(/^(오전|오후)\s+(\d{1,2}):(\d{2})/);
-  if (koMatch) {
-    const isPm = koMatch[1] === '오후';
-    let h = Number(koMatch[2]);
-    const min = Number(koMatch[3]);
-    if (isPm && h !== 12) h += 12;
-    if (!isPm && h === 12) h = 0;
-    return h * 60 + min;
-  }
-  const [h, m] = t.split(':').map(Number);
-  return h * 60 + m;
-};
-
-// Returns overlapping records from existingRecords for [newStart, newEnd)
-const _getOverlaps = (existingRecords, newStart, newEnd) => {
-  const s = _toMinutes(newStart);
-  const e = _toMinutes(newEnd);
-  return existingRecords.filter(({ startTime, endTime }) => {
-    const es = _toMinutes(startTime);
-    const ee = _toMinutes(endTime);
-    return s < ee && e > es;
-  });
-};
-
-// Korean sheet time "오전/오후 H:MM:SS" -> "HH:MM"
-const _fmtTime = (t) => {
-  if (!t) return '--:--';
-  const ko = t.match(/^(오전|오후)\s+(\d{1,2}):(\d{2})/);
-  if (ko) {
-    const isPm = ko[1] === '오후';
-    let h = Number(ko[2]);
-    const m = Number(ko[3]);
-    if (isPm && h !== 12) h += 12;
-    if (!isPm && h === 12) h = 0;
-    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-  }
-  return t.substring(0, 5);
 };
 
 const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger }) => {
@@ -96,7 +55,7 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
 
     // Guard: block negative or zero duration (wrong AM/PM selection)
     if (timeStart && timeEnd) {
-      const durationMinutes = _toMinutes(timeEnd) - _toMinutes(timeStart);
+      const durationMinutes = toMinutes(timeEnd) - toMinutes(timeStart);
       if (durationMinutes <= 0) {
         await ack({
           response_action: 'errors',
@@ -128,15 +87,15 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
           return;
         }
       }
-      const overlaps = _getOverlaps([...existingEntries, ...bufferedEntries], timeStart, timeEnd).slice(-10);
-      if (overlaps.length > 0) {
-        const lines = overlaps.map((r) => `• ${_fmtTime(r.startTime)}~${_fmtTime(r.endTime)}  ${r.taskCode}`).join('\n');
-        await ack({
-          response_action: 'errors',
-          errors: {
-            time_end_block: `이미 ${createdDate}에 겹치는 기록이 있습니다:\n${lines}`,
-          },
-        });
+      const overlapError = getOverlapError({
+        savedEntries: existingEntries,
+        bufferedEntries,
+        timeStart,
+        timeEnd,
+        createdDate,
+      });
+      if (overlapError) {
+        await ack({ response_action: 'errors', errors: { time_end_block: overlapError } });
         return;
       }
     }
