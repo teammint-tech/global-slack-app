@@ -10,10 +10,10 @@ Entry point: `listeners/commands/worktime-entry.js` (subcommand from `body.text`
 ## Entry flow (`/part-time`)
 1. `worktime-entry.js` opens `project_selection_worktime_modal`
 2. `listeners/views/project-selection-worktime.js` - project/date/place. Projects and task codes come from Sheets (`getProjects()`, `getTaskCodes()`, see AGENTS.md Projects); only `WORKING_PLACE_LABELS` lives here
-3. `listeners/views/task-code-selection.js` - task code per project (projects without codes skip this step)
+3. `listeners/views/task-code-selection.js` - task code per project (projects without codes skip this step). The multi-select `hint` (set in `project-selection-worktime.js`) tells users each selected code gets its own time entry; users missed this before
 4. `listeners/views/worktime-entry-submission.js` - times per project/task, upload to Sheets. Overlap check and its two messages (saved sheet row vs earlier entry in this request) live in `utils/worktimeOverlap.js`
 5. `listeners/views/worktime-confirmation-submission.js` - confirmation + automatic duplicate cleanup; `_submitted` map guards against Slack retries
-6. `listeners/views/view-utils.js` - `createWorktimeEntryView()`; from the second task code on it lists the entries already entered in this request
+6. `listeners/views/view-utils.js` - `createWorktimeEntryView()`, one modal per project/task pair. Detail lines are prefixed ◆ 프로젝트 / # 작업 코드 / ◷ 날짜 / ⌂ 근무 장소 (not emoji). With 2+ pairs: a `*작업 코드 n/total*` line on top, a `다음에 입력할 작업 코드` list, and submit reads `다음 (n/total)` until the last pair (`제출`); a single pair shows none of these. From the second pair on it also lists the entries already entered in this request
 
 These modals are shared with `/request-overtime` (`mode: 'overtime'` in `private_metadata`). Keep overtime-only rules gated on mode; see the `overtime` skill.
 
