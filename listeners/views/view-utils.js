@@ -32,6 +32,19 @@ const createWorktimeEntryView = ({
   const projectInfo = projects[currentPair.project] || { name: currentPair.project };
   const workingPlaceLabel = WORKING_PLACE_LABELS[workingPlace] || workingPlace;
 
+  // 같은 신청에서 앞서 입력한 항목 (시간 겹침 방지용 안내)
+  const bufferedBlocks = bufferedEntries.length > 0
+    ? [{
+        type: "context",
+        elements: [{
+          type: "mrkdwn",
+          text: `*이번 신청에 입력한 항목:*\n${bufferedEntries
+            .map((e) => `• ${e.startTime}~${e.endTime}  ${e.taskCode}`)
+            .join("\n")}`,
+        }],
+      }]
+    : [];
+
   return {
     type: "modal",
     callback_id: "worktime_entry_modal",
@@ -57,6 +70,7 @@ const createWorktimeEntryView = ({
           text: `*프로젝트:* ${projectInfo.displayName || projectInfo.name}\n*작업 코드:* ${currentPair.taskCode}\n*날짜:* ${createdDate}\n*근무 장소:* ${workingPlaceLabel}`,
         },
       },
+      ...bufferedBlocks,
       { type: "divider" },
       {
         type: "input",
