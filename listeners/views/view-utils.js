@@ -32,6 +32,26 @@ const createWorktimeEntryView = ({
   const projectInfo = projects[currentPair.project] || { name: currentPair.project };
   const workingPlaceLabel = WORKING_PLACE_LABELS[workingPlace] || workingPlace;
 
+  // 작업 코드를 여러 개 고르면 코드마다 이 화면이 차례로 열림 → 진행 단계 표시
+  const totalPairs = projectTaskCodePairs.length;
+  const isMultiStep = totalPairs > 1;
+  const isLastPair = currentPairIndex >= totalPairs - 1;
+  const stepLine = isMultiStep
+    ? `*작업 코드 ${currentPairIndex + 1}/${totalPairs}* (코드마다 시간을 하나씩 입력합니다)\n`
+    : "";
+  const upcomingPairs = projectTaskCodePairs.slice(currentPairIndex + 1);
+  const upcomingBlocks = upcomingPairs.length > 0
+    ? [{
+        type: "context",
+        elements: [{
+          type: "mrkdwn",
+          text: `*다음에 입력할 작업 코드:*\n${upcomingPairs
+            .map((p) => `• ${p.taskCode || projects[p.project]?.displayName || p.project}`)
+            .join("\n")}`,
+        }],
+      }]
+    : [];
+
   // 같은 신청에서 앞서 입력한 항목 (시간 겹침 방지용 안내)
   const bufferedBlocks = bufferedEntries.length > 0
     ? [{
@@ -49,7 +69,10 @@ const createWorktimeEntryView = ({
     type: "modal",
     callback_id: "worktime_entry_modal",
     title: { type: "plain_text", text: isOvertime ? "초과근무 요청" : "파트타임 근무 기록" },
-    submit: { type: "plain_text", text: "제출" },
+    submit: {
+      type: "plain_text",
+      text: isLastPair ? "제출" : `다음 (${currentPairIndex + 1}/${totalPairs})`,
+    },
     close: { type: "plain_text", text: "취소" },
     private_metadata: JSON.stringify({
       projectTaskCodePairs,
@@ -67,10 +90,11 @@ const createWorktimeEntryView = ({
         type: "section",
         text: {
           type: "mrkdwn",
-          text: `*프로젝트:* ${projectInfo.displayName || projectInfo.name}\n*작업 코드:* ${currentPair.taskCode}\n*날짜:* ${createdDate}\n*근무 장소:* ${workingPlaceLabel}`,
+          text: `${stepLine}*프로젝트:* ${projectInfo.displayName || projectInfo.name}\n*작업 코드:* ${currentPair.taskCode}\n*날짜:* ${createdDate}\n*근무 장소:* ${workingPlaceLabel}`,
         },
       },
       ...bufferedBlocks,
+      ...upcomingBlocks,
       { type: "divider" },
       {
         type: "input",

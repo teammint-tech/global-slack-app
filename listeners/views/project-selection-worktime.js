@@ -107,6 +107,10 @@ const projectSelectionWorktimeCallback = async ({
           type: "plain_text",
           text: "작업 코드",
         },
+        hint: {
+          type: "plain_text",
+          text: "여러 개를 선택하면 다음 화면에서 작업 코드마다 시간을 하나씩 차례로 입력합니다.",
+        },
         element: {
           type: "multi_static_select",
           action_id: "task_codes",
