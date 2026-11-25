@@ -11,9 +11,9 @@ Entry point: `listeners/commands/worktime-entry.js` (subcommand from `body.text`
 1. `worktime-entry.js` opens `project_selection_worktime_modal`
 2. `listeners/views/project-selection-worktime.js` - project/date/place. Projects and task codes come from Sheets (`getProjects()`, `getTaskCodes()`, see AGENTS.md Projects); only `WORKING_PLACE_LABELS` lives here
 3. `listeners/views/task-code-selection.js` - task code per project (projects without codes skip this step)
-4. `listeners/views/worktime-entry-submission.js` - times per project/task, upload to Sheets
+4. `listeners/views/worktime-entry-submission.js` - times per project/task, upload to Sheets. Overlap check and its two messages (saved sheet row vs earlier entry in this request) live in `utils/worktimeOverlap.js`
 5. `listeners/views/worktime-confirmation-submission.js` - confirmation + automatic duplicate cleanup; `_submitted` map guards against Slack retries
-6. `listeners/views/view-utils.js` - `createWorktimeEntryView()`
+6. `listeners/views/view-utils.js` - `createWorktimeEntryView()`; from the second task code on it lists the entries already entered in this request
 
 These modals are shared with `/request-overtime` (`mode: 'overtime'` in `private_metadata`). Keep overtime-only rules gated on mode; see the `overtime` skill.
 
