@@ -1,42 +1,71 @@
-# AGENTS.md - Global TeamMint VN Slack App
+# AGENTS.md
 
-Slack app for Global TeamMint VN built with **@slack/bolt** v3 (Socket Mode locally, Vercel serverless in prod). Records part-time worktime and overtime in Google Sheets. The project list comes from a Google Sheet, not code (see Projects).
+Guidance for AI coding agents working in `global-slack-app`.
 
-## Skills (load the one that matches the task)
+## What this is
 
-- `part-time` - `/part-time` entry, edit, duplicate cleanup, my-hour
-- `overtime` - `/request-overtime`, approval DMs, reminder/archive cron, overtime sheet layout
-- `deploy-and-env` - Vercel deploy, env vars, local testing with Slack, cron auth
-- `landing-page` - Next.js landing page at `/`
+Slack app for Global TeamMint VN, built with **@slack/bolt** v3. It runs on Vercel serverless in prod (Socket Mode only for a separate local dev app). Staff record part-time worktime (`/part-time`) and request overtime (`/request-overtime`, with approver DMs and a reminder cron) into Google Sheets. The project list and task codes come from a Google Sheet, not code (see Projects). The repo root is also a Next.js landing page served at `/`.
 
 ## Layout
 
-- `app.js` (Socket Mode, local), `app-oauth.js` (OAuth/HTTP), `api/slack/events.js` (Vercel prod, Bolt + ExpressReceiver), `api/cron/` (Vercel cron routes)
-- `listeners/index.js` registers `commands/`, `views/`, `actions/`, `shortcuts/`, `events/`, `messages/`; each folder has an `index.js` that registers its handlers. New handlers must be added there
-- `utils/googleSheetsClient.js` - singleton Sheets client (`readSheetData`, `appendTimeRecord`, `updateRange`, ...)
-- `utils/debugLogger.js` - `debugLog()` to console + `/tmp/slack_debug.log`
-- `tests/` - node:test specs, Sheets and Slack client mocked in each spec
+| Path | Role |
+|---|---|
+| `api/slack/events.js` | Prod entry on Vercel: Bolt + `ExpressReceiver` with `processBeforeResponse: true`, so the HTTP reply goes out only after the whole handler ends (slow work after `ack()` still counts toward Slack's 3s) |
+| `api/cron/` | Vercel cron routes (overtime reminders), `Authorization: Bearer ${CRON_SECRET}` |
+| `app.js` / `app-oauth.js` | Local Socket Mode app / OAuth (HTTP) variant |
+| `listeners/index.js` | Registers `commands/`, `views/`, `actions/`, `shortcuts/`, `events/`, `messages/`. Each folder's `index.js` registers its handlers; a new handler must be added there |
+| `listeners/views/worktime-*`, `overtime-*` | Modal submissions. Part-time and overtime share the entry modals (`mode: 'overtime'` in `private_metadata`) |
+| `listeners/actions/overtime-approval.js` | Approve / reject, approver DMs, decision notices, overtime sheet config |
+| `utils/googleSheetsClient.js` | Singleton Sheets client (`readSheetData`, `appendTimeRecord`, `updateRange`, `getProjects`, `getTaskCodes`, ...) |
+| `utils/debugLogger.js` | `debugLog()` to console + `/tmp/slack_debug.log` |
+| `app/`, `public/`, `next.config.ts` | Next.js landing page |
+| `scripts/` | `repo-public.sh` / `repo-private.sh` (deploy window, see `gl-slack:deploy-and-env`), `post-message.sh` (post a channel notice as the bot, see `gl-slack:post-notice`), `lib/ui.sh` (shared step UI: spinner, ✓/✗ lines, confirm prompt) |
+| `tests/` | node:test specs; Sheets and the Slack client are mocked in each spec |
+| `manifest.json` | Slack app manifest. Changes don't reach Slack on deploy; paste it into the app config |
 
 ## Projects
 
-- `sheetsClient.getProjects()` reads `PJ CODE` tab (A=Project Code, B=Project Name, C=비고, D=Project) of spreadsheet `1lLSQjmIe4yjzB6JRWZ2v_0_BQFuB0ZZqTn8h3BK8Ahc` (env `GOOGLE_PROJECTS_SPREADSHEET_ID` / `GOOGLE_PROJECTS_TAB_NAME`). Returns `{ [Project]: { code, name, displayName } }`
+- `sheetsClient.getProjects()` reads the `PJ CODE` tab (A=Project Code, B=Project Name, C=비고, D=Project) of spreadsheet `1lLSQjmIe4yjzB6JRWZ2v_0_BQFuB0ZZqTn8h3BK8Ahc` (env `GOOGLE_PROJECTS_SPREADSHEET_ID` / `GOOGLE_PROJECTS_TAB_NAME`). Returns `{ [Project]: { code, name, displayName } }`
 - Key is the column D name (e.g. `Craver`, `하나은행_브랜딩`); it is the Slack option value and `pair.project`. Duplicate names: the lower row wins (old codes stay above)
 - 5-minute in-memory cache per instance; on fetch failure the last good list is used. Sheet edits show up within 5 minutes, or on restart
 - `getTaskCodes(projectNames)` reads every cell of the task-code tab (`GOOGLE_TASK_CODES_*` env) and maps each code by its `<Project>_` prefix, longest name first (`Craver_JP_` beats `Craver_`). Column order does not matter; codes without a matching prefix are dropped
 - Projects with no task codes (e.g. GlobalTeam) skip the task-code step automatically
 - Adding a project = add a row in `PJ CODE` + task codes named `<Project>_...`; no code change
 
+## Duplicate submissions
+
+Both submit paths guard against the same entry being saved twice, because a slow submit shows the user an error after 3s while the rows are already saved, and the user clicks again.
+
+- Part-time (`worktime-confirmation-submission.js`): in-memory retry key for 30s, plus a post-write cleanup that deletes newly appended duplicates
+- Overtime (`overtime-confirmation-submission.js`): reads the overtime tab before saving and skips entries already there as 대기/승인 (same date, email, task code, start, end); all-skipped shows success and sends no approval DM. Details in `gl-slack:overtime`
+
 ## Commands
 
 ```bash
-node --test 'tests/**/*.spec.js'   # all tests (no test script in package.json)
-npm run dev                        # local Slack app via nodemon (needs a Socket Mode app, see deploy-and-env)
+node --test 'tests/**/*.spec.js'   # all tests (no test script in package.json; run npm ci first)
+npm run dev                        # local Slack app via nodemon (needs a separate Socket Mode app, see gl-slack:deploy-and-env)
+npm run next:dev                   # landing page
+./scripts/post-message.sh <file.md>   # preview a channel notice, then a menu (see gl-slack:post-notice)
 ```
 
 ## Conventions
 
 - Code comments in Korean; user-facing Slack text in Korean
+- Terminal output of `scripts/` (step lines, prompts, warnings, `--help`) in English
 - Keep files around 200-300 lines; split before going past 300
 - Conventional commits: `feat(scope): lowercase subject` plus bullet points; no AI co-authored-by lines
 - Commit as soon as a feature is finished and tests pass, on the current branch (main is fine)
 - Never push: pushing main deploys to prod on Vercel. The user pushes
+- Never post to Slack channels yourself (`post-message.sh --send` / `--test`): give the user the command
+
+## Skills
+
+Task-specific procedures live in one skill, `.claude/skills/gl-slack/`, with a folder per topic (`<topic>/index.md`). `/gl-slack:<topic>` (from `.claude/commands/gl-slack/`) loads one directly. Load the matching topic before starting:
+
+| Situation | Skill |
+|---|---|
+| `/part-time` entry, edit, duplicate cleanup, my-hour, the Worktime sheet | `gl-slack:part-time` |
+| `/request-overtime`, approver DMs, approval statuses, overtime sheet tab, reminder/archive cron | `gl-slack:overtime` |
+| Vercel deploy and deploy window, env vars, cron auth, Slack manifest, local testing with Slack | `gl-slack:deploy-and-env` |
+| Next.js landing page at `/` | `gl-slack:landing-page` |
+| Post a notice (maintenance window, reminder) to a channel as the bot | `gl-slack:post-notice` |
