@@ -48,8 +48,8 @@ while [ $# -gt 0 ]; do
         --title-only|--no-thread) action=title ;;
         --reply|--reply-to)
             action=reply
-            case ${2:-} in ''|--*|*.md) ;; *) reply_to=$2; shift ;; esac ;;
-        --test) action=test; if [ -n "${2:-}" ] && [ "${2#--}" = "$2" ]; then test_user=$2; shift; fi ;;
+            case ${2:-} in ''|-*|*.md) ;; *) reply_to=$2; shift ;; esac ;;
+        --test) action=test; case ${2:-} in ''|-*|*.md) ;; *) test_user=$2; shift ;; esac ;;
         --channel) channel=${2:-}; shift ;;
         --env) env_file=${2:-}; shift ;;
         --yes|-y) assume_yes=1 ;;
@@ -87,7 +87,9 @@ parse_reply_target() {
         '') [ -n "$last_ts" ] || return 1; reply_ch=$last_ch reply_ts=$last_ts reply_link=$last_link ;;
         http*)
             reply_ch=$(printf '%s' "$reply_to" | sed -nE 's#.*/archives/([A-Z0-9]+)/p.*#\1#p')
-            reply_ts=$(printf '%s' "$reply_to" | sed -nE 's#.*/p([0-9]{10})([0-9]{6}).*#\1.\2#p')
+            # 스레드 답글의 링크는 ?thread_ts=<부모 ts> 를 가짐: 부모에 답글을 달아야 하므로 그것을 우선
+            reply_ts=$(printf '%s' "$reply_to" | sed -nE 's#.*[?&]thread_ts=([0-9]+\.[0-9]+).*#\1#p')
+            [ -n "$reply_ts" ] || reply_ts=$(printf '%s' "$reply_to" | sed -nE 's#.*/p([0-9]{10})([0-9]{6}).*#\1.\2#p')
             reply_link=$reply_to
             [ -n "$reply_ch" ] && [ -n "$reply_ts" ] || return 1 ;;
         *) reply_ch=$channel reply_ts=$reply_to reply_link='' ;;
@@ -131,7 +133,7 @@ resolve_mentions() { # 본문/스레드의 <@U…> 이름을 병렬로 조회해
     # wait 를 인자 없이 쓰면 스피너(백그라운드)까지 기다려 멈추므로 조회한 pid만 기다림
     dir=$(mktemp -d -t post-message-names.XXXXXX)
     for id in $(printf '%s' "$body$thread" | grep -oE '<@U[A-Z0-9]+>' | tr -d '<@>' | sort -u); do
-        (api_get users.info "user=$id" | jq -r '.user.profile.display_name // "" | if . == "" then empty else . end' >"$dir/$id") &
+        (api_get users.info "user=$id" | jq -r '[.user.profile.display_name, .user.real_name] | map(select(. != null and . != "")) | first // empty' >"$dir/$id") &
         pids="$pids $!"
     done
     for p in $pids; do wait "$p"; done
@@ -217,12 +219,12 @@ if [ -z "$action" ]; then
         i=1; for o in "${opts[@]}"; do printf '  %d) %s\n' "$i" "$o"; i=$((i + 1)); done
         read -r -p "What next? [1-${#opts[@]}] " n
         # 숫자가 아니면 취소 (set -u 에서 $((n - 1)) 이 글자를 변수로 읽어 멈추지 않게)
-        case $n in ''|*[!0-9]*) choice=Cancel ;; *) choice=${opts[$((n - 1))]:-Cancel} ;; esac
+        case $n in ''|*[!0-9]*|0) choice=Cancel ;; *) choice=${opts[$((n - 1))]:-Cancel} ;; esac
     fi
     case $choice in
         "Post thread reply under the posted title") action=reply ;;
         "Post title + thread reply"|"Post to channel") action=send ;;
-        "Post title only (reply later)") action=title ;;
+        "Post title only (reply later)") action=title; thread='' ;; # 답글은 나중에: 플레이스홀더 검사에서도 제외
         "Send test DM") action=test ;;
         *) cancelled ;;
     esac
