@@ -37,7 +37,7 @@ Slack app for Global TeamMint VN, built with **@slack/bolt** v3. It runs on Verc
 Both submit paths guard against the same entry being saved twice, because a slow submit shows the user an error after 3s while the rows are already saved, and the user clicks again.
 
 - Part-time (`worktime-confirmation-submission.js`): in-memory retry key for 30s, plus a post-write cleanup that deletes newly appended duplicates
-- Overtime (`overtime-confirmation-submission.js`): reads the overtime tab before saving and skips entries already there as 대기/승인 (same date, email, task code, start, end); all-skipped shows success and sends no approval DM. Details in `gl-slack:overtime`
+- Overtime (`overtime-confirmation-submission.js`): reads the last 500 rows of the overtime tab before saving and skips entries already there as 대기/승인 (same date, email, project, task code, start, end); all-skipped shows success and sends no approval DM. The slow part is also gone: rows are saved in one call and approver DMs go out after the reply (`waitUntil`). Details in `gl-slack:overtime`
 
 ## Commands
 
@@ -54,6 +54,7 @@ npm run next:dev                   # landing page
 - Terminal output of `scripts/` (step lines, prompts, warnings, `--help`) in English
 - Keep files around 200-300 lines; split before going past 300
 - Conventional commits: `feat(scope): lowercase subject` plus bullet points; no AI co-authored-by lines
+- After finishing a change, update the docs it affects before committing: the matching `gl-slack` topic and this file. Put them in the same commit
 - Commit as soon as a feature is finished and tests pass, on the current branch (main is fine)
 - Never push: pushing main deploys to prod on Vercel. The user pushes
 - Never post to Slack channels yourself (`post-message.sh --send` / `--test`): give the user the command
