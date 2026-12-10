@@ -1,19 +1,18 @@
 # scripts/ 공용 터미널 출력: 단계마다 스피너 → ✓/✗ 한 줄 (refit-crawler/scripts/deploy.sh 와 같은 모양)
 # 사용: . "$(dirname "$0")/lib/ui.sh" 후 step "title" 함수 args…, note, die, done_line, ask_yes
-# 호출하는 스크립트가 정하는 값: assume_yes (비어 있지 않으면 ask_yes 가 묻지 않음)
+# 호출하는 스크립트가 정하는 값: assume_yes (비어 있지 않으면 ask_yes 가 묻지 않음, force 인자는 예외)
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
     C_RESET=$'\e[0m' C_BOLD=$'\e[1m' C_DIM=$'\e[2m'
     C_OK=$'\e[32m' C_ERR=$'\e[31m' C_WARN=$'\e[33m' C_SPIN=$'\e[36m'
 else
     C_RESET='' C_BOLD='' C_DIM='' C_OK='' C_ERR='' C_WARN='' C_SPIN=''
 fi
-LOG=$(mktemp -t post-message.XXXXXX)
+LOG=$(mktemp -t "$(basename "$0" .sh).XXXXXX")
 spin_pid=''
 step_n=0
 step_t0=0
 step_note=''
 trap '[ -n "$spin_pid" ] && kill "$spin_pid" 2>/dev/null; rm -f "$LOG"' EXIT
-assume_yes=${assume_yes:-}
 
 elapsed() { if [ "$1" -ge 60 ]; then printf '%dm %02ds' $(($1 / 60)) $(($1 % 60)); else printf '%ds' "$1"; fi; }
 spin() {
@@ -44,8 +43,8 @@ done_line() { printf '\n%s%s%s (%s)%s\n%sㄴ%s%s\n\n' "$C_BOLD" "$C_OK" "$1" "$(
 cancelled() { printf '\n%sCancelled.%s\n\n' "$C_DIM" "$C_RESET"; exit 0; }
 is_tty() { [ -t 0 ] && [ -t 1 ]; }
 has_gum() { is_tty && command -v gum >/dev/null 2>&1; }
-ask_yes() { # ask_yes "질문" → 0: 예 (--yes 면 묻지 않음)
-    [ -z "$assume_yes" ] || return 0
+ask_yes() { # ask_yes "질문" [force] → 0: 예. 호출 쪽 assume_yes 가 있으면 묻지 않음, force 면 그래도 물음
+    [ -n "${2:-}" ] || [ -z "${assume_yes:-}" ] || return 0
     if has_gum; then gum confirm "$1"; else local a; read -r -p "$1 (y/N) " a; [ "$a" = y ] || [ "$a" = Y ]; fi
 }
 

@@ -22,10 +22,10 @@ Post a notice to a Slack channel as the bot: preview, then test DM or post.
   ./scripts/post-message.sh <message.md>                 preview, then pick from a menu
   ./scripts/post-message.sh <message.md> --test U123     send to U123's DM (mentions as plain @name)
   ./scripts/post-message.sh <message.md> --send          post the parent and its thread reply
-  ./scripts/post-message.sh <message.md> --title-only    post only the parent (reply later with --reply)
+  ./scripts/post-message.sh <message.md> --title-only    post only the parent (reply later with --reply; alias --no-thread)
   ./scripts/post-message.sh <message.md> --reply         post only the thread reply under the parent
                                                          last posted from this file
-  ./scripts/post-message.sh <message.md> --reply <ts|link>   ... under a given message
+  ./scripts/post-message.sh <message.md> --reply <ts|link>   ... under a given message (alias --reply-to)
 
 Options: --channel C123 (instead of the header), --env <file> (bot token file, default .env),
          --yes (skip the confirm prompt), POST_TEST_USER=U123 (skip the test DM prompt)
@@ -48,7 +48,7 @@ while [ $# -gt 0 ]; do
         --title-only|--no-thread) action=title ;;
         --reply|--reply-to)
             action=reply
-            if [ -n "${2:-}" ] && [ "${2#--}" = "$2" ] && [ "${2%.md}" = "$2" ]; then reply_to=$2; shift; fi ;;
+            case ${2:-} in ''|--*|*.md) ;; *) reply_to=$2; shift ;; esac ;;
         --test) action=test; if [ -n "${2:-}" ] && [ "${2#--}" = "$2" ]; then test_user=$2; shift; fi ;;
         --channel) channel=${2:-}; shift ;;
         --env) env_file=${2:-}; shift ;;
@@ -121,12 +121,13 @@ load_token() {
 check_bot() {
     local res; res=$(api auth.test '{}') || return 1
     BOT=$(printf '%s' "$res" | jq -r .user)
+    TEAM_URL=$(printf '%s' "$res" | jq -r .url)
     step_note="$BOT · $(printf '%s' "$res" | jq -r .team)"
 }
-resolve_mentions() { # 본문/스레드의 <@U…> → @이름 으로 바꾼 READABLE / READABLE_THREAD 생성 (그룹은 권한이 없어 ID 표시)
-    local id name n=0 miss=0 sep=$'\x1f' dir pids='' f p
-    READABLE="$body$sep$thread"
-    # 이름 조회는 병렬로. wait 를 인자 없이 쓰면 스피너(백그라운드)까지 기다려 멈추므로 조회한 pid만 기다림
+NAMES_SED='' # 멘션 → 이름 sed 식 (resolve_mentions 가 채움)
+resolve_mentions() { # 본문/스레드의 <@U…> 이름을 병렬로 조회해 NAMES_SED 에 모음
+    local id name n=0 miss=0 dir pids='' f p
+    # wait 를 인자 없이 쓰면 스피너(백그라운드)까지 기다려 멈추므로 조회한 pid만 기다림
     dir=$(mktemp -d -t post-message-names.XXXXXX)
     for id in $(printf '%s' "$body$thread" | grep -oE '<@U[A-Z0-9]+>' | tr -d '<@>' | sort -u); do
         (api_get users.info "user=$id" | jq -r '.user.profile.display_name // "" | if . == "" then empty else . end' >"$dir/$id") &
@@ -135,16 +136,16 @@ resolve_mentions() { # 본문/스레드의 <@U…> → @이름 으로 바꾼 REA
     for p in $pids; do wait "$p"; done
     for f in "$dir"/*; do
         [ -e "$f" ] || continue
-        id=${f##*/}; name=$(cat "$f")
+        id=${f##*/}; name=$(sed 's/[&|\\]/\\&/g' "$f")
         if [ -n "$name" ]; then n=$((n + 1)); else name="(unknown $id)"; miss=$((miss + 1)); fi
-        READABLE=${READABLE//"<@$id>"/@$name}
+        NAMES_SED="${NAMES_SED}s|<@$id>|@$name|g;"
     done
     rm -rf "$dir"
-    READABLE=$(printf '%s' "$READABLE" | sed -E 's/<!subteam\^[A-Z0-9]+\|@?([^>]+)>/@\1/g; s/<!subteam\^([A-Z0-9]+)>/@group(\1)/g; s/<!(here|channel|everyone)>/@\1/g')
-    READABLE_THREAD=${READABLE#*$sep}
-    READABLE=${READABLE%%$sep*}
     step_note="${n} users"
     [ $miss -eq 0 ] || { step_note="${step_note}, ${miss} not found"; return 1; }
+}
+readable() { # readable <글>: 멘션을 @이름 으로 (그룹은 권한이 없어 ID 표시)
+    printf '%s\n' "$1" | sed -E "${NAMES_SED}s/<!subteam\^[A-Z0-9]+\|@?([^>]+)>/@\1/g; s/<!subteam\^([A-Z0-9]+)>/@group(\1)/g; s/<!(here|channel|everyone)>/@\1/g"
 }
 post() { # post <채널> <본문> [스레드 ts] → POSTED_CH, POSTED_TS, LINK
     # 첫 줄이 "# 제목" 이면 "#" 을 그대로 둔 채 굵게(*# 제목*) 게시
@@ -156,7 +157,7 @@ post() { # post <채널> <본문> [스레드 ts] → POSTED_CH, POSTED_TS, LINK
         + (if $ts != "" then {thread_ts: $ts} else {} end)')
     res=$(api chat.postMessage "$payload") || return 1
     POSTED_CH=$(printf '%s' "$res" | jq -r .channel) POSTED_TS=$(printf '%s' "$res" | jq -r .ts)
-    LINK=$(api_get chat.getPermalink "channel=$POSTED_CH" "message_ts=$POSTED_TS" | jq -r .permalink)
+    LINK="${TEAM_URL}archives/$POSTED_CH/p${POSTED_TS//./}"
 }
 preview_box() { # preview_box <머리 글> <본문>
     printf '%s┌ %s%s\n' "$C_DIM" "$1" "$C_RESET"
@@ -174,6 +175,10 @@ explain_post_error() {
         thread_not_found|message_not_found) note "$C_WARN" "! The parent message was not found: check --reply <ts|link>" ;;
     esac
 }
+post_step() { # post_step <단계 이름> <실패 메시지> <채널> <글> [스레드 ts]
+    local title=$1 fail=$2; shift 2
+    step "$title" post "$@" || { explain_post_error "$1"; die "$fail"; }
+}
 ready_to_post() { # ready_to_post <채널> <게시할 글…>: 채널과 자리표시자 확인, 문제는 ! 줄로
     local ch=$1 ok=0; shift
     [ -n "$ch" ] || { note "$C_WARN" "! No channel: set channel in the header or pass --channel"; ok=1; }
@@ -188,11 +193,10 @@ step "check bot" check_bot || die "The bot token is invalid ($env_file)."
 # 이번에 게시하지 않을 부분은 미리보기/멘션 확인에서 제외
 had_thread=$thread
 case $action in title) thread='' ;; reply) body='' ;; esac
-if printf '%s' "$body$thread" | grep -q '<@U'; then
-    step "resolve mention names" resolve_mentions
-else
-    resolve_mentions >/dev/null 2>&1
-fi
+# 멘션이 없으면 이름 확인 단계는 건너뜀
+if printf '%s' "$body$thread" | grep -q '<@U'; then step "resolve mention names" resolve_mentions; fi
+READABLE=$(readable "$body")
+READABLE_THREAD=$(readable "$thread")
 printf '\n'
 [ -z "$body" ] || preview_box "#${channel:-no channel}" "$READABLE"
 [ -z "$thread" ] || preview_box "thread reply" "$READABLE_THREAD"
@@ -231,10 +235,8 @@ test)
     [ -n "$test_user" ] || die "✗ A recipient Slack ID is required for the test DM."
     test_body=$READABLE
     case $test_body in "# "*) ;; *) test_body="[테스트 · 게시 예정: #${channel:-미지정}]"$'\n\n'"$test_body" ;; esac
-    step "test DM → $test_user" post "$test_user" "$test_body" || die "Could not send the test DM."
-    if [ -n "$thread" ]; then
-        step "test thread reply" post "$POSTED_CH" "$READABLE_THREAD" "$POSTED_TS" || die "Could not send the test thread reply."
-    fi
+    post_step "test DM → $test_user" "Could not send the test DM." "$test_user" "$test_body"
+    [ -z "$thread" ] || post_step "test thread reply" "Could not send the test thread reply." "$POSTED_CH" "$READABLE_THREAD" "$POSTED_TS"
     done_line "Test DM sent" "$LINK"
     ;;
 reply)
@@ -242,24 +244,21 @@ reply)
     parse_reply_target || die "✗ No parent to reply to: post the title first, or pass --reply <ts|link>."
     ready_to_post "$reply_ch" "$thread" || die "Not posting. Fix the ! items above first."
     ask_yes "Reply in the thread of ${reply_link:-$reply_ts}? Everyone mentioned gets notified." || cancelled
-    step "thread reply" post "$reply_ch" "$thread" "$reply_ts" || { explain_post_error "$reply_ch"; die "Could not post the thread reply."; }
+    post_step "thread reply" "Could not post the thread reply." "$reply_ch" "$thread" "$reply_ts"
     done_line "Posted the thread reply" "$LINK"
     ;;
 send|title)
     ready_to_post "$channel" "$body" "$thread" || die "Not posting. Fix the ! items above first."
     # 같은 파일로 이미 본문을 게시했다면 --yes 여도 한 번 더 확인 (중복 게시 방지)
     if [ -n "$last_ts" ]; then
-        assume_yes=''
-        ask_yes "The parent was already posted ($last_link). Post it again to #$channel?" || cancelled
+        ask_yes "The parent was already posted ($last_link). Post it again to #$channel?" force || cancelled
     else
         ask_yes "Post to #$channel? Everyone mentioned gets notified." || cancelled
     fi
-    step "post to #$channel" post "$channel" "$body" || { explain_post_error "$channel"; die "Could not post."; }
+    post_step "post to #$channel" "Could not post." "$channel" "$body"
     save_state "$POSTED_CH" "$POSTED_TS" "$LINK"
     parent_link=$LINK
-    if [ "$action" = send ] && [ -n "$thread" ]; then
-        step "thread reply" post "$POSTED_CH" "$thread" "$POSTED_TS" || die "Posted the parent, but the thread reply failed. Retry: $0 $file --reply"
-    fi
+    [ "$action" = title ] || [ -z "$thread" ] || post_step "thread reply" "Posted the parent, but the thread reply failed. Retry: $0 $file --reply" "$POSTED_CH" "$thread" "$POSTED_TS"
     if [ "$action" = title ] && [ -n "$had_thread" ]; then
         done_line "Posted the title to #$channel" "$parent_link"
         note "$C_DIM" "reply later: $0 $file --reply"

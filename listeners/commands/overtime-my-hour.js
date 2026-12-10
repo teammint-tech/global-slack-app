@@ -4,16 +4,11 @@ import {
   OVERTIME_TAB,
   STATUS,
   _status,
+  _date,
   _hhmm,
   _hours,
   _cell,
 } from "../actions/overtime-approval.js";
-
-// 시트 날짜 "2026-09-28", "2026. 9. 28", "2026.09.28" → "2026-09-28"
-const _date = (d = "") => {
-  const m = d.replace(/\s/g, "").match(/^(\d{4})[.-](\d{1,2})[.-](\d{1,2})/);
-  return m ? `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}` : d;
-};
 
 const TABLE_ROWS = 8;
 const TABLE_HEADER = "| 날짜 | 프로젝트 | 작업 코드 | 시간 | 상태 |\n|---|---|---|---|---|\n";

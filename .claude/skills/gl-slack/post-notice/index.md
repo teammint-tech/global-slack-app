@@ -53,9 +53,9 @@ channel: C0A6ACLM3T9
 
 ## How it works
 
-- Bash 3.2 (macOS) + `curl` + `jq`; `gum` only for the menu. The step UI lives in `scripts/lib/ui.sh` (shared by scripts; same look as `refit-crawler/scripts/deploy.sh`): spinner per step, then `✓` / `✗` with elapsed time, output kept in a log and shown only on failure. Terminal output is English, Slack text Korean (repo rule in `AGENTS.md`)
+- Bash 3.2 (macOS) + `curl` + `jq`; `gum` only for the menu. The step UI lives in `scripts/lib/ui.sh` (`step`, `note`, `die`, `done_line`, `ask_yes "q" [force]`; the caller's `assume_yes` skips non-forced confirms) (shared by scripts; same look as `refit-crawler/scripts/deploy.sh`): spinner per step, then `✓` / `✗` with elapsed time, output kept in a log and shown only on failure. Terminal output is English, Slack text Korean (repo rule in `AGENTS.md`)
 - Token: `SLACK_BOT_TOKEN` from `.env` (`--env` for another file). The `.env.vercel` token returned `invalid_auth` (checked 2026-12-10)
-- Steps: read token, `auth.test`, resolve mention names (`users.info`, in parallel) for the preview box, then `chat.postMessage` (`unfurl_links: false`, `thread_ts` for the reply) and `chat.getPermalink`
+- Steps: read token, `auth.test` (also gives the workspace URL the message links are built from, no `chat.getPermalink` call), resolve mention names (`users.info`, in parallel; skipped when the posted part has no `<@U...>`) for the preview box, then `chat.postMessage` (`unfurl_links: false`, `thread_ts` for the reply)
 - The bot has `chat:write` but not `chat:write.public` or `channels:read`: it can't read channel names (preview shows the ID) and must be invited (`/invite @TeamMint Global Team (VN)`). A `not_in_channel` error prints that hint
 
 ## Pitfalls

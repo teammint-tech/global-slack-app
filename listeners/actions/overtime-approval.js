@@ -68,9 +68,15 @@ const _writeApproval = (rows, values) =>
     ),
   );
 
+// 시트 날짜 "2026-09-28", "2026. 9. 28", "2026.09.28" → "2026-09-28"
+const _date = (d = "") => {
+  const m = String(d).replace(/\s/g, "").match(/^(\d{4})[.-](\d{1,2})[.-](\d{1,2})/);
+  return m ? `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}` : String(d);
+};
+
 // 시트 시간 "3:00", "18:00:00", "오후 6:00:00" → "03:00", "18:00", "18:00"
 const _hhmm = (t = "") => {
-  const m = t.match(/^(?:(오전|오후)\s+)?(\d{1,2}):(\d{2})/);
+  const m = String(t).match(/^(?:(오전|오후)\s+)?(\d{1,2}):(\d{2})/);
   if (!m) return t;
   let h = Number(m[2]);
   if (m[1]) h = (h % 12) + (m[1] === "오후" ? 12 : 0);
@@ -482,6 +488,7 @@ export {
   getRequestReceivers,
   STATUS,
   _status,
+  _date,
   _hhmm,
   _hours,
   _cell,
