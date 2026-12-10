@@ -42,7 +42,7 @@ Both submit paths guard against the same entry being saved twice, because a slow
 ## Commands
 
 ```bash
-node --test 'tests/**/*.spec.js'   # all tests (no test script in package.json; run npm ci first)
+node --test --test-timeout=10000 'tests/**/*.spec.js'   # all tests (no test script in package.json; run npm ci first). Keep the timeout: a test awaiting a promise that never settles hangs the run silently
 npm run dev                        # local Slack app via nodemon (needs a separate Socket Mode app, see gl-slack:deploy-and-env)
 npm run next:dev                   # landing page
 ./scripts/post-message.sh <file.md>   # preview a channel notice, then a menu (see gl-slack:post-notice)
@@ -57,6 +57,7 @@ npm run next:dev                   # landing page
 - After finishing a change, update the docs it affects before committing: the matching `gl-slack` topic and this file. Put them in the same commit
 - Commit as soon as a feature is finished and tests pass, on the current branch (main is fine)
 - Never push: pushing main deploys to prod on Vercel. The user pushes
+- Ask before running a local script that reads the prod sheets (staff data)
 - Never post to Slack channels yourself (`post-message.sh --send` / `--test`): give the user the command
 
 ## Skills

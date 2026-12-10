@@ -16,6 +16,7 @@ Reuses the part-time modals with `mode: 'overtime'` in `private_metadata`.
 ## Sheet layout (overtime tab, header is user-defined)
 A Date, B Email, C Name, D Project, E Project Name, F Project Code, G Task Code, H Start, I End, J Working Place, K OT Reason, L Created At (`'YYYY.MM.DD  HH:MM:SS` VN, text), M Working Duration (ARRAYFORMULA, never write), N Approver (name), O Approval Status, P Rejection Reason, Q Reminded At, R Request ID (same value on every row of one request; rows before 2026-12-10 have none).
 - O values: 대기 / 승인 / 반려 / 보관. Old English rows (PENDING/APPROVED/REJECTED) are mapped by `LEGACY_STATUS`
+- Approve/reject buttons and reminder DMs carry sheet row numbers: never delete, sort or insert rows above existing ones in the live tab, or a pending button approves the wrong row. Rows are only appended at the bottom
 
 ## DMs
 - Every DM: first block is a `section` status line `*[초과근무] ...*` (phone previews show the first text block, not `text`), then a `card` (summary), a `divider`, and a `markdown` table
