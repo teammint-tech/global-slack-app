@@ -1,6 +1,6 @@
 ---
 name: gl-slack
-description: Use for global-slack-app work - /part-time worktime entry, edit, duplicate cleanup and my-hour; /request-overtime requests, approver DMs, approval statuses, overtime sheet and reminder/archive cron; Vercel deploy, env vars, cron auth, Slack manifest and local testing; the Next.js landing page. Topics are also commands - /gl-slack:<topic>.
+description: Use for global-slack-app work - /part-time worktime entry, edit, duplicate cleanup and my-hour; /request-overtime requests, approver DMs, approval statuses, overtime sheet and reminder/archive cron; Vercel deploy, env vars, cron auth, Slack manifest and local testing; the Next.js landing page; posting a channel notice (maintenance window, reminder) as the bot with scripts/post-message.sh. Topics are also commands - /gl-slack:<topic>.
 ---
 
 # gl-slack
@@ -16,5 +16,6 @@ Procedures for the Global TeamMint VN Slack app, one folder per topic. `AGENTS.m
 | `overtime` | `/request-overtime` requests, approver DMs, approval statuses, the overtime sheet tab, the reminder/archive cron |
 | `deploy-and-env` | Vercel deploy, env vars, cron auth, the Slack manifest, running the app against Slack locally |
 | `landing-page` | The Next.js landing page at `/` (UI, styles, Next.js config) |
+| `post-notice` | Post a notice (maintenance window, reminder) to a Slack channel as the bot with `scripts/post-message.sh`: message file, mentions, title + thread reply, preview, test DM |
 
 Adding a topic: create `<topic>/index.md` here (no frontmatter), add a row above, and add `.claude/commands/gl-slack/<topic>.md` so `/gl-slack:<topic>` exists. Update the Skills table in `AGENTS.md`.
