@@ -16,8 +16,8 @@ sheetsClient.readSheetData = async (_id, r) => {
   if (fail.readOnce) { fail.readOnce = false; throw new Error('read failed once'); }
   reads.push(r);
   if (/!A:A$/.test(r)) return sheet.map((row) => [row[0]]);
-  const [, r1, r2] = r.match(/!A(\d+):O(\d+)$/);
-  return sheet.slice(Number(r1) - 1, Number(r2)).map((row) => row.slice(0, 15));
+  const [, r1, r2] = r.match(/!A(\d+):R(\d+)$/);
+  return sheet.slice(Number(r1) - 1, Number(r2)).map((row) => row.slice(0, 18));
 };
 sheetsClient.appendTimeRecords = mock.fn(async (entries) => {
   await tick();
@@ -39,17 +39,17 @@ const entry = (taskCode, startTime, endTime) => ({
   date: '2026-12-09', email: 'u@team-mint.io', name: 'U', project: 'Encar', taskCode, startTime, endTime, reason: 'r',
 });
 const ENTRIES = [entry('E1', '17:10', '18:00'), entry('-', '18:00', '18:25')];
-const view = (entries = ENTRIES) => ({
-  private_metadata: JSON.stringify({ bufferedEntries: entries, userEmail: 'u@team-mint.io', userName: 'U', createdDate: '2026-12-09' }),
+const view = (entries = ENTRIES, requestId) => ({
+  private_metadata: JSON.stringify({ bufferedEntries: entries, userEmail: 'u@team-mint.io', userName: 'U', createdDate: '2026-12-09', requestId }),
 });
 const makeClient = () => ({
   users: { lookupByEmail: mock.fn(async () => ({ user: { id: 'APPROVER' } })) },
   chat: { postMessage: mock.fn(), update: mock.fn() },
 });
 // 승인 DM은 응답 후 백그라운드로 발송: 핸들러가 돌려준 background 를 기다린 뒤 확인
-const submit = async (client, entries) => {
+const submit = async (client, entries, id) => {
   const ack = mock.fn();
-  const res = await overtimeConfirmationSubmissionCallback({ ack, view: view(entries), body: { user: { id: 'REQ' } }, client, logger: { error: mock.fn() } });
+  const res = await overtimeConfirmationSubmissionCallback({ ack, view: view(entries, id), body: { user: { id: 'REQ' } }, client, logger: { error: mock.fn() } });
   await res?.background;
   return ack.mock.calls[0].arguments[0].view.blocks[0].text.text;
 };
@@ -118,7 +118,7 @@ describe('overtime confirmation submission', () => {
     const before = sheet.length;
     await submit(makeClient());
     assert.ok(reads.includes("'Overtime_260929'!A:A"));
-    assert.ok(reads.includes(`'Overtime_260929'!A${before - 499}:O${before}`));
+    assert.ok(reads.includes(`'Overtime_260929'!A${before - 499}:R${before}`));
     assert.strictEqual(sheet.length, before + 1);
     assert.strictEqual(sheet.at(-1)[6], 'E1');
   });
@@ -270,5 +270,46 @@ describe('overtime confirmation submission', () => {
   it('no other submit saved in between: no extra read after saving', async () => {
     await submit(makeClient());
     assert.strictEqual(reads.length, 2); // A:A + 마지막 500행
+  });
+  describe('request ID from the confirmation modal (second check)', () => {
+    it('saved rows get the modal ID', async () => {
+      await submit(makeClient(), ENTRIES, 'abc12345');
+      assert.deepStrictEqual([requestId(2), requestId(3)], ['abc12345', 'abc12345']);
+    });
+
+    it('a retry is skipped by ID even when the content check cannot read the sheet row', async () => {
+      await submit(makeClient(), ENTRIES, 'abc12345');
+      // 시트가 날짜를 읽을 수 없는 형식으로 보여주는 경우: 내용 비교로는 못 찾음
+      sheet[1][0] = '12/9/2026';
+      sheet[2][0] = '12/9/2026';
+      const again = makeClient();
+      const text = await submit(again, ENTRIES, 'abc12345');
+      assert.strictEqual(sheet.length, 3);
+      assert.strictEqual(approvalDms(again), 0);
+      assert.match(text, /제출되었습니다/);
+    });
+
+    it('an ID whose rows were rejected does not block saving again', async () => {
+      await submit(makeClient(), ENTRIES, 'abc12345');
+      sheet[1][0] = '12/9/2026';
+      sheet[2][0] = '12/9/2026';
+      sheet[1][14] = '반려';
+      sheet[2][14] = '반려';
+      await submit(makeClient(), ENTRIES, 'abc12345');
+      assert.strictEqual(sheet.length, 5);
+    });
+
+    it('same content from a new modal (new ID) is still caught by the content check', async () => {
+      await submit(makeClient(), ENTRIES, 'abc12345');
+      const again = makeClient();
+      await submit(again, ENTRIES, 'zzz99999');
+      assert.strictEqual(sheet.length, 3);
+      assert.strictEqual(approvalDms(again), 0);
+    });
+
+    it('a modal opened before this change (no ID) still gets an ID on its rows', async () => {
+      await submit(makeClient(), ENTRIES);
+      assert.match(requestId(2), /^[0-9a-f]{8}$/);
+    });
   });
 });

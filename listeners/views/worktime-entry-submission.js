@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import debugLog from '../../utils/debugLogger.js';
 import sheetsClient from '../../utils/googleSheetsClient.js';
 import { WORKING_PLACE_LABELS } from './project-selection-worktime.js';
@@ -166,12 +167,14 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
         title: { type: 'plain_text', text: '제출 내용 확인' },
         submit: { type: 'plain_text', text: '확인 후 제출' },
         close: { type: 'plain_text', text: '취소' },
+        // requestId: 초과근무 신청 ID, 이 확인 창에서 다시 제출해도 같은 값 (중복 제출 확인용)
         private_metadata: JSON.stringify({
           bufferedEntries,
           userEmail,
           userName,
           createdDate,
           spreadsheetId,
+          ...(isOvertime && { requestId: randomUUID().slice(0, 8) }),
         }),
         blocks: [
           {

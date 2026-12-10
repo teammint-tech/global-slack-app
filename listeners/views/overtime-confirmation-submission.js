@@ -34,13 +34,17 @@ const REOPENED = [STATUS.REJECTED, STATUS.ARCHIVED, STATUS.DUPLICATE];
 const DUP_WINDOW = 500;
 
 // from~to 행 → 키 → { row: 시트 행 번호, status } (반려/보관/중복 행 제외)
+// ids: 대기/승인 행의 신청 ID(R) 집합 (같은 확인 창에서 다시 제출했는지 확인용)
 const _rowsByKey = async (from, to) => {
   const found = new Map();
+  found.ids = new Set();
   if (to < from) return found;
-  const rows = await sheetsClient.readSheetData(OVERTIME_SPREADSHEET_ID, `${OVERTIME_TAB}!A${from}:O${to}`);
+  const rows = await sheetsClient.readSheetData(OVERTIME_SPREADSHEET_ID, `${OVERTIME_TAB}!A${from}:R${to}`);
   (rows || []).forEach((r, i) => {
     const status = _status(r[14] || '');
-    if (!REOPENED.includes(status)) found.set(_key(r[0], r[1], r[3], r[6], r[7], r[8]), { row: from + i, status });
+    if (REOPENED.includes(status)) return;
+    found.set(_key(r[0], r[1], r[3], r[6], r[7], r[8]), { row: from + i, status });
+    if (r[17] && (status === STATUS.PENDING || status === STATUS.APPROVED)) found.ids.add(r[17]);
   });
   return found;
 };
@@ -55,7 +59,9 @@ const _entryKey = (e, userEmail, createdDate) =>
   _key(e.date || createdDate, e.email || userEmail, e.project, e.taskCode, e.startTime, e.endTime);
 
 const overtimeConfirmationSubmissionCallback = async ({ ack, view, body, client, logger }) => {
-  const { bufferedEntries = [], userEmail, userName, createdDate } = JSON.parse(view.private_metadata || '{}');
+  // requestId: 확인 창을 만들 때 정해짐 → 같은 창에서 다시 제출하면 같은 ID (이 변경 전에 열린 창은 없음)
+  const { bufferedEntries = [], userEmail, userName, createdDate, requestId = randomUUID().slice(0, 8) } =
+    JSON.parse(view.private_metadata || '{}');
   const userId = body.user.id;
 
   if (!bufferedEntries.length) {
@@ -74,12 +80,17 @@ const overtimeConfirmationSubmissionCallback = async ({ ack, view, body, client,
   const already = []; // 대기/승인 중인 행: 아무것도 하지 않음
   const unrequested = []; // 상태가 빈 행: 그 행으로 승인 요청만
   const toSave = [];
-  for (const e of bufferedEntries) {
+  // 두 번째 확인: 같은 확인 창의 신청 ID가 이미 대기/승인이면 신청 전체가 처리된 것
+  // (ID와 대기는 한 번에 기록되므로 ID가 있는 행은 상태도 있음. 시트 날짜/시간 형식을 못 읽어 내용 비교가 놓쳐도 잡힘)
+  const sameModal = existing.ids?.has(requestId);
+  if (sameModal) debugLog('Overtime resubmit skipped by request ID', { userEmail, requestId });
+  for (const e of sameModal ? [] : bufferedEntries) {
     const hit = existing.get(_entryKey(e, userEmail, createdDate));
     if (!hit) toSave.push(e);
     else if (hit.status) already.push(e);
     else unrequested.push({ ...e, row: hit.row });
   }
+  if (sameModal) already.push(...bufferedEntries);
   if (already.length || unrequested.length) {
     debugLog('Overtime duplicate submit skipped', { userEmail, createdDate, skipped: already.length, unrequested: unrequested.length });
   }
@@ -131,7 +142,7 @@ const overtimeConfirmationSubmissionCallback = async ({ ack, view, body, client,
       })),
     ];
     try {
-      await markOvertimePending(rows, randomUUID().slice(0, 8), extra);
+      await markOvertimePending(rows, requestId, extra);
     } catch (err) {
       pendingFailed = true;
       logger.error('Overtime pending status write FAILED', err);
