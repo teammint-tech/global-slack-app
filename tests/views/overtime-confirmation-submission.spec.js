@@ -90,4 +90,23 @@ describe('overtime confirmation submission', () => {
     await submit(makeClient()).catch(() => {});
     assert.strictEqual(sheetsClient.appendTimeRecord.mock.callCount(), 2);
   });
+
+  it('rows saved but never requested (empty status) get the approval DM on resubmit', async () => {
+    // 첫 제출이 행만 저장하고 대기 기록·DM 전에 끊긴 경우
+    sheet.push(['2026-12-09', 'u@team-mint.io', 'U', 'Encar', 'n', 'c', 'E1', '17:10', '18:00', '', 'r', 'ts', '1']);
+    sheet.push(['2026-12-09', 'u@team-mint.io', 'U', 'Encar', 'n', 'c', '-', '18:00', '18:25', '', 'r', 'ts', '1']);
+    const client = makeClient();
+    await submit(client);
+    assert.strictEqual(sheet.length, 3);
+    assert.ok(approvalDms(client) > 0);
+    assert.strictEqual(sheet[1][14], '대기');
+    assert.strictEqual(sheet[2][14], '대기');
+  });
+
+  it('a different project at the same time is not a duplicate', async () => {
+    sheet.push(['2026-12-09', 'u@team-mint.io', 'U', 'GlobalTeam', 'n', 'c', 'N/A', '18:30', '19:00', '', 'r', 'ts', '1', '', '대기']);
+    const other = { ...entry(undefined, '18:30', '19:00'), project: 'LG전자' };
+    await submit(makeClient(), [other]);
+    assert.strictEqual(sheet.length, 3);
+  });
 });
