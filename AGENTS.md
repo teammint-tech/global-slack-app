@@ -19,7 +19,7 @@ Slack app for Global TeamMint VN, built with **@slack/bolt** v3. It runs on Verc
 | `utils/googleSheetsClient.js` | Singleton Sheets client (`readSheetData`, `appendTimeRecord(s)` (one row is a one-item batch), `updateRange`, `batchUpdateRanges`, `getProjects`, `getTaskCodes`, ...) |
 | `utils/debugLogger.js` | `debugLog()` to console + `/tmp/slack_debug.log` |
 | `app/`, `public/`, `next.config.ts` | Next.js landing page |
-| `scripts/` | `repo-public.sh` / `repo-private.sh` (deploy window, see `gl-slack:deploy-and-env`), `post-message.sh` (post a channel notice as the bot, see `gl-slack:post-notice`), `vercel-flag.sh on|off|status [flag]` (Vercel feature flag, default `overtime-test-mode`), `lib/ui.sh` (shared step UI per the `ui:terminal` skill: spinner, ✓/✗ lines, result line, confirm prompt; `UI_VERBOSE=1` streams output) |
+| `scripts/` | `repo-visibility.sh public|private|status` (deploy window, see `gl-slack:deploy-and-env`), `post-message.sh` (post a channel notice as the bot, see `gl-slack:post-notice`), `vercel-flag.sh on|off|status [flag]` (Vercel feature flag, default `overtime-test-mode`), `lib/ui.sh` (shared step UI per the `ui:terminal` skill: spinner, ✓/✗ lines, result line, confirm prompt; `UI_VERBOSE=1` streams output) |
 | `tests/` | node:test specs; Sheets and the Slack client are mocked in each spec |
 | `manifest.json` | Slack app manifest. Changes don't reach Slack on deploy; paste it into the app config |
 
