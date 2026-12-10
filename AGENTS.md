@@ -41,10 +41,12 @@ Both submit paths guard against the same entry being saved twice, because a slow
 
 ## Commands
 
+Package manager is pnpm (`pnpm-lock.yaml`; build scripts allowed in `pnpm-workspace.yaml`). Don't use npm: it would recreate `package-lock.json` and fight pnpm's `node_modules`.
+
 ```bash
-node --test --test-timeout=10000 'tests/**/*.spec.js'   # all tests (no test script in package.json; run npm ci first). Keep the timeout: a test awaiting a promise that never settles hangs the run silently
-npm run dev                        # local Slack app via nodemon (needs a separate Socket Mode app, see gl-slack:deploy-and-env)
-npm run next:dev                   # landing page
+node --test --test-timeout=10000 'tests/**/*.spec.js'   # all tests (no test script in package.json; run pnpm install first). Keep the timeout: a test awaiting a promise that never settles hangs the run silently
+pnpm dev                        # local Slack app via nodemon (needs a separate Socket Mode app, see gl-slack:deploy-and-env)
+pnpm next:dev                   # landing page
 ./scripts/post-message.sh <file.md>   # preview a channel notice, then a menu (see gl-slack:post-notice)
 ```
 

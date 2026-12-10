@@ -10,6 +10,6 @@ The repo root doubles as a Next.js App Router app deployed to Vercel (`vercel.js
 - `next.config.ts`, `tsconfig.json`, `postcss.config.mjs` (Tailwind CSS v4)
 
 ```bash
-npm run next:dev     # local dev server
-npm run next:build   # production build
+pnpm next:dev     # local dev server
+pnpm next:build   # production build
 ```

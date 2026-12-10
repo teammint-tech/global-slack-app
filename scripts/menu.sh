@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# scripts/ 실행 메뉴: 하나 고르면 그 명령을 실행 (pnpm scripts / npm run scripts)
+# scripts/ 실행 메뉴: 하나 고르면 그 명령을 실행 (pnpm scripts)
 # 터미널 전용. gum 이 있으면 gum choose, 없으면 번호 입력
 set -euo pipefail
 cd "$(dirname "$0")/.."

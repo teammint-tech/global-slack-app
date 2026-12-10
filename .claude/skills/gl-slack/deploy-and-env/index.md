@@ -23,7 +23,7 @@
 - `CRON_SECRET` (Production only): Vercel sends it as `Authorization: Bearer ...`; cron routes reject all calls when it is unset
 
 ## Local testing
-- The prod Slack app (`manifest.json`) has Socket Mode off and points at the Vercel request_url, so `npm run dev` connects but gets no events (`[WARN] Socket Mode is not turned on.`). Never turn Socket Mode on in the prod app: every user's commands would go to the laptop
+- The prod Slack app (`manifest.json`) has Socket Mode off and points at the Vercel request_url, so `pnpm dev` connects but gets no events (`[WARN] Socket Mode is not turned on.`). Never turn Socket Mode on in the prod app: every user's commands would go to the laptop
 - Use a separate dev Slack app (Socket Mode on, own `SLACK_BOT_TOKEN` / `SLACK_APP_TOKEN` in local `.env`, renamed commands)
 - Local scripts can load env with `process.loadEnvFile('.env')` (dotenv is not importable from outside the repo)
 - Cron routes create `App` with `tokenVerificationEnabled: false`, otherwise a bad token crashes on the startup `auth.test`

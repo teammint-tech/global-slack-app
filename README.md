@@ -34,14 +34,14 @@ manifest.json         Slack app manifest
 Requires Node.js 18+ and a Google service account with edit access to the sheets.
 
 ```bash
-npm install
+pnpm install
 cp .env.sample .env
-npm run dev                          # Slack app, Socket Mode
-npm run next:dev                     # landing page
+pnpm dev                          # Slack app, Socket Mode
+pnpm next:dev                     # landing page
 node --test 'tests/**/*.spec.js'     # tests
 ```
 
-The production Slack app has Socket Mode off, so `npm run dev` receives no events with its tokens. Use a separate dev Slack app with Socket Mode on.
+The production Slack app has Socket Mode off, so `pnpm dev` receives no events with its tokens. Use a separate dev Slack app with Socket Mode on.
 
 ## Environment
 

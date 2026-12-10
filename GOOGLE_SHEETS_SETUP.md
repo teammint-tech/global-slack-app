@@ -167,7 +167,7 @@ GOOGLE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAAS
 ### 5.1 Start the App
 
 ```bash
-npm run dev
+pnpm dev
 ```
 
 ### 5.2 Test the Slash Commands

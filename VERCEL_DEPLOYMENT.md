@@ -135,7 +135,7 @@ For each slash command (e.g., `//request-overtime`):
 Use the existing app.js:
 
 ```bash
-npm run dev
+pnpm dev
 ```
 
 This uses:

@@ -1,0 +1,4 @@
+# 설치 스크립트 허용: sharp (Next.js 이미지 처리), unrs-resolver (ESLint import 해석)
+allowBuilds:
+  sharp: true
+  unrs-resolver: true
