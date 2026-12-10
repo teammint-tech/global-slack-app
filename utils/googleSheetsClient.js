@@ -145,7 +145,7 @@ class GoogleSheetsClient {
 
   /**
    * 타임 레코드 여러 행을 한 번의 요청으로 추가 (전부 저장되거나 전부 실패)
-   * 일시적 오류(429, 500, 503)는 2초, 4초 후 재시도
+   * 429(요청 한도, 처리되지 않음)만 2초, 4초 후 재시도. 500/503 은 이미 저장됐을 수 있어 재시도하면 중복 저장
    */
   async appendTimeRecords(entries, spreadsheetId, tabName, retries = 2) {
     if (!this.sheets) await this.initialize();
@@ -168,7 +168,7 @@ class GoogleSheetsClient {
         tabName,
         taskCodes: entries.map((e) => e.taskCode),
       });
-      if (retries > 0 && [429, 500, 503].includes(status)) {
+      if (retries > 0 && status === 429) {
         await new Promise((r) => setTimeout(r, (3 - retries) * 2000));
         return this.appendTimeRecords(entries, spreadsheetId, tabName, retries - 1);
       }

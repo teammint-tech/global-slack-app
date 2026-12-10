@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { waitUntil } from '@vercel/functions';
 import debugLog from '../../utils/debugLogger.js';
 import sheetsClient from '../../utils/googleSheetsClient.js';
+import { _vnTimestamp } from '../actions/overtime-reminders.js';
 import {
   OVERTIME_SPREADSHEET_ID,
   OVERTIME_TAB,
@@ -86,12 +87,18 @@ const overtimeConfirmationSubmissionCallback = async ({ ack, view, body, client,
     }
   }
 
-  // 응답 전에 대기 + 신청 ID 기록 (실패해도 승인 버튼은 동작하므로 DM은 보냄)
+  // 응답 전에 대기 + 신청 ID 기록. 실패하면 DM을 보내지 않고 다시 제출을 안내
+  // (상태가 빈 행은 재제출 때 그 행으로 승인 요청: 대기가 없으면 리마인더 크론이 못 보므로 DM만 보내면 안 됨)
+  // 상태가 빈 예전 행은 생성 시각(L)을 지금으로 다시 기록: 크론이 예전 저장 시각으로 바로 보관하지 않게
   const rows = saved.map((e) => e.row);
+  let pendingFailed = false;
   if (rows.length) {
+    const now = _vnTimestamp(new Date());
+    const createdAt = unrequested.map((e) => ({ range: `${OVERTIME_TAB}!L${e.row}:L${e.row}`, values: [[now]] }));
     try {
-      await markOvertimePending(rows, randomUUID().slice(0, 8));
+      await markOvertimePending(rows, randomUUID().slice(0, 8), createdAt);
     } catch (err) {
+      pendingFailed = true;
       logger.error('Overtime pending status write FAILED', err);
     }
   }
@@ -99,7 +106,9 @@ const overtimeConfirmationSubmissionCallback = async ({ ack, view, body, client,
   const lines = (entries) =>
     entries.map((e, i) => `${i + 1}. *${e.project}* / ${e.taskCode}  ${e.startTime} ~ ${e.endTime}\n    사유: ${e.reason}`).join('\n');
 
-  const resultText = failed.length === 0
+  const resultText = pendingFailed
+    ? `*⚠️ 저장은 되었지만 승인 요청을 보내지 못했습니다.*\n같은 내용으로 다시 제출해주세요. 중복 저장되지 않습니다.\n\n*날짜:* ${createdDate}\n${lines(saved)}`
+    : failed.length === 0
     ? `:확인1: *초과근무 신청이 제출되었습니다. 승인 대기 중입니다.*\n\n*날짜:* ${createdDate}\n${lines([...already, ...saved])}`
     : `*⚠️ 일부 항목 저장에 실패했습니다.*\n*성공:* ${already.length + saved.length}건 / *실패:* ${failed.length}건\n\n*실패 항목:*\n${lines(failed)}\n\n관리자에게 문의해주세요.`;
 
@@ -108,13 +117,13 @@ const overtimeConfirmationSubmissionCallback = async ({ ack, view, body, client,
     view: {
       type: 'modal',
       callback_id: 'overtime_result_modal',
-      title: { type: 'plain_text', text: failed.length === 0 ? '제출 완료' : '일부 실패' },
+      title: { type: 'plain_text', text: pendingFailed ? '요청 실패' : failed.length === 0 ? '제출 완료' : '일부 실패' },
       close: { type: 'plain_text', text: '닫기' },
       blocks: [{ type: 'section', text: { type: 'mrkdwn', text: resultText } }],
     },
   });
 
-  if (saved.length === 0) return;
+  if (saved.length === 0 || pendingFailed) return;
 
   // 승인자 DM은 응답 후 발송 (Vercel에서는 waitUntil 이 함수 종료를 늦춤, 로컬에서는 그냥 실행됨)
   // 반환값 background: 테스트가 발송 완료를 기다릴 때만 사용, Bolt는 무시

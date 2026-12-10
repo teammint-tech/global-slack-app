@@ -58,7 +58,7 @@ npm run next:dev                   # landing page
 - Commit as soon as a feature is finished and tests pass, on the current branch (main is fine)
 - Never push: pushing main deploys to prod on Vercel. The user pushes
 - Ask before running a local script that reads the prod sheets (staff data)
-- Never post to Slack channels yourself (`post-message.sh --send` / `--test`): give the user the command
+- Never post to Slack yourself: any `post-message.sh` run with `--send`, `--title-only` / `--no-thread`, `--reply` or `--test` posts. Give the user the command
 
 ## Skills
 

@@ -174,4 +174,4 @@ const runOvertimeReminders = async ({ client, now = new Date() }) => {
   return result;
 };
 
-export { runOvertimeReminders };
+export { runOvertimeReminders, _vnTimestamp };

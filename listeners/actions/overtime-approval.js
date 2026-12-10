@@ -336,13 +336,12 @@ const _decide = async ({
   debugLog("Overtime approval decision", { rows, status, approverName });
 };
 
-// 신청 행 전체에 대기(N:P) + 신청 ID(R) 기록, 한 번의 요청
-const markOvertimePending = (rows, requestId) =>
-  _writeApproval(
-    rows,
-    ["", STATUS.PENDING, ""],
-    rows.map((row) => ({ range: requestIdRange(row), values: [[requestId]] })),
-  );
+// 신청 행 전체에 대기(N:P) + 신청 ID(R) 기록, 한 번의 요청. extra: 같이 기록할 범위
+const markOvertimePending = (rows, requestId, extra = []) =>
+  _writeApproval(rows, ["", STATUS.PENDING, ""], [
+    ...rows.map((row) => ({ range: requestIdRange(row), values: [[requestId]] })),
+    ...extra,
+  ]);
 
 // 승인자 전원에게 승인/반려 버튼이 있는 DM 발송 (최초 요청, 24시간 리마인더 공용)
 // 버튼에는 시트 행 번호들과 신청자 ID만 전달 (value 2000자 제한)

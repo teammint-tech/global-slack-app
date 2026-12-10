@@ -156,6 +156,9 @@ describe('overtime confirmation submission', () => {
     assert.ok(approvalDms(client) > 0);
     assert.deepStrictEqual([status(2), status(3)], ['대기', '대기']);
     assert.strictEqual(requestId(2), requestId(3));
+    // 리마인더 크론이 예전 저장 시각이 아니라 지금부터 계산하도록 생성 시각(L)을 새로 기록
+    assert.match(sheet[1][11], /^'\d{4}\.\d{2}\.\d{2} {2}\d{2}:\d{2}:\d{2}$/);
+    assert.strictEqual(sheet[1][11], sheet[2][11]);
   });
 
   it('saves anyway when the duplicate check cannot read the sheet', async () => {
@@ -174,13 +177,20 @@ describe('overtime confirmation submission', () => {
     assert.strictEqual(approvalDms(client), 0);
   });
 
-  it('status write failure: rows stay saved, success shown, DMs still sent', async () => {
+  it('status write failure: rows stay saved, no DM, asks to resubmit; the resubmit requests approval', async () => {
     fail.batch = true;
     const client = makeClient();
     const text = await submit(client);
     assert.strictEqual(sheet.length, 3);
-    assert.match(text, /제출되었습니다/);
-    assert.ok(approvalDms(client) > 0);
+    assert.match(text, /다시 제출/);
+    assert.strictEqual(approvalDms(client), 0);
+
+    fail.batch = false;
+    const again = makeClient();
+    await submit(again);
+    assert.strictEqual(sheet.length, 3);
+    assert.deepStrictEqual([status(2), status(3)], ['대기', '대기']);
+    assert.ok(approvalDms(again) > 0);
   });
 
   it('DM failure: rows stay 대기 and the handler does not throw', async () => {
