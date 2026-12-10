@@ -9,7 +9,7 @@ import {
   _status,
   _date,
   _hhmm,
-  sendOvertimeApprovalDm,
+  _sendToApprovers,
   markOvertimePending,
 } from '../actions/overtime-approval.js';
 
@@ -118,7 +118,7 @@ const overtimeConfirmationSubmissionCallback = async ({ ack, view, body, client,
 
   // 승인자 DM은 응답 후 발송 (Vercel에서는 waitUntil 이 함수 종료를 늦춤, 로컬에서는 그냥 실행됨)
   // 반환값 background: 테스트가 발송 완료를 기다릴 때만 사용, Bolt는 무시
-  const background = sendOvertimeApprovalDm({
+  const background = _sendToApprovers({
     client,
     rows,
     requesterId: userId,

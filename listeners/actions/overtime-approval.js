@@ -59,15 +59,12 @@ const _status = (value = "") =>
 const approvalRange = (row) => `${OVERTIME_TAB}!N${row}:P${row}`;
 const requestIdRange = (row) => `${OVERTIME_TAB}!R${row}:R${row}`;
 
-// 한 신청(여러 프로젝트 행)의 승인 상태를 모든 행에 기록
-const _writeApproval = (rows, values) =>
-  Promise.all(
-    rows.map((row) =>
-      sheetsClient.updateRange(OVERTIME_SPREADSHEET_ID, approvalRange(row), [
-        values,
-      ]),
-    ),
-  );
+// 한 신청(여러 프로젝트 행)의 승인 상태를 모든 행에 기록 (한 번의 요청). extra: 같이 기록할 범위
+const _writeApproval = (rows, values, extra = []) =>
+  sheetsClient.batchUpdateRanges(OVERTIME_SPREADSHEET_ID, [
+    ...rows.map((row) => ({ range: approvalRange(row), values: [values] })),
+    ...extra,
+  ]);
 
 // 시트 날짜 "2026-09-28", "2026. 9. 28", "2026.09.28" → "2026-09-28"
 const _date = (d = "") => {
@@ -341,20 +338,15 @@ const _decide = async ({
 
 // 신청 행 전체에 대기(N:P) + 신청 ID(R) 기록, 한 번의 요청
 const markOvertimePending = (rows, requestId) =>
-  sheetsClient.batchUpdateRanges(
-    OVERTIME_SPREADSHEET_ID,
-    rows.flatMap((row) => [
-      { range: approvalRange(row), values: [["", STATUS.PENDING, ""]] },
-      { range: requestIdRange(row), values: [[requestId]] },
-    ]),
+  _writeApproval(
+    rows,
+    ["", STATUS.PENDING, ""],
+    rows.map((row) => ({ range: requestIdRange(row), values: [[requestId]] })),
   );
 
-// 승인 요청 DM 발송 (대기 기록은 markOvertimePending). 버튼에는 시트 행 번호들과 신청자 ID만 전달 (value 2000자 제한)
-// request: { name, email, date, entries: [{ project, taskCode, startTime, endTime, reason }] }
-const sendOvertimeApprovalDm = ({ client, rows, requesterId, request }) =>
-  _sendToApprovers({ client, rows, requesterId, request });
-
 // 승인자 전원에게 승인/반려 버튼이 있는 DM 발송 (최초 요청, 24시간 리마인더 공용)
+// 버튼에는 시트 행 번호들과 신청자 ID만 전달 (value 2000자 제한)
+// request: { name, email, date, entries: [{ project, taskCode, startTime, endTime, reason }] }
 const _sendToApprovers = async ({
   client,
   rows,
@@ -511,7 +503,6 @@ export {
   _card,
   _summary,
   _entriesTable,
-  sendOvertimeApprovalDm,
   markOvertimePending,
   overtimeApprovalCallback,
   overtimeRejectSubmissionCallback,

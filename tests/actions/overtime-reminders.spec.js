@@ -16,6 +16,9 @@ sheetsClient.updateRange = async (_id, r, [values]) => {
   const [, c1, r1] = r.match(/!([A-Z])(\d+):/);
   values.forEach((v, i) => { sheet[Number(r1) - 2][col(c1) + i] = v; });
 };
+sheetsClient.batchUpdateRanges = async (_id, data) => {
+  for (const { range, values } of data) await sheetsClient.updateRange(_id, range, values);
+};
 const status = (row) => sheet[row - 2][14];
 
 // NOW = 2026-09-30 09:00 VN

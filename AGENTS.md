@@ -16,7 +16,7 @@ Slack app for Global TeamMint VN, built with **@slack/bolt** v3. It runs on Verc
 | `listeners/index.js` | Registers `commands/`, `views/`, `actions/`, `shortcuts/`, `events/`, `messages/`. Each folder's `index.js` registers its handlers; a new handler must be added there |
 | `listeners/views/worktime-*`, `overtime-*` | Modal submissions. Part-time and overtime share the entry modals (`mode: 'overtime'` in `private_metadata`) |
 | `listeners/actions/overtime-approval.js` | Approve / reject, approver DMs, decision notices, overtime sheet config |
-| `utils/googleSheetsClient.js` | Singleton Sheets client (`readSheetData`, `appendTimeRecord`, `updateRange`, `getProjects`, `getTaskCodes`, ...) |
+| `utils/googleSheetsClient.js` | Singleton Sheets client (`readSheetData`, `appendTimeRecord(s)` (one row is a one-item batch), `updateRange`, `batchUpdateRanges`, `getProjects`, `getTaskCodes`, ...) |
 | `utils/debugLogger.js` | `debugLog()` to console + `/tmp/slack_debug.log` |
 | `app/`, `public/`, `next.config.ts` | Next.js landing page |
 | `scripts/` | `repo-public.sh` / `repo-private.sh` (deploy window, see `gl-slack:deploy-and-env`), `post-message.sh` (post a channel notice as the bot, see `gl-slack:post-notice`), `lib/ui.sh` (shared step UI: spinner, ✓/✗ lines, confirm prompt) |

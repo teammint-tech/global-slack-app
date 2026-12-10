@@ -43,36 +43,45 @@ const _markReminded = (rows, now) =>
   );
 
 // 대기 중인 행을 신청 단위로 묶음: R열 신청 ID가 같은 행끼리
-// 신청 ID가 없는 예전 행만 휴리스틱: 연속된 행 + 같은 이메일 + 생성 시각 60초 이내
+// 신청 ID가 없는 예전 행만 _legacyGroups 로 묶고, 시트 순서대로 반환
 const _pendingRequests = (data) => {
-  const groups = [];
   const byId = new Map();
+  const legacy = [];
   data.forEach((r, i) => {
     const createdAt = _createdAt(r[11]);
     if (_status(r[14]) !== STATUS.PENDING || !createdAt) return;
-    const row = i + 2;
-    const id = r[17];
-    if (id && byId.has(id)) {
-      byId.get(id).rows.push(row);
-      byId.get(id).picked.push(r);
-      return;
-    }
-    const last = groups.at(-1);
-    if (
-      !id &&
-      last &&
-      !last.id &&
-      last.rows.at(-1) === row - 1 &&
-      last.picked[0][1] === r[1] &&
-      Math.abs(createdAt - last.createdAt) <= 60 * 1000
-    ) {
-      last.rows.push(row);
-      last.picked.push(r);
-    } else {
-      groups.push({ id, rows: [row], picked: [r], createdAt, reminded: !!r[16] });
-      if (id) byId.set(id, groups.at(-1));
-    }
+    const item = { row: i + 2, r, createdAt };
+    if (!r[17]) return legacy.push(item);
+    if (!byId.has(r[17])) byId.set(r[17], []);
+    byId.get(r[17]).push(item);
   });
+  return [...byId.values(), ..._legacyGroups(legacy)]
+    .map((items) => ({
+      rows: items.map((x) => x.row),
+      picked: items.map((x) => x.r),
+      createdAt: items[0].createdAt,
+      reminded: !!items[0].r[16],
+    }))
+    .sort((a, b) => a.rows[0] - b.rows[0]);
+};
+
+// 신청 ID 이전 행: 연속된 행 + 같은 이메일 + 생성 시각 60초 이내를 한 신청으로 묶음
+const _legacyGroups = (items) => {
+  const groups = [];
+  for (const item of items) {
+    const group = groups.at(-1);
+    const last = group?.at(-1);
+    if (
+      last &&
+      last.row === item.row - 1 &&
+      last.r[1] === item.r[1] &&
+      Math.abs(item.createdAt - group[0].createdAt) <= 60 * 1000
+    ) {
+      group.push(item);
+    } else {
+      groups.push([item]);
+    }
+  }
   return groups;
 };
 

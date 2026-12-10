@@ -85,78 +85,8 @@ class GoogleSheetsClient {
    * @param {string} spreadsheetId - Google Spreadsheet ID
    * @param {string} tabName - 시트 탭 이름 (Sheet tab name)
    */
-  async appendTimeRecord(timeData, spreadsheetId, tabName, retries = 2) {
-    debugLog("appendTimeRecord called", {
-      spreadsheetId,
-      tabName,
-      taskCode: timeData.taskCode,
-      projectCode: timeData.projectCode,
-      sheetsInitialized: !!this.sheets,
-    });
-
-    try {
-      if (!this.sheets) {
-        debugLog("Sheets not initialized, calling initialize()");
-        await this.initialize();
-        debugLog("Initialize complete", { sheetsReady: !!this.sheets });
-      }
-
-      const values = [this._timeRow(timeData)];
-      const range = `${tabName}!A:L`;
-
-      const request = {
-        spreadsheetId,
-        range,
-        valueInputOption: "USER_ENTERED",
-        insertDataOption: "INSERT_ROWS",
-        resource: {
-          values,
-        },
-      };
-
-      debugLog("Sheets API request", {
-        spreadsheetId,
-        range,
-        values,
-      });
-
-      const response = await this.sheets.spreadsheets.values.append(request);
-
-      debugLog("Sheets API success", {
-        updatedRange: response.data.updates?.updatedRange,
-        updatedRows: response.data.updates?.updatedRows,
-        taskCode: timeData.taskCode,
-      });
-      return response.data;
-    } catch (error) {
-      const errorInfo = {
-        message: error.message,
-        code: error.code,
-        status: error.response?.status,
-        statusText: error.response?.statusText,
-        responseData: error.response?.data,
-        errors: error.errors,
-        spreadsheetId,
-        tabName,
-        taskCode: timeData.taskCode,
-      };
-      debugLog("appendTimeRecord FAILED", errorInfo);
-
-      // 일시적 오류(429, 500, 503)에 대해 재시도
-      const retryableStatus = [429, 500, 503];
-      const status = error.response?.status || error.code;
-      if (retries > 0 && retryableStatus.includes(status)) {
-        const delay = (3 - retries) * 2000; // 2초, 4초 대기
-        debugLog(`Retrying in ${delay}ms (${retries} retries left)`, {
-          status,
-          taskCode: timeData.taskCode,
-        });
-        await new Promise((r) => setTimeout(r, delay));
-        return this.appendTimeRecord(timeData, spreadsheetId, tabName, retries - 1);
-      }
-
-      throw error;
-    }
+  async appendTimeRecord(timeData, spreadsheetId, tabName) {
+    return this.appendTimeRecords([timeData], spreadsheetId, tabName);
   }
 
   /**
@@ -214,10 +144,10 @@ class GoogleSheetsClient {
   }
 
   /**
-   * 여러 타임 레코드를 한 번의 요청으로 추가 (초과근무 신청 1건 = 여러 행)
-   * 429/503(처리되지 않은 요청)만 1초 후 1회 재시도
+   * 타임 레코드 여러 행을 한 번의 요청으로 추가 (전부 저장되거나 전부 실패)
+   * 일시적 오류(429, 500, 503)는 2초, 4초 후 재시도
    */
-  async appendTimeRecords(entries, spreadsheetId, tabName, retries = 1) {
+  async appendTimeRecords(entries, spreadsheetId, tabName, retries = 2) {
     if (!this.sheets) await this.initialize();
     try {
       const response = await this.sheets.spreadsheets.values.append({
@@ -227,12 +157,19 @@ class GoogleSheetsClient {
         insertDataOption: "INSERT_ROWS",
         resource: { values: entries.map((e) => this._timeRow(e)) },
       });
+      debugLog("Sheets append success", { tabName, updatedRange: response.data.updates?.updatedRange });
       return response.data;
     } catch (error) {
       const status = error.response?.status || error.code;
-      debugLog("appendTimeRecords FAILED", { message: error.message, status, rows: entries.length });
-      if (retries > 0 && [429, 503].includes(status)) {
-        await new Promise((r) => setTimeout(r, 1000));
+      debugLog("appendTimeRecords FAILED", {
+        message: error.message,
+        status,
+        responseData: error.response?.data,
+        tabName,
+        taskCodes: entries.map((e) => e.taskCode),
+      });
+      if (retries > 0 && [429, 500, 503].includes(status)) {
+        await new Promise((r) => setTimeout(r, (3 - retries) * 2000));
         return this.appendTimeRecords(entries, spreadsheetId, tabName, retries - 1);
       }
       throw error;

@@ -4,7 +4,7 @@ import sheetsClient from '../../utils/googleSheetsClient.js';
 import {
   overtimeApprovalCallback,
   overtimeRejectSubmissionCallback,
-  sendOvertimeApprovalDm,
+  _sendToApprovers as sendOvertimeApprovalDm,
   markOvertimePending,
   OT_REQUEST_RECEIVERS,
 } from '../../listeners/actions/overtime-approval.js';
