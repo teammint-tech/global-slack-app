@@ -189,9 +189,10 @@ const _card = ({ title, subtitle, body }, actions) => ({
 // 모바일 알림 미리보기는 카드가 아닌 첫 텍스트 블록을 보여주므로, 상태 문구를 맨 위 section에 둠
 // detail: 상태 문구 바로 아래에 붙는 내용 (반려 사유 등)
 // tag: 메시지 종류 표시 (기본 [초과근무], 확정 알림은 [초과근무 · 처리 확인])
-const _headline = (text, detail = "", tag = "초과근무") => ({
+// icon: 맨 앞 이모지 (신청자 결과 DM의 :white_check_mark: / :x:)
+const _headline = (text, detail = "", tag = "초과근무", icon = "") => ({
   type: "section",
-  text: { type: "mrkdwn", text: `*[${tag}] ${text}*${detail}` },
+  text: { type: "mrkdwn", text: `${icon ? `${icon} ` : ""}*[${tag}] ${text}*${detail}` },
 });
 
 const _reasonText = (reason) => `\n*반려 사유*\n${_quote(reason)}`;
@@ -320,11 +321,13 @@ const _decide = async ({
   const headline = isApprove
     ? "신청이 승인되었습니다"
     : "신청이 반려되었습니다";
+  // 신청자 결과 DM: 승인 ✅ / 반려 ❌ (알림 미리보기 text 에도 표시)
+  const icon = isApprove ? ":white_check_mark:" : ":x:";
   await client.chat.postMessage({
     channel: requesterId,
-    text: `[초과근무] ${headline} (${subtitle})`,
+    text: `${icon} [초과근무] ${headline} (${subtitle})`,
     blocks: [
-      _headline(headline, isApprove ? "" : _reasonText(reason)),
+      _headline(headline, isApprove ? "" : _reasonText(reason), "초과근무", icon),
       _card({
         title: `초과근무 신청 · ${request.date}`,
         subtitle,

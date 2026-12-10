@@ -20,7 +20,7 @@ A Date, B Email, C Name, D Project, E Project Name, F Project Code, G Task Code,
 
 ## DMs
 - Every DM: first block is a `section` status line `*[초과근무] ...*` (phone previews show the first text block, not `text`), then a `card` (summary), a `divider`, and a `markdown` table
-- Approver card: title `{name} ({email})`, subtitle date, buttons 반려 / 승인. Requester card: title `초과근무 신청 · {date}`, subtitle `승인자/반려자: {name}`
+- Approver card: title `{name} ({email})`, subtitle date, buttons 반려 / 승인. Requester card: title `초과근무 신청 · {date}`, subtitle `승인자/반려자: {name}`; the requester's status line and notification text start with `:white_check_mark:` (승인) or `:x:` (반려)
 - Card body = total, a line, hours per project; capped at 200 chars
 - After a click the message is rebuilt from sheet rows A:P, not from `body.message.blocks`
 - Result line after a click is a `section` (context blocks don't render `>` quotes): `내가 승인했습니다.` / `내가 반려했습니다.` + `*반려 사유*` quote
