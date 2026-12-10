@@ -29,8 +29,10 @@ const parseMonth = (arg, now = new Date()) => {
 
 // 해당 월 본인 초과근무 행(A:P) → markdown 표 블록, 없으면 null
 const buildOvertimeMyHourBlocks = (rows, email, month) => {
+  // 중복 행은 같은 신청의 사본이라 제외
   const mine = rows
     .filter((r) => r[1]?.toLowerCase() === email.toLowerCase() && _date(r[0]).startsWith(month))
+    .filter((r) => _status(r[14]) !== STATUS.DUPLICATE)
     .sort((a, b) => _date(a[0]).localeCompare(_date(b[0])));
   if (mine.length === 0) return null;
 

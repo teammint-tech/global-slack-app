@@ -40,6 +40,17 @@ describe('overtime my-hour', () => {
     ].join('\n'));
   });
 
+  it('중복 행은 표와 요약에서 제외', () => {
+    const blocks = buildOvertimeMyHourBlocks([
+      row('2026-09-03', 'u@team-mint.io', '승인'),
+      row('2026-09-03', 'u@team-mint.io', '중복'),
+    ], 'u@team-mint.io', month);
+    assert.strictEqual(blocks[2].text.split('\n').length, 3);
+    assert.ok(!blocks[2].text.includes('중복'));
+    assert.match(blocks[1].text.text, /• 상태: 승인 1$/);
+    assert.strictEqual(buildOvertimeMyHourBlocks([row('2026-09-03', 'u@team-mint.io', '중복')], 'u@team-mint.io', month), null);
+  });
+
   it('8행씩 표를 나누고 표마다 헤더 반복', () => {
     const rows = Array.from({ length: 17 }, (_, i) => row(`2026-09-${String(i + 1).padStart(2, '0')}`, 'u@team-mint.io', '승인'));
     const tables = buildOvertimeMyHourBlocks(rows, 'u@team-mint.io', month).slice(2);

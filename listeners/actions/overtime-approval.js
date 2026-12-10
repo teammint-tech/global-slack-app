@@ -44,6 +44,7 @@ const STATUS = {
   APPROVED: "승인",
   REJECTED: "반려",
   ARCHIVED: "보관", // 48시간 내 미처리 시 크론이 기록
+  DUPLICATE: "중복", // 동시에 두 번 제출된 신청의 나중 행 (승인 요청 안 함, my-hour에서 제외)
 };
 // ponytail: 이전에 영어로 저장된 행 호환용, 기존 행 정리 후 삭제
 const LEGACY_STATUS = {
