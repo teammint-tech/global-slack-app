@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { waitUntil } from '@vercel/functions';
 import debugLog from '../../utils/debugLogger.js';
 import sheetsClient from '../../utils/googleSheetsClient.js';
 import {
@@ -8,12 +10,15 @@ import {
   _date,
   _hhmm,
   sendOvertimeApprovalDm,
+  markOvertimePending,
 } from '../actions/overtime-approval.js';
 
-// 초과근무 확인 모달 제출: 프로젝트/작업 코드별로 한 행씩 저장 → 저장된 행 전체에 대해 승인 요청 DM 1건
-// 중복 방지: 저장+승인 DM이 Slack 3초 제한을 넘기면 사용자에게 오류가 보이지만 행은 이미 저장됨 → 재클릭 시 같은 행이 또 저장되던 문제
-// 저장 전에 시트에서 같은 사람·날짜·프로젝트·작업 코드·시간의 행을 찾아 건너뜀 (인스턴스가 달라도 동작)
-// 상태(O)가 빈 행은 저장만 되고 승인 요청 전에 끊긴 것: 다시 저장하지 않고 그 행으로 승인 요청을 보냄
+// 초과근무 확인 모달 제출: 프로젝트/작업 코드별 행을 한 번에 저장 → 대기 + 신청 ID 기록 → 응답 → 승인 요청 DM 1건
+// Slack 3초 제한: processBeforeResponse 라 응답은 핸들러가 끝나야 나감. 승인자 DM은 응답 후 waitUntil 로 발송
+// (DM이 끊겨도 행은 대기라 24시간 리마인더 크론이 다시 보냄)
+// 중복 방지: 3초를 넘겨 오류를 본 사용자가 다시 제출하던 문제
+// 저장 전에 시트 마지막 500행에서 같은 사람·날짜·프로젝트·작업 코드·시간의 행을 찾아 건너뜀 (인스턴스가 달라도 동작)
+// 상태(O)가 빈 행은 저장만 되고 대기 기록 전에 끊긴 것: 다시 저장하지 않고 그 행으로 승인 요청을 보냄
 // ponytail: 첫 제출이 아직 쓰는 중(1~2초 내)인 재클릭은 막지 못함, 필요 시 Redis SETNX 등 원자적 락으로 교체
 
 const _key = (date, email, project, taskCode, start, end) =>
@@ -22,13 +27,18 @@ const _key = (date, email, project, taskCode, start, end) =>
 // A:O 열 = 날짜, 이메일, 이름, 프로젝트, 프로젝트명, 프로젝트 코드, 작업 코드, 시작, 종료, 장소, 사유, 생성, 시간, 승인자, 상태
 // 반려/보관된 행은 다시 신청할 수 있으므로 제외 (예전 영어 상태값도 _status 로 맞춤)
 const REOPENED = [STATUS.REJECTED, STATUS.ARCHIVED];
+// 재제출은 몇 분 안에 일어나므로 마지막 500행만 확인 (탭이 커져도 읽는 양이 일정)
+const DUP_WINDOW = 500;
 // 키 → { row: 시트 행 번호, status }
 const _existingRows = async () => {
-  const rows = await sheetsClient.readSheetData(OVERTIME_SPREADSHEET_ID, `${OVERTIME_TAB}!A:O`);
+  const last = (await sheetsClient.readSheetData(OVERTIME_SPREADSHEET_ID, `${OVERTIME_TAB}!A:A`)).length;
   const found = new Map();
+  if (!last) return found;
+  const first = Math.max(1, last - DUP_WINDOW + 1);
+  const rows = await sheetsClient.readSheetData(OVERTIME_SPREADSHEET_ID, `${OVERTIME_TAB}!A${first}:O${last}`);
   (rows || []).forEach((r, i) => {
     const status = _status(r[14] || '');
-    if (!REOPENED.includes(status)) found.set(_key(r[0], r[1], r[3], r[6], r[7], r[8]), { row: i + 1, status });
+    if (!REOPENED.includes(status)) found.set(_key(r[0], r[1], r[3], r[6], r[7], r[8]), { row: first + i, status });
   });
   return found;
 };
@@ -61,16 +71,28 @@ const overtimeConfirmationSubmissionCallback = async ({ ack, view, body, client,
     debugLog('Overtime duplicate submit skipped', { userEmail, createdDate, skipped: already.length, unrequested: unrequested.length });
   }
 
+  // 새 항목은 한 번의 요청으로 저장 (전부 저장되거나 전부 실패)
   const saved = [...unrequested];
-  const failed = [];
-  for (const entry of toSave) {
+  let failed = [];
+  if (toSave.length) {
     try {
-      const result = await sheetsClient.appendTimeRecord({ ...entry, isOvertime: true }, OVERTIME_SPREADSHEET_ID, OVERTIME_TAB);
-      // 추가된 행 번호 추출 (예: "'Overtime_260929'!A331:L331" → 331)
-      saved.push({ ...entry, row: Number(result.updates.updatedRange.match(/!A(\d+)/)[1]) });
+      const result = await sheetsClient.appendTimeRecords(toSave.map((e) => ({ ...e, isOvertime: true })), OVERTIME_SPREADSHEET_ID, OVERTIME_TAB);
+      // 추가된 첫 행 번호 (예: "'Overtime_260929'!A331:L333" → 331, 332, 333)
+      const first = Number(result.updates.updatedRange.match(/!A(\d+)/)[1]);
+      toSave.forEach((e, i) => saved.push({ ...e, row: first + i }));
     } catch (err) {
-      failed.push(entry);
-      logger.error(`Overtime upload FAILED: ${entry.projectKey} / ${entry.taskCode}`, err);
+      failed = toSave;
+      logger.error('Overtime upload FAILED', err);
+    }
+  }
+
+  // 응답 전에 대기 + 신청 ID 기록 (실패해도 승인 버튼은 동작하므로 DM은 보냄)
+  const rows = saved.map((e) => e.row);
+  if (rows.length) {
+    try {
+      await markOvertimePending(rows, randomUUID().slice(0, 8));
+    } catch (err) {
+      logger.error('Overtime pending status write FAILED', err);
     }
   }
 
@@ -94,18 +116,18 @@ const overtimeConfirmationSubmissionCallback = async ({ ack, view, body, client,
 
   if (saved.length === 0) return;
 
-  // 승인자에게 승인 요청 DM (실패해도 저장은 유지)
-  try {
-    await sendOvertimeApprovalDm({
-      client,
-      rows: saved.map((e) => e.row),
-      requesterId: userId,
-      request: { name: userName, email: userEmail, date: createdDate, entries: saved },
-    });
-  } catch (err) {
-    logger.error('Failed to request overtime approval:', err);
-  }
-  debugLog('Overtime submission complete', { saved: saved.length, failed: failed.length });
+  // 승인자 DM은 응답 후 발송 (Vercel에서는 waitUntil 이 함수 종료를 늦춤, 로컬에서는 그냥 실행됨)
+  // 반환값 background: 테스트가 발송 완료를 기다릴 때만 사용, Bolt는 무시
+  const background = sendOvertimeApprovalDm({
+    client,
+    rows,
+    requesterId: userId,
+    request: { name: userName, email: userEmail, date: createdDate, entries: saved },
+  })
+    .catch((err) => logger.error('Failed to request overtime approval:', err))
+    .then(() => debugLog('Overtime submission complete', { saved: saved.length, failed: failed.length }));
+  waitUntil(background);
+  return { background };
 };
 
 export { overtimeConfirmationSubmissionCallback };

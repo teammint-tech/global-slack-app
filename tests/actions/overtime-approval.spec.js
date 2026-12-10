@@ -5,24 +5,35 @@ import {
   overtimeApprovalCallback,
   overtimeRejectSubmissionCallback,
   sendOvertimeApprovalDm,
+  markOvertimePending,
   OT_REQUEST_RECEIVERS,
 } from '../../listeners/actions/overtime-approval.js';
 
-// 시트를 행 번호 → A:P 배열로 대체
+// 시트를 행 번호 → A:R 배열로 대체. 시트 호출마다 한 번 양보해 동시 클릭 순서를 재현
 let sheet;
+const tick = () => new Promise((r) => setImmediate(r));
 const range = (r) => r.match(/!([A-Z])(\d+):([A-Z])(\d+)$/).slice(1);
 const col = (c) => c.charCodeAt(0) - 65;
 sheetsClient.readSheetData = async (_id, r) => {
+  await tick();
   const [c1, r1, c2, r2] = range(r);
   const out = [];
   for (let i = Number(r1); i <= Number(r2); i++) out.push((sheet.get(i) ?? []).slice(col(c1), col(c2) + 1));
   return out;
 };
-sheetsClient.updateRange = async (_id, r, [values]) => {
+const write = (r, values) => {
   const [c1, r1] = range(r);
   const row = sheet.get(Number(r1)) ?? [];
   values.forEach((v, i) => { row[col(c1) + i] = v; });
   sheet.set(Number(r1), row);
+};
+sheetsClient.updateRange = async (_id, r, [values]) => {
+  await tick();
+  write(r, values);
+};
+sheetsClient.batchUpdateRanges = async (_id, data) => {
+  await tick();
+  data.forEach(({ range: r, values: [values] }) => write(r, values));
 };
 const approval = (row) => sheet.get(row).slice(13, 16);
 
@@ -63,7 +74,10 @@ const rejectView = (reason, rows = [331, 332]) => ({
   state: { values: { rejection_reason_block: { rejection_reason: { value: reason } } } },
 });
 const lastUpdate = (client) => client.chat.update.mock.calls.at(-1).arguments[0];
-const submit = (client, rows = [331, 332]) => sendOvertimeApprovalDm({ client, rows, requesterId: 'REQ', request: REQUEST });
+const submit = async (client, rows = [331, 332]) => {
+  await markOvertimePending(rows, 'REQ-ID');
+  await sendOvertimeApprovalDm({ client, rows, requesterId: 'REQ', request: REQUEST });
+};
 
 describe('overtime approval', () => {
   beforeEach(() => {
@@ -85,12 +99,13 @@ describe('overtime approval', () => {
     assert.strictEqual(card.body.text, '3건 · 총 3시간\n──────────\nCraver 2.5시간\nEncar 0.5시간');
   });
 
-  it('sends card + table and writes PENDING to every row', async () => {
+  it('sends card + table; markOvertimePending writes 대기 and the request ID to every row', async () => {
     const client = makeClient();
     await submit(client);
 
     assert.deepStrictEqual(approval(331), ['', '대기', '']);
     assert.deepStrictEqual(approval(332), ['', '대기', '']);
+    assert.deepStrictEqual([sheet.get(331)[17], sheet.get(332)[17]], ['REQ-ID', 'REQ-ID']);
     const { channel, blocks } = client.chat.postMessage.mock.calls[0].arguments[0];
     assert.strictEqual(channel, 'APPROVER');
     const [headline, card, divider, table] = blocks;
@@ -276,5 +291,23 @@ describe('overtime approval', () => {
     assert.deepStrictEqual(approval(331), ['윤지윤', '승인', '']);
     assert.match(lastUpdate(second).text, /이미 처리한 요청/);
     assert.strictEqual(second.chat.postMessage.mock.callCount(), 0);
+  });
+  it('two approvers clicking at once: one decision stands and only it is announced', async () => {
+    await submit(makeClient());
+    const a = makeClient('jyj6070@team-mint.io');
+    const b = makeClient('sykwon@team-mint.io');
+    for (const c of [a, b]) c.users.lookupByEmail = mock.fn(async ({ email }) => ({ user: { id: `ID:${email}` } }));
+    await Promise.all([
+      overtimeApprovalCallback({ ack: mock.fn(), body: clickBody('overtime_approve'), client: a, logger }),
+      overtimeApprovalCallback({ ack: mock.fn(), body: clickBody('overtime_approve'), client: b, logger }),
+    ]);
+    const sent = [a, b].flatMap((c) => c.chat.postMessage.mock.calls.map((x) => x.arguments[0]));
+    const winner = approval(331)[0];
+    assert.deepStrictEqual(approval(332)[0], winner);
+    assert.strictEqual(sent.filter((m) => m.channel === 'REQ').length, 1);
+    assert.strictEqual(sent.filter((m) => m.channel !== 'REQ').length, OT_REQUEST_RECEIVERS.length);
+    assert.ok(sent.every((m) => m.text.includes(winner)));
+    const loser = winner === '윤지윤' ? b : a;
+    assert.strictEqual(lastUpdate(loser).text, `${winner}님이 이미 처리한 요청입니다. (승인)`);
   });
 });

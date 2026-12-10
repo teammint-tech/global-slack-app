@@ -2,7 +2,7 @@ import debugLog from "../../utils/debugLogger.js";
 import { createClient } from "@vercel/flags-core";
 import sheetsClient from "../../utils/googleSheetsClient.js";
 
-// ponytail: 테스트용 시트 하드코딩, 확정 후 env(GOOGLE_SPREADSHEET_ID_OVERTIME)로 교체
+// 운영 중인 초과근무 탭 (하드코딩)
 const OVERTIME_SPREADSHEET_ID = "18dzqO31_ozzh0-AEuTx_ffcqnTWtC3nQxTgP5-YQhus";
 const OVERTIME_TAB = "'Overtime_260929'";
 // 승인자 이메일 → 이름 (시트/메시지 표기용)
@@ -55,8 +55,9 @@ const LEGACY_STATUS = {
 const _status = (value = "") =>
   LEGACY_STATUS[value.toUpperCase()] || value;
 
-// N열: Approver (이름), O열: Approval Status, P열: Rejection Reason
+// N열: Approver (이름), O열: Approval Status, P열: Rejection Reason, R열: Request ID
 const approvalRange = (row) => `${OVERTIME_TAB}!N${row}:P${row}`;
+const requestIdRange = (row) => `${OVERTIME_TAB}!R${row}:R${row}`;
 
 // 한 신청(여러 프로젝트 행)의 승인 상태를 모든 행에 기록
 const _writeApproval = (rows, values) =>
@@ -118,7 +119,6 @@ const _loadRequest = async (rows) => {
   return {
     request: _toRequest(picked),
     // 이미 처리된 요청이면 { handledBy, status }, 대기 중이면 null. 한 신청의 행들은 항상 함께 갱신되므로 첫 행만 확인
-    // ponytail: 읽기→쓰기 사이 동시 클릭(1초 내)은 막지 못함, 필요 시 Redis SETNX 등 원자적 락으로 교체
     decided:
       status && _status(status) !== STATUS.PENDING
         ? { handledBy, status: _status(status) }
@@ -298,6 +298,15 @@ const _decide = async ({
   const status = isApprove ? STATUS.APPROVED : STATUS.REJECTED;
   await _writeApproval(rows, [approverName, status, reason]);
 
+  // 동시 클릭: 두 승인자가 모두 대기를 읽고 각자 기록하면 시트에는 마지막 기록만 남음
+  // 기록 후 다시 읽어 내 결정이 남아 있을 때만 알림 발송 (남은 결정만 알림, 겹치는 구간이 줄 뿐 완전히 막지는 못함)
+  const after = (await _loadRequest(rows)).decided;
+  if (after && (after.handledBy !== approverName || after.status !== status)) {
+    await _closeApprovalMessage(client, message, request, _handledText(after));
+    debugLog("Overtime decision overwritten by a concurrent click", { rows, mine: status, kept: after });
+    return;
+  }
+
   await _closeApprovalMessage(
     client,
     message,
@@ -330,17 +339,20 @@ const _decide = async ({
   debugLog("Overtime approval decision", { rows, status, approverName });
 };
 
-// 승인 요청 DM 발송. 버튼에는 시트 행 번호들과 신청자 ID만 전달 (value 2000자 제한)
+// 신청 행 전체에 대기(N:P) + 신청 ID(R) 기록, 한 번의 요청
+const markOvertimePending = (rows, requestId) =>
+  sheetsClient.batchUpdateRanges(
+    OVERTIME_SPREADSHEET_ID,
+    rows.flatMap((row) => [
+      { range: approvalRange(row), values: [["", STATUS.PENDING, ""]] },
+      { range: requestIdRange(row), values: [[requestId]] },
+    ]),
+  );
+
+// 승인 요청 DM 발송 (대기 기록은 markOvertimePending). 버튼에는 시트 행 번호들과 신청자 ID만 전달 (value 2000자 제한)
 // request: { name, email, date, entries: [{ project, taskCode, startTime, endTime, reason }] }
-const sendOvertimeApprovalDm = async ({
-  client,
-  rows,
-  requesterId,
-  request,
-}) => {
-  await _writeApproval(rows, ["", STATUS.PENDING, ""]);
-  await _sendToApprovers({ client, rows, requesterId, request });
-};
+const sendOvertimeApprovalDm = ({ client, rows, requesterId, request }) =>
+  _sendToApprovers({ client, rows, requesterId, request });
 
 // 승인자 전원에게 승인/반려 버튼이 있는 DM 발송 (최초 요청, 24시간 리마인더 공용)
 const _sendToApprovers = async ({
@@ -500,6 +512,7 @@ export {
   _summary,
   _entriesTable,
   sendOvertimeApprovalDm,
+  markOvertimePending,
   overtimeApprovalCallback,
   overtimeRejectSubmissionCallback,
 };

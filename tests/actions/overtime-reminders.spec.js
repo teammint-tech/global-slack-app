@@ -20,8 +20,8 @@ const status = (row) => sheet[row - 2][14];
 
 // NOW = 2026-09-30 09:00 VN
 const NOW = new Date('2026-09-30T02:00:00Z');
-const row = (email, created, st = '대기', project = 'Craver') =>
-  ['2026-09-28', email, 'U', project, 'name', 'code', 'C1', '18:00', '19:00', '재택 근무', 'x', created, '1', '', st, ''];
+const row = (email, created, st = '대기', project = 'Craver', requestId) =>
+  ['2026-09-28', email, 'U', project, 'name', 'code', 'C1', '18:00', '19:00', '재택 근무', 'x', created, '1', '', st, '', '', ...(requestId ? [requestId] : [])];
 
 const makeClient = () => ({
   users: {
@@ -109,5 +109,35 @@ describe('overtime reminders', () => {
     await overtimeApprovalCallback({ ack: mock.fn(), body, client, logger: { error: mock.fn() } });
     assert.strictEqual(status(5), '보관');
     assert.strictEqual(client.chat.update.mock.calls.at(-1).arguments[0].text, '48시간 내 처리되지 않아 보관된 요청입니다. (보관)');
+  });
+  it('groups rows by request ID even when they are apart or far apart in time', async () => {
+    sheet = [
+      row('b@team-mint.io', '2026.09.28  20:00:00', '대기', 'Craver', 'R1'),
+      row('x@team-mint.io', '2026.09.28  20:00:01', '대기', 'Craver', 'R2'),
+      row('b@team-mint.io', '2026.09.28  20:05:00', '대기', 'Encar', 'R1'),
+    ];
+    const client = makeClient();
+    const result = await runOvertimeReminders({ client, now: NOW });
+    assert.strictEqual(result.reminded, 2);
+    const rows = posts(client).map((m) => JSON.parse(m.blocks[1].actions[1].value).rows);
+    assert.deepStrictEqual(rows[0], [2, 4]);
+  });
+
+  it('adjacent rows of the same person within 60s but different request IDs stay separate', async () => {
+    sheet = [
+      row('b@team-mint.io', '2026.09.28  20:00:00', '대기', 'Craver', 'R1'),
+      row('b@team-mint.io', '2026.09.28  20:00:05', '대기', 'Encar', 'R2'),
+    ];
+    const result = await runOvertimeReminders({ client: makeClient(), now: NOW });
+    assert.strictEqual(result.reminded, 2);
+  });
+
+  it('a row with a request ID is never merged into an old row without one', async () => {
+    sheet = [
+      row('b@team-mint.io', '2026.09.28  20:00:00'),
+      row('b@team-mint.io', '2026.09.28  20:00:05', '대기', 'Encar', 'R1'),
+    ];
+    const result = await runOvertimeReminders({ client: makeClient(), now: NOW });
+    assert.strictEqual(result.reminded, 2);
   });
 });

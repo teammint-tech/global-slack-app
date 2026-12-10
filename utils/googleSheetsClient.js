@@ -101,56 +101,7 @@ class GoogleSheetsClient {
         debugLog("Initialize complete", { sheetsReady: !!this.sheets });
       }
 
-      const {
-        date,
-        email,
-        name,
-        projectCode,
-        projectName,
-        startTime,
-        endTime,
-        workingFormat,
-        reason,
-      } = timeData;
-
-      // 현재 시간 타임스탬프 추가 (베트남 시간 기준, 읽기 쉬운 형식)
-      // Format: YYYY.MM.DD  HH:MM:SS (ICT)
-      const now = new Date();
-      const ictOffset = 7 * 60; // Vietnam is UTC+7
-      const ictTime = new Date(now.getTime() + ictOffset * 60 * 1000);
-      const isoString = ictTime.toISOString();
-
-      // Extract date and time components
-      const datePart = isoString.substring(0, 10).replace(/-/g, "."); // YYYY.MM.DD
-      const timePart = isoString.substring(11, 19); // HH:MM:SS
-
-      // Combine with double space and prefix with single quote to force text format in Google Sheets
-      const timestamp = `'${datePart}  ${timePart}`;
-
-      // Worktime format: Date, Email, Name, Project, Project Code, Project Name, Task Code, Start Time, End Time, Working Place, Notes, Timestamp
-      // 초과근무 탭은 E/F 순서가 반대: Project Name, Project Code
-      const projectSimpleName =
-        timeData.project || projectName?.split("_")[0] || "N/A";
-      const taskCode = timeData.taskCode || "N/A";
-      const projectColumns = timeData.isOvertime
-        ? [projectName, projectCode]
-        : [projectCode, projectName];
-
-      const values = [
-        [
-          date,
-          email,
-          name,
-          projectSimpleName,
-          ...projectColumns,
-          taskCode,
-          startTime,
-          endTime,
-          workingFormat || "N/A",
-          reason,
-          timestamp,
-        ],
-      ];
+      const values = [this._timeRow(timeData)];
       const range = `${tabName}!A:L`;
 
       const request = {
@@ -206,6 +157,97 @@ class GoogleSheetsClient {
 
       throw error;
     }
+  }
+
+  /**
+   * 타임 레코드 한 행 (A:L) 생성. 생성 시각(L)은 베트남 시간
+   */
+  _timeRow(timeData) {
+    const {
+      date,
+      email,
+      name,
+      projectCode,
+      projectName,
+      startTime,
+      endTime,
+      workingFormat,
+      reason,
+    } = timeData;
+
+    // 현재 시간 타임스탬프 추가 (베트남 시간 기준, 읽기 쉬운 형식)
+    // Format: YYYY.MM.DD  HH:MM:SS (ICT)
+    const now = new Date();
+    const ictOffset = 7 * 60; // Vietnam is UTC+7
+    const ictTime = new Date(now.getTime() + ictOffset * 60 * 1000);
+    const isoString = ictTime.toISOString();
+
+    // Extract date and time components
+    const datePart = isoString.substring(0, 10).replace(/-/g, "."); // YYYY.MM.DD
+    const timePart = isoString.substring(11, 19); // HH:MM:SS
+
+    // Combine with double space and prefix with single quote to force text format in Google Sheets
+    const timestamp = `'${datePart}  ${timePart}`;
+
+    // Worktime format: Date, Email, Name, Project, Project Code, Project Name, Task Code, Start Time, End Time, Working Place, Notes, Timestamp
+    // 초과근무 탭은 E/F 순서가 반대: Project Name, Project Code
+    const projectSimpleName =
+      timeData.project || projectName?.split("_")[0] || "N/A";
+    const taskCode = timeData.taskCode || "N/A";
+    const projectColumns = timeData.isOvertime
+      ? [projectName, projectCode]
+      : [projectCode, projectName];
+
+    return [
+      date,
+      email,
+      name,
+      projectSimpleName,
+      ...projectColumns,
+      taskCode,
+      startTime,
+      endTime,
+      workingFormat || "N/A",
+      reason,
+      timestamp,
+    ];
+  }
+
+  /**
+   * 여러 타임 레코드를 한 번의 요청으로 추가 (초과근무 신청 1건 = 여러 행)
+   * 429/503(처리되지 않은 요청)만 1초 후 1회 재시도
+   */
+  async appendTimeRecords(entries, spreadsheetId, tabName, retries = 1) {
+    if (!this.sheets) await this.initialize();
+    try {
+      const response = await this.sheets.spreadsheets.values.append({
+        spreadsheetId,
+        range: `${tabName}!A:L`,
+        valueInputOption: "USER_ENTERED",
+        insertDataOption: "INSERT_ROWS",
+        resource: { values: entries.map((e) => this._timeRow(e)) },
+      });
+      return response.data;
+    } catch (error) {
+      const status = error.response?.status || error.code;
+      debugLog("appendTimeRecords FAILED", { message: error.message, status, rows: entries.length });
+      if (retries > 0 && [429, 503].includes(status)) {
+        await new Promise((r) => setTimeout(r, 1000));
+        return this.appendTimeRecords(entries, spreadsheetId, tabName, retries - 1);
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * 여러 범위를 한 번의 요청으로 기록. data: [{ range, values }]
+   */
+  async batchUpdateRanges(spreadsheetId, data) {
+    if (!this.sheets) await this.initialize();
+    await this.sheets.spreadsheets.values.batchUpdate({
+      spreadsheetId,
+      resource: { valueInputOption: "USER_ENTERED", data },
+    });
   }
 
   /**

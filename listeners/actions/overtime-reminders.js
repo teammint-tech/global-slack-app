@@ -42,17 +42,26 @@ const _markReminded = (rows, now) =>
     ),
   );
 
-// 대기 중인 행을 신청 단위로 묶음: 연속된 행 + 같은 이메일 + 생성 시각 60초 이내
-// ponytail: 행마다 타임스탬프가 따로 찍혀 휴리스틱으로 묶음, 동시 제출로 행이 섞이면 신청 ID 열 추가
+// 대기 중인 행을 신청 단위로 묶음: R열 신청 ID가 같은 행끼리
+// 신청 ID가 없는 예전 행만 휴리스틱: 연속된 행 + 같은 이메일 + 생성 시각 60초 이내
 const _pendingRequests = (data) => {
   const groups = [];
+  const byId = new Map();
   data.forEach((r, i) => {
     const createdAt = _createdAt(r[11]);
     if (_status(r[14]) !== STATUS.PENDING || !createdAt) return;
     const row = i + 2;
+    const id = r[17];
+    if (id && byId.has(id)) {
+      byId.get(id).rows.push(row);
+      byId.get(id).picked.push(r);
+      return;
+    }
     const last = groups.at(-1);
     if (
+      !id &&
       last &&
+      !last.id &&
       last.rows.at(-1) === row - 1 &&
       last.picked[0][1] === r[1] &&
       Math.abs(createdAt - last.createdAt) <= 60 * 1000
@@ -60,7 +69,8 @@ const _pendingRequests = (data) => {
       last.rows.push(row);
       last.picked.push(r);
     } else {
-      groups.push({ rows: [row], picked: [r], createdAt, reminded: !!r[16] });
+      groups.push({ id, rows: [row], picked: [r], createdAt, reminded: !!r[16] });
+      if (id) byId.set(id, groups.at(-1));
     }
   });
   return groups;
@@ -117,7 +127,7 @@ const _notifyArchived = async (client, requesterId, request) => {
 const runOvertimeReminders = async ({ client, now = new Date() }) => {
   const data = await sheetsClient.readSheetData(
     OVERTIME_SPREADSHEET_ID,
-    `${OVERTIME_TAB}!A2:Q`,
+    `${OVERTIME_TAB}!A2:R`,
   );
   const result = { reminded: 0, archived: 0, failed: 0 };
 
