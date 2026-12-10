@@ -1,8 +1,3 @@
----
-name: landing-page
-description: File map for the Next.js landing page served at / on Vercel. Use when changing the landing page UI, styles, or Next.js config.
----
-
 # Landing page (Next.js)
 
 The repo root doubles as a Next.js App Router app deployed to Vercel (`vercel.json` build: `next build`).

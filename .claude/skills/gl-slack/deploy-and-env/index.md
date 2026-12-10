@@ -1,8 +1,3 @@
----
-name: deploy-and-env
-description: Vercel deployment, environment variables, cron auth, and how to test the Slack app locally. Use when deploying, adding or changing env vars, debugging prod requests or cron runs, or running the app against Slack locally.
----
-
 # Deploy and environment
 
 ## Vercel

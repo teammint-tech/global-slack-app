@@ -1,8 +1,3 @@
----
-name: part-time
-description: File map and flows for the /part-time command (worktime entry, edit, duplicate cleanup, my-hour). Use when changing or debugging part-time worktime records, their modals, or the Worktime sheet.
----
-
 # /part-time
 
 Entry point: `listeners/commands/worktime-entry.js` (subcommand from `body.text`). Shortcut: `listeners/shortcuts/part-time-entry-shortcut.js` (same flow).
@@ -15,7 +10,7 @@ Entry point: `listeners/commands/worktime-entry.js` (subcommand from `body.text`
 5. `listeners/views/worktime-confirmation-submission.js` - confirmation + automatic duplicate cleanup; `_submitted` map guards against Slack retries
 6. `listeners/views/view-utils.js` - `createWorktimeEntryView()`, one modal per project/task pair. Detail lines are prefixed ◆ 프로젝트 / # 작업 코드 / ◷ 날짜 / ⌂ 근무 장소 (not emoji). With 2+ pairs: a `*작업 코드 n/total*` line on top, a `다음에 입력할 작업 코드` list, and submit reads `다음 (n/total)` until the last pair (`제출`); a single pair shows none of these. From the second pair on it also lists the entries already entered in this request
 
-These modals are shared with `/request-overtime` (`mode: 'overtime'` in `private_metadata`). Keep overtime-only rules gated on mode; see the `overtime` skill.
+These modals are shared with `/request-overtime` (`mode: 'overtime'` in `private_metadata`). Keep overtime-only rules gated on mode; see `gl-slack:overtime`.
 
 ## Edit flow (`/part-time edit`)
 1. Opens `worktime_edit_date_modal`
