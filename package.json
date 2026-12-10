@@ -10,7 +10,8 @@
         "next:dev": "next dev",
         "next:build": "next build",
         "next:start": "next start",
-        "build": "next build"
+        "build": "next build",
+        "scripts": "bash scripts/menu.sh"
     },
     "keywords": [
         "slack",
