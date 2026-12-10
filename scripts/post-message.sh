@@ -9,7 +9,7 @@
 #       POST_TEST_USER=U123 이면 테스트 DM 대상을 묻지 않음
 # 메시지 파일: 머리말에 channel, 그 아래 Slack mrkdwn 본문, ---thread--- 아래는 스레드 답글
 # 상태 파일: ~/.local/state/post-message/<파일 경로 해시> 에 "채널 ts 링크" (마지막 본문 게시 위치)
-# 출력 모양은 refit-crawler/scripts/deploy.sh 와 같음: 단계마다 스피너 → ✓/✗ 한 줄
+# 출력 모양은 refit-crawler/scripts/deploy.sh 와 같음: 단계마다 스피너 → ✓/✗ 한 줄 (UI_VERBOSE=1 이면 출력을 그대로 흘림)
 set -u
 
 # ---------- 출력 (스피너, ✓/✗ 단계 줄, 확인 프롬프트)
@@ -28,7 +28,8 @@ Post a notice to a Slack channel as the bot: preview, then test DM or post.
   ./scripts/post-message.sh <message.md> --reply <ts|link>   ... under a given message (alias --reply-to)
 
 Options: --channel C123 (instead of the header), --env <file> (bot token file, default .env),
-         --yes (skip the confirm prompt), POST_TEST_USER=U123 (skip the test DM prompt)
+         --yes (skip the confirm prompt), POST_TEST_USER=U123 (skip the test DM prompt),
+         UI_VERBOSE=1 (stream every step's output instead of a spinner)
 
 Message file:
   ---
@@ -190,7 +191,7 @@ ready_to_post() { # ready_to_post <채널> <게시할 글…>: 채널과 자리�
 }
 
 # ---------- 미리보기
-printf '\n%sMessage preview%s\n%sㄴ%s%s\n\n' "$C_BOLD" "$C_RESET" "$C_DIM" "$file" "$C_RESET"
+title "Message preview" "$file"
 step "read bot token" load_token || die "Could not read the bot token."
 step "check bot" check_bot || die "The bot token is invalid ($env_file)."
 # 이번에 게시하지 않을 부분은 미리보기/멘션 확인에서 제외
