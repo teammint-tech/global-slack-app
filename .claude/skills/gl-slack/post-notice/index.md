@@ -41,7 +41,7 @@ channel: C0A6ACLM3T9
 
 - The usual two-step notice: `--title-only`, then later `--reply`. No ts to copy: posting a parent saves "channel ts link" to `~/.local/state/post-message/<hash of the file path>`, and `--reply` reads it. A Slack link works too (`.../archives/C.../p1796861958713679` gives channel + ts)
 - The menu shows only what fits: "Post thread reply under the posted title" first once a parent was posted, then "Post title + thread reply" / "Post title only (reply later)" (or "Post to channel" with no thread), "Send test DM", "Cancel". Picking an item is the confirmation
-- Flags ask y/N before posting (`--yes` skips it). Posting the parent again from the same file always asks, even with `--yes`
+- Flags ask y/N before posting (`--yes` skips it). Posting the parent again from the same file, or a second thread reply under it, always asks, even with `--yes` (the state file keeps the reply ts as a 4th field)
 - The part not being posted is left out of the preview, the mention step and the `XXXX` check (`--title-only` drops the thread, `--reply` drops the parent)
 - `POST_TEST_USER=U...` skips the test DM prompt. `--help` prints usage
 
@@ -54,7 +54,7 @@ channel: C0A6ACLM3T9
 ## How it works
 
 - Bash 3.2 (macOS) + `curl` + `jq`; `gum` only for the menu. The step UI lives in `scripts/lib/ui.sh` (`step`, `note`, `die`, `done_line`, `ask_yes "q" [force]`; the caller's `assume_yes` skips non-forced confirms) (shared by scripts; same look as `refit-crawler/scripts/deploy.sh`): spinner per step, then `✓` / `✗` with elapsed time, output kept in a log and shown only on failure. Terminal output is English, Slack text Korean (repo rule in `AGENTS.md`)
-- Token: `SLACK_BOT_TOKEN` from `.env` (`--env` for another file). The `.env.vercel` token returned `invalid_auth` (checked 2026-12-10)
+- Token: `SLACK_BOT_TOKEN` from `.env` (`--env` for another file), passed to curl through `--config <(...)` so it never shows in `ps`. The `.env.vercel` token returned `invalid_auth` (checked 2026-12-10)
 - Steps: read token, `auth.test` (also gives the workspace URL the message links are built from, no `chat.getPermalink` call), resolve mention names (`users.info`, in parallel; skipped when the posted part has no `<@U...>`) for the preview box, then `chat.postMessage` (`unfurl_links: false`, `thread_ts` for the reply)
 - The bot has `chat:write` but not `chat:write.public` or `channels:read`: it can't read channel names (preview shows the ID) and must be invited (`/invite @TeamMint Global Team (VN)`). A `not_in_channel` error prints that hint
 

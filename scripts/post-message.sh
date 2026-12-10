@@ -77,9 +77,9 @@ body=$(printf '%s\n' "$body" | awk '/^---thread---$/ { exit } 1' | trim)
 abs_file=$(cd "$(dirname "$file")" && pwd)/$(basename "$file")
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/post-message"
 STATE_FILE="$STATE_DIR/$(printf '%s' "$abs_file" | shasum | cut -c1-16)"
-last_ch='' last_ts='' last_link=''
-[ -f "$STATE_FILE" ] && read -r last_ch last_ts last_link <"$STATE_FILE"
-save_state() { mkdir -p "$STATE_DIR" && printf '%s %s %s\n' "$1" "$2" "$3" >"$STATE_FILE"; }
+last_ch='' last_ts='' last_link='' last_reply=''
+[ -f "$STATE_FILE" ] && read -r last_ch last_ts last_link last_reply <"$STATE_FILE"
+save_state() { mkdir -p "$STATE_DIR" && printf '%s %s %s %s\n' "$1" "$2" "$3" "${4:-}" >"$STATE_FILE"; } # 채널 ts 링크 [답글 ts]
 
 # --reply 의 대상: 링크(…/archives/C…/p1796861958713679) → 채널 + ts, ts 그대로, 없으면 상태 파일
 parse_reply_target() {
@@ -99,16 +99,17 @@ check_ok() { # 응답 JSON 이 ok:false 이면 error 코드를 출력하고 1
     if [ "$(printf '%s' "$1" | jq -r .ok)" != true ]; then printf '%s\n' "$(printf '%s' "$1" | jq -r '.error // "no response"')" >&2; return 1; fi
     printf '%s' "$1"
 }
+auth_header() { printf 'header = "Authorization: Bearer %s"\n' "$TOKEN"; } # 토큰이 ps 에 보이지 않게 curl 설정으로 전달
 api() { # api <method> <json>
     local res
-    res=$(curl -sS -X POST "https://slack.com/api/$1" -H "Authorization: Bearer $TOKEN" \
+    res=$(curl -sS -X POST "https://slack.com/api/$1" --config <(auth_header) \
         -H 'Content-Type: application/json; charset=utf-8' --data "$2") || return 1
     check_ok "$res"
 }
 api_get() { # api_get <method> key=value… (users.info 처럼 폼 인자만 받는 메서드)
     local m=$1 res args=() kv; shift
     for kv in "$@"; do args+=(--data-urlencode "$kv"); done
-    res=$(curl -sS -G "https://slack.com/api/$m" -H "Authorization: Bearer $TOKEN" "${args[@]}") || return 1
+    res=$(curl -sS -G "https://slack.com/api/$m" --config <(auth_header) "${args[@]}") || return 1
     check_ok "$res"
 }
 
@@ -215,7 +216,8 @@ if [ -z "$action" ]; then
     else
         i=1; for o in "${opts[@]}"; do printf '  %d) %s\n' "$i" "$o"; i=$((i + 1)); done
         read -r -p "What next? [1-${#opts[@]}] " n
-        choice=${opts[$((n - 1))]:-Cancel}
+        # 숫자가 아니면 취소 (set -u 에서 $((n - 1)) 이 글자를 변수로 읽어 멈추지 않게)
+        case $n in ''|*[!0-9]*) choice=Cancel ;; *) choice=${opts[$((n - 1))]:-Cancel} ;; esac
     fi
     case $choice in
         "Post thread reply under the posted title") action=reply ;;
@@ -243,8 +245,14 @@ reply)
     [ -n "$thread" ] || die "✗ Nothing below the ---thread--- line to reply with."
     parse_reply_target || die "✗ No parent to reply to: post the title first, or pass --reply <ts|link>."
     ready_to_post "$reply_ch" "$thread" || die "Not posting. Fix the ! items above first."
-    ask_yes "Reply in the thread of ${reply_link:-$reply_ts}? Everyone mentioned gets notified." || cancelled
+    # 같은 본문에 이미 답글을 달았다면 --yes 여도 한 번 더 확인 (중복 알림 방지)
+    if [ -n "$last_reply" ] && [ "$reply_ts" = "$last_ts" ]; then
+        ask_yes "A thread reply was already posted under this parent. Post another?" force || cancelled
+    else
+        ask_yes "Reply in the thread of ${reply_link:-$reply_ts}? Everyone mentioned gets notified." || cancelled
+    fi
     post_step "thread reply" "Could not post the thread reply." "$reply_ch" "$thread" "$reply_ts"
+    [ "$reply_ts" != "$last_ts" ] || save_state "$last_ch" "$last_ts" "$last_link" "$POSTED_TS"
     done_line "Posted the thread reply" "$LINK"
     ;;
 send|title)
@@ -258,7 +266,11 @@ send|title)
     post_step "post to #$channel" "Could not post." "$channel" "$body"
     save_state "$POSTED_CH" "$POSTED_TS" "$LINK"
     parent_link=$LINK
-    [ "$action" = title ] || [ -z "$thread" ] || post_step "thread reply" "Posted the parent, but the thread reply failed. Retry: $0 $file --reply" "$POSTED_CH" "$thread" "$POSTED_TS"
+    if [ "$action" = send ] && [ -n "$thread" ]; then
+        parent_ch=$POSTED_CH parent_ts=$POSTED_TS
+        post_step "thread reply" "Posted the parent, but the thread reply failed. Retry: $0 $file --reply" "$parent_ch" "$thread" "$parent_ts"
+        save_state "$parent_ch" "$parent_ts" "$parent_link" "$POSTED_TS"
+    fi
     if [ "$action" = title ] && [ -n "$had_thread" ]; then
         done_line "Posted the title to #$channel" "$parent_link"
         note "$C_DIM" "reply later: $0 $file --reply"
