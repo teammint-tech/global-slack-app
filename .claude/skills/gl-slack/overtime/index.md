@@ -38,4 +38,4 @@ A Date, B Email, C Name, D Project, E Project Name, F Project Code, G Task Code,
 - mrkdwn `*bold*` fails when the closing `*` is followed by Korean (`*호안*님`); bold the whole line instead. CommonMark `** text **` with inner spaces is not bold
 
 ## Tests
-`tests/actions/overtime-approval.spec.js`, `tests/actions/overtime-reminders.spec.js`, `tests/views/overtime-deadline.spec.js`, `tests/overtime/confirmation-submission.spec.js` (resubmit guard: the sheet is an in-memory A:P array). Tests use an approver that is active in `APPROVERS`; update them when the map changes.
+`tests/overtime/approval.spec.js`, `tests/overtime/reminders.spec.js`, `tests/shared/deadline.spec.js`, `tests/overtime/confirmation-submission.spec.js` (resubmit guard: the sheet is an in-memory A:P array). Tests use an approver that is active in `APPROVERS`; update them when the map changes.

@@ -12,7 +12,7 @@ Code is grouped by feature, not by Slack listener type. Read the Layout table in
 
 ## Overtime module graph
 
-`format.js` (leaf) <- `config.js` <- `sheet.js`, `messages.js` <- `approval.js` <- `reminders.js`, `confirmation-submission.js`. Import a name from the module that defines it; never import from a handler file (`approval.js`) just to reach a constant or formatter. `config.js` imports `utils/googleSheetsClient.js` first on purpose: it runs `dotenv.config()` before the Vercel Flags client is created.
+`format.js` and `config.js` are leaves (neither imports the other) <- `sheet.js`, `messages.js` <- `approval.js` <- `reminders.js`, `confirmation-submission.js`. Import a name from the module that defines it; never import from a handler file (`approval.js`) just to reach a constant or formatter. `config.js` imports `utils/googleSheetsClient.js` on purpose: that module runs `dotenv.config()`, and it must load before `createClient()` builds the Vercel Flags client.
 
 ## Adding a handler or a command
 

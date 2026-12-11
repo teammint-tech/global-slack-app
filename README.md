@@ -23,7 +23,8 @@ api/cron/             Vercel cron routes
 app.js                Local entry point (Socket Mode)
 app-oauth.js          OAuth/HTTP entry point
 app/                  Next.js landing page
-listeners/            commands, views, actions, shortcuts, events; each folder's index.js registers its handlers
+features/             one folder per command (overtime, part-time) plus shared modals; each index.js registers its handlers
+listeners/            index.js calls each feature's register, plus App Home and the Bolt sample listeners
 utils/                Google Sheets client, debug logger, helpers
 tests/                node:test specs
 manifest.json         Slack app manifest

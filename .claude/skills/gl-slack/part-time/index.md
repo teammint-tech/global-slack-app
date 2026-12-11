@@ -20,14 +20,14 @@ These modals are shared with `/request-overtime` (`mode: 'overtime'` in `private
 4. `features/part-time/edit-submission.js` - update the row
 
 ## Duplicate flow (`/part-time duplicate [email|all]`)
-Self by default; a specific email or `all` needs admin (`ADMIN_EMAILS`).
+Admin only in every mode, own rows included: the caller must be in `DUPLICATE_CHECK_ADMIN_EMAILS` (hardcoded in `features/part-time/duplicate.js`; `ADMIN_EMAILS` is not read here). No argument checks the caller's own rows, an email checks that user, `all` checks everyone.
 1. `openDuplicateCheckModal()`
 2. `features/part-time/duplicate-selection.js` - groups, delete markers, pagination
 3. `features/part-time/duplicate-submission.js` - batch delete marked rows
 Logic: `features/part-time/duplicates.js` (`findDuplicateGroups`, `markRowsToDelete`, `keptRowIndex`).
 
 ## Hours (`/part-time my-hour [email]`)
-`features/part-time/my-hour.js` - total hours for self, or another user (admin only). Reads `GOOGLE_WORKTIME_SPREADSHEET_ID` / `GOOGLE_WORKTIME_TAB_NAME` (default "Worktime").
+`features/part-time/my-hour.js` - total hours for self, or another user (admin only). Reads `GOOGLE_SPREADSHEET_ID_WORKTIME`, tab `Worktime ver2` (fixed in code, not an env var).
 
 ## Gotchas
 - Sheets returns times per cell format: `3:00`, `18:00:00`, or Korean `오전 7:40:00`. Normalize (optional 오전/오후, zero-pad) before comparing

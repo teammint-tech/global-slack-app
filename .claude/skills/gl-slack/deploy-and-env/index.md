@@ -18,7 +18,7 @@
 
 ## Env vars
 - Slack: `SLACK_BOT_TOKEN`, `SLACK_SIGNING_SECRET`, `SLACK_APP_TOKEN` (Socket Mode), `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET` (OAuth)
-- Google: `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY`, `GOOGLE_SPREADSHEET_ID_WORKTIME`, `GOOGLE_SPREADSHEET_ID_OVERTIME`, `GOOGLE_WORKTIME_SPREADSHEET_ID` (my-hour), `GOOGLE_WORKTIME_TAB_NAME` (default "Worktime")
+- Google: `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY`, `GOOGLE_SPREADSHEET_ID_WORKTIME`, `GOOGLE_SPREADSHEET_ID_OVERTIME` (also used by my-hour; the `Worktime ver2` tab name is fixed in code)
 - `ADMIN_EMAILS` (comma-separated, admin-only queries), `TIME_ENTRY_NOTIFICATION_RECIPIENTS` (user/channel IDs)
 - `CRON_SECRET` (Production only): Vercel sends it as `Authorization: Bearer ...`; cron routes reject all calls when it is unset
 
