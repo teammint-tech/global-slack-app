@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
 # 배포 창: 저장소 public/private 전환 (Vercel Hobby는 조직 소유 private 저장소를 배포하지 못함)
-#   ./scripts/repo-visibility.sh public    배포 전: public 전환 (y/N 확인)
-#   ./scripts/repo-visibility.sh private   배포 후: private 전환 (Vercel 배포가 success 가 아니면 y/N 확인)
-#   ./scripts/repo-visibility.sh status    현재 공개 상태만 확인
+#   ./scripts/repo/visibility.sh public    배포 전: public 전환 (y/N 확인)
+#   ./scripts/repo/visibility.sh private   배포 후: private 전환 (Vercel 배포가 success 가 아니면 y/N 확인)
+#   ./scripts/repo/visibility.sh status    현재 공개 상태만 확인
 # 출력: lib/ui.sh 단계 줄 (UI_VERBOSE=1 이면 gh 출력을 그대로 흘림)
 set -euo pipefail
-. "$(dirname "$0")/lib/ui.sh"
+. "$(dirname "$0")/../lib/ui.sh"
 
 usage() {
   cat <<'EOF'
 Switch the repo between public and private for the Vercel deploy window
 (Vercel Hobby can't deploy a private org repo).
 
-  ./scripts/repo-visibility.sh public    before the deploy (asks y/N)
-  ./scripts/repo-visibility.sh private   after the deploy (asks only if the Vercel deployment isn't success)
-  ./scripts/repo-visibility.sh status    show the current visibility
+  ./scripts/repo/visibility.sh public    before the deploy (asks y/N)
+  ./scripts/repo/visibility.sh private   after the deploy (asks only if the Vercel deployment isn't success)
+  ./scripts/repo/visibility.sh status    show the current visibility
 
 Option: UI_VERBOSE=1 (stream gh's output instead of a spinner)
 EOF
@@ -76,5 +76,5 @@ fi
 
 rc=0; step "switch to $target" switch_to "$target" || rc=$?
 [ "$rc" -eq 0 ] || finish "$rc" "Not changed: gh repo edit failed, $repo is still $current."
-[ "$target" = private ] || note "$C_DIM" "→ next: git push origin main, wait for the Vercel deployment to be Ready, then ./scripts/repo-visibility.sh private"
+[ "$target" = private ] || note "$C_DIM" "→ next: git push origin main, wait for the Vercel deployment to be Ready, then ./scripts/repo/visibility.sh private"
 finish 0 "$repo is now $now."

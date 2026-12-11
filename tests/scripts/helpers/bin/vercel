@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# 테스트용 가짜 vercel CLI: 호출 인자를 $STUB_LOG 에 한 줄씩, stdin 을 $STUB_LOG.stdin.<n> 에 기록
+# STUB_WHOAMI_RC: whoami 종료 코드 (기본 0)
+# STUB_EXISTING: env list 에 있다고 답할 "이름:환경,환경" 목록 (공백 구분)
+# STUB_FAIL: 실패시킬 하위 명령 (add, update, remove, pull, list)
+n=$(( $(wc -l <"$STUB_LOG" 2>/dev/null || echo 0) + 1 ))
+printf '%s\n' "$*" >>"$STUB_LOG"
+if [ ! -t 0 ]; then cat >"$STUB_LOG.stdin.$n"; fi
+
+case "$1 ${2:-}" in
+  "whoami "*)
+    [ "${STUB_WHOAMI_RC:-0}" -eq 0 ] || { echo "Error: not logged in" >&2; exit "${STUB_WHOAMI_RC}"; }
+    echo "> tester"; exit 0 ;;
+esac
+[ "$1" = env ] || exit 0
+sub=$2
+case " ${STUB_FAIL:-} " in *" $sub "*) echo "Error: $sub failed" >&2; exit 1 ;; esac
+if [ "$sub" = list ] || [ "$sub" = ls ]; then
+  # 실제 CLI처럼 JSON 앞뒤에 잡음 줄
+  echo "Vercel CLI 0.0.0"
+  echo "Retrieving project…"
+  printf '{\n  "envs": [\n'
+  first=1
+  for e in ${STUB_EXISTING:-}; do
+    name=${e%%:*} targets=${e#*:}
+    [ $first -eq 1 ] || printf ',\n'; first=0
+    printf '    { "key": "%s", "type": "encrypted", "target": ["%s"] }' "$name" "$(printf '%s' "$targets" | sed 's/,/", "/g')"
+  done
+  printf '\n  ]\n}\n'
+  echo "Updating the official Vercel plugin..."
+fi
+exit 0

@@ -11,7 +11,8 @@
         "next:build": "next build",
         "next:start": "next start",
         "build": "next build",
-        "scripts": "bash scripts/menu.sh"
+        "scripts": "bash scripts/menu.sh",
+        "test:scripts": "bats tests/scripts"
     },
     "keywords": [
         "slack",
@@ -35,6 +36,7 @@
         "@types/node": "^20",
         "@types/react": "^19",
         "@types/react-dom": "^19",
+        "bats": "^1.13.0",
         "eslint": "^9",
         "eslint-config-next": "16.2.6",
         "nodemon": "^3.1.11",

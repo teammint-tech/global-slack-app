@@ -1,6 +1,6 @@
 # Post a notice to a Slack channel as the bot
 
-`scripts/post-message.sh` posts a message file to a channel as the prod bot (`global_teammint_vn`), with a preview first. Use it for one-off channel notices (maintenance windows, how-to reminders). The app code itself has no channel posts; this is a local tool.
+`scripts/slack/post-message.sh` posts a message file to a channel as the prod bot (`global_teammint_vn`), with a preview first. Use it for one-off channel notices (maintenance windows, how-to reminders). The app code itself has no channel posts; this is a local tool.
 
 ## Rules
 
@@ -31,12 +31,12 @@ channel: C0A6ACLM3T9
 ## Commands
 
 ```bash
-./scripts/post-message.sh <file.md>                       # preview, then a menu of what fits (gum, or a numbered list)
-./scripts/post-message.sh <file.md> --test U09CZ63BBPD    # DM to one person, mentions as plain @name (no one notified)
-./scripts/post-message.sh <file.md> --send                # parent + thread reply
-./scripts/post-message.sh <file.md> --title-only          # parent only (alias --no-thread)
-./scripts/post-message.sh <file.md> --reply               # thread reply under the parent last posted from this file
-./scripts/post-message.sh <file.md> --reply <ts|link>     # ... under a given message (ts, or a Slack message link)
+./scripts/slack/post-message.sh <file.md>                       # preview, then a menu of what fits (gum, or a numbered list)
+./scripts/slack/post-message.sh <file.md> --test U09CZ63BBPD    # DM to one person, mentions as plain @name (no one notified)
+./scripts/slack/post-message.sh <file.md> --send                # parent + thread reply
+./scripts/slack/post-message.sh <file.md> --title-only          # parent only (alias --no-thread)
+./scripts/slack/post-message.sh <file.md> --reply               # thread reply under the parent last posted from this file
+./scripts/slack/post-message.sh <file.md> --reply <ts|link>     # ... under a given message (ts, or a Slack message link)
 ```
 
 - The usual two-step notice: `--title-only`, then later `--reply`. No ts to copy: posting a parent saves "channel ts link" to `~/.local/state/post-message/<hash of the file path>`, and `--reply` reads it. A Slack link works too (`.../archives/C.../p1796861958713679` gives channel + ts)

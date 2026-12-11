@@ -23,8 +23,8 @@ Slack app for Global TeamMint VN, built with **@slack/bolt** v3. It runs on Verc
 | `utils/debugLogger.js` | `debugLog()` to console + `/tmp/slack_debug.log` |
 | `utils/vnTime.js`, `utils/admin.js`, `utils/sheetFormat.js` | Shared helpers: sheet cell values `toHHMM` / `toMinutes` / `toIsoDate` (every display format: `3:00`, `18:00:00`, `오전 7:40:00`, `2026. 12. 9`) and `vnTimestamp` (the `'YYYY.MM.DD  HH:MM:SS` sheet stamp, VN time); Vietnam time (UTC+7) `vnToday`, `vnMonth`; `isAdmin(email)` reads env `ADMIN_EMAILS` (`/part-time duplicate` still uses its own hardcoded list) |
 | `app/`, `public/`, `next.config.ts` | Next.js landing page |
-| `scripts/` | `repo-visibility.sh public|private|status` (deploy window, see `gl-slack:deploy-and-env`), `post-message.sh` (post a channel notice as the bot, see `gl-slack:post-notice`), `vercel-flag.sh on|off|status [flag]` (Vercel feature flag, default `overtime-test-mode`), `menu.sh` (pick and run any of these; `scripts` in package.json), `lib/ui.sh` (shared step UI per the `ui:terminal` skill: spinner, ✓/✗ lines, result line, confirm prompt; `UI_VERBOSE=1` streams output) |
-| `tests/` | node:test specs, `tests/overtime/` and `tests/shared/` mirror `features/`; Sheets and the Slack client are mocked in each spec. `tests/registrations.spec.js` pins every Slack ID to its handler name: update its `EXPECTED` list when adding or removing a handler |
+| `scripts/` | Grouped by what they touch; `menu.sh` (`pnpm scripts`, or `menu.sh <group>`) picks a group, then a script. `vercel/env.sh list|set|remove|pull` (Vercel env vars; value from a hidden prompt or stdin, never argv; production asks y/N), `vercel/flag.sh on|off|status [flag]` (Vercel feature flag, default `overtime-test-mode`), `repo/visibility.sh public|private|status` (deploy window, see `gl-slack:deploy-and-env`), `slack/post-message.sh` (post a channel notice as the bot, see `gl-slack:post-notice`), `lib/ui.sh` (shared step UI per the `ui:terminal` skill: spinner, ✓/✗ lines, result line, confirm prompt; `UI_VERBOSE=1` streams output). A new script goes in its group folder, sources `../lib/ui.sh`, and gets a menu row |
+| `tests/` | node:test specs, `tests/overtime/` and `tests/shared/` mirror `features/`; Sheets and the Slack client are mocked in each spec. `tests/scripts/*.bats` cover `scripts/` with bats and a fake `vercel` on PATH (`tests/scripts/helpers/bin/vercel`). `tests/registrations.spec.js` pins every Slack ID to its handler name: update its `EXPECTED` list when adding or removing a handler |
 | `.claude/` | `settings.json` (project hooks, see Hooks), `hooks/`, the `gl-slack` skill and its commands |
 | `manifest.json` | Slack app manifest. Changes don't reach Slack on deploy; paste it into the app config |
 
@@ -52,7 +52,9 @@ Package manager is pnpm (`pnpm-lock.yaml`; build scripts allowed in `pnpm-worksp
 node --test --test-timeout=10000 'tests/**/*.spec.js'   # all tests (no test script in package.json; run pnpm install first). Keep the timeout: a test awaiting a promise that never settles hangs the run silently
 pnpm dev                        # local Slack app via nodemon (needs a separate Socket Mode app, see gl-slack:deploy-and-env)
 pnpm next:dev                   # landing page
-./scripts/post-message.sh <file.md>   # preview a channel notice, then a menu (see gl-slack:post-notice)
+pnpm test:scripts               # bats tests for scripts/ (fake vercel CLI, no network)
+./scripts/vercel/env.sh set NAME --env preview   # set a Vercel env var (hidden prompt; pipe a file for multi-line values)
+./scripts/slack/post-message.sh <file.md>   # preview a channel notice, then a menu (see gl-slack:post-notice)
 ```
 
 ## Conventions
@@ -65,7 +67,7 @@ pnpm next:dev                   # landing page
 - Commit as soon as a feature is finished and tests pass, on the current branch (main is fine)
 - Never push: pushing main deploys to prod on Vercel. The user pushes
 - Ask before running a local script that reads the prod sheets (staff data)
-- Never post to Slack yourself: any `post-message.sh` run with `--send`, `--title-only` / `--no-thread`, `--reply` or `--test` posts. Give the user the command
+- Never post to Slack yourself: any `slack/post-message.sh` run with `--send`, `--title-only` / `--no-thread`, `--reply` or `--test` posts. Give the user the command
 
 ## Hooks
 

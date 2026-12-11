@@ -5,13 +5,14 @@
 - Routes: `/` Next.js landing page, `/api/slack/events` Bolt handler, `/api/cron/*` cron routes
 - `api/slack/events.js` uses `processBeforeResponse: true`: the HTTP response goes out only after the whole handler finishes, so slow work after `ack()` still counts toward Slack's 3s
 - Cron schedules in `vercel.json` are UTC. Hobby plan: each cron at most once a day, fires up to 59 min late; more frequent expressions fail the deploy
-- Env vars apply only to new deployments; redeploy after `vercel env add`
+- Env vars apply only to new deployments; redeploy after a change
+- Change env vars with `scripts/vercel/env.sh` (`list`, `set NAME`, `remove NAME`, `pull`; `--env` defaults to production, `pull` to development into a gitignored `.env.local`). `set` takes the value from a hidden prompt or stdin (`< key.txt` for `GOOGLE_PRIVATE_KEY`), never argv, and updates when the name exists in that environment, else adds. Production changes ask y/N, or need `--yes` without a terminal. The user runs `set`/`remove`; `list` only reads names
 - Logs: `vercel logs --since 30m --json` (filter by `requestPath`)
 
 ## Deploy window (repo is private)
 - Hobby cannot deploy a private repo owned by a GitHub org, and `teammint-tech/global-slack-app` stays private (git history holds staff worktime data, deleted CSV in `3fd5b0a`)
-- Deploy = `scripts/repo-visibility.sh public` (asks y/N), `git push origin main`, wait for the Vercel deployment to be Ready, `scripts/repo-visibility.sh private`. `status` only reads. The user runs all of these; never run them (except `status`) or push yourself
-- `repo-visibility.sh private` reads the `Vercel` commit status of `origin/main` and asks before going private if it is not `success`
+- Deploy = `scripts/repo/visibility.sh public` (asks y/N), `git push origin main`, wait for the Vercel deployment to be Ready, `scripts/repo/visibility.sh private`. `status` only reads. The user runs all of these; never run them (except `status`) or push yourself
+- `repo/visibility.sh private` reads the `Vercel` commit status of `origin/main` and asks before going private if it is not `success`
 
 ## Slack manifest
 - `manifest.json` changes (`usage_hint`, command descriptions, scopes) do not reach Slack on deploy: paste the manifest into the Slack app config (App Manifest page) after the change ships

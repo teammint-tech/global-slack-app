@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # 봇 계정으로 채널에 공지 게시: 미리보기 → 테스트 DM / 제목만 / 스레드 답글 / 전체 게시
-#   ./scripts/post-message.sh <메시지.md>                 미리보기 후 메뉴에서 선택 (터미널)
-#   ./scripts/post-message.sh <메시지.md> --test U123     U123 DM으로 테스트 (멘션은 알림 없는 @이름)
-#   ./scripts/post-message.sh <메시지.md> --send          본문 + 스레드 답글 게시 (확인 후)
-#   ./scripts/post-message.sh <메시지.md> --title-only    본문(제목)만 게시, 게시 위치는 상태 파일에 저장
-#   ./scripts/post-message.sh <메시지.md> --reply [ts|링크] 스레드 답글만. 인자가 없으면 이 파일로 마지막에 게시한 본문에 답글
+#   ./scripts/slack/post-message.sh <메시지.md>                 미리보기 후 메뉴에서 선택 (터미널)
+#   ./scripts/slack/post-message.sh <메시지.md> --test U123     U123 DM으로 테스트 (멘션은 알림 없는 @이름)
+#   ./scripts/slack/post-message.sh <메시지.md> --send          본문 + 스레드 답글 게시 (확인 후)
+#   ./scripts/slack/post-message.sh <메시지.md> --title-only    본문(제목)만 게시, 게시 위치는 상태 파일에 저장
+#   ./scripts/slack/post-message.sh <메시지.md> --reply [ts|링크] 스레드 답글만. 인자가 없으면 이 파일로 마지막에 게시한 본문에 답글
 # 옵션: --channel C123 (머리말 대신), --env <파일> (봇 토큰을 읽을 파일, 기본 .env), --yes (확인 생략)
 #       POST_TEST_USER=U123 이면 테스트 DM 대상을 묻지 않음
 # 메시지 파일: 머리말에 channel, 그 아래 Slack mrkdwn 본문, ---thread--- 아래는 스레드 답글
@@ -13,19 +13,19 @@
 set -u
 
 # ---------- 출력 (스피너, ✓/✗ 단계 줄, 확인 프롬프트)
-. "$(dirname "$0")/lib/ui.sh"
+. "$(dirname "$0")/../lib/ui.sh"
 
 usage() {
     cat <<'EOF'
 Post a notice to a Slack channel as the bot: preview, then test DM or post.
 
-  ./scripts/post-message.sh <message.md>                 preview, then pick from a menu
-  ./scripts/post-message.sh <message.md> --test U123     send to U123's DM (mentions as plain @name)
-  ./scripts/post-message.sh <message.md> --send          post the parent and its thread reply
-  ./scripts/post-message.sh <message.md> --title-only    post only the parent (reply later with --reply; alias --no-thread)
-  ./scripts/post-message.sh <message.md> --reply         post only the thread reply under the parent
+  ./scripts/slack/post-message.sh <message.md>                 preview, then pick from a menu
+  ./scripts/slack/post-message.sh <message.md> --test U123     send to U123's DM (mentions as plain @name)
+  ./scripts/slack/post-message.sh <message.md> --send          post the parent and its thread reply
+  ./scripts/slack/post-message.sh <message.md> --title-only    post only the parent (reply later with --reply; alias --no-thread)
+  ./scripts/slack/post-message.sh <message.md> --reply         post only the thread reply under the parent
                                                          last posted from this file
-  ./scripts/post-message.sh <message.md> --reply <ts|link>   ... under a given message (alias --reply-to)
+  ./scripts/slack/post-message.sh <message.md> --reply <ts|link>   ... under a given message (alias --reply-to)
 
 Options: --channel C123 (instead of the header), --env <file> (bot token file, default .env),
          --yes (skip the confirm prompt), POST_TEST_USER=U123 (skip the test DM prompt),
@@ -59,7 +59,7 @@ while [ $# -gt 0 ]; do
     esac
     shift
 done
-[ -n "$file" ] || die "✗ Message file required: ./scripts/post-message.sh <message.md>  (--help)"
+[ -n "$file" ] || die "✗ Message file required: ./scripts/slack/post-message.sh <message.md>  (--help)"
 [ -f "$file" ] || die "✗ File not found: $file"
 
 # 머리말(--- … ---)과 본문 분리, 본문 / 스레드 답글 분리 (---thread--- 줄 기준), 앞뒤 빈 줄 제거
