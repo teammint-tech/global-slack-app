@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import debugLog from '../../utils/debugLogger.js';
 import sheetsClient from '../../utils/googleSheetsClient.js';
+import { worktimeSpreadsheetId } from '../../utils/sheets/constants.js';
 import { WORKING_PLACE_LABELS } from './project-selection.js';
 import { createWorktimeEntryView } from './view-utils.js';
-import { getOverlapError, toMinutes } from './overlap.js';
+import { getOverlapError } from './overlap.js';
+import { toMinutes } from '../../utils/sheetFormat.js';
 
 // Dedup guard: locks (userId, pairIndex, startTime, endTime) for 3s to block double-clicks
 const _inFlight = new Map();
@@ -70,7 +72,7 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
 
     // Guard: block if new time range overlaps an existing entry for the same user+date
     // 초과근무는 파트타임 시트와 비교하지 않고, 이번 신청 내 항목끼리만 겹침 확인
-    const spreadsheetId = process.env.GOOGLE_SPREADSHEET_ID_WORKTIME;
+    const spreadsheetId = worktimeSpreadsheetId();
     if (timeStart && timeEnd && (spreadsheetId || isOvertime)) {
       let existingEntries = [];
       if (!isOvertime) {

@@ -1,3 +1,10 @@
+import {
+  DEFAULT_PROJECTS_SPREADSHEET_ID,
+  DEFAULT_PROJECTS_TAB,
+  DEFAULT_TASK_CODES_SPREADSHEET_ID,
+  DEFAULT_TASK_CODES_TAB,
+} from "./constants.js";
+
 // 작업 코드를 "<Project>_" 접두사로 프로젝트별 분류 (가장 긴 프로젝트명 우선, 중복 제거)
 export const groupTaskCodes = (cells, projectNames) => {
   const byLength = [...projectNames].sort((a, b) => b.length - a.length);
@@ -22,8 +29,8 @@ export class ProjectSheetMethods {
     if (this._projects && Date.now() - this._projectsAt < 5 * 60 * 1000) return this._projects;
     try {
       const spreadsheetId =
-        process.env.GOOGLE_PROJECTS_SPREADSHEET_ID || "1lLSQjmIe4yjzB6JRWZ2v_0_BQFuB0ZZqTn8h3BK8Ahc";
-      const tabName = process.env.GOOGLE_PROJECTS_TAB_NAME || "PJ CODE";
+        process.env.GOOGLE_PROJECTS_SPREADSHEET_ID || DEFAULT_PROJECTS_SPREADSHEET_ID;
+      const tabName = process.env.GOOGLE_PROJECTS_TAB_NAME || DEFAULT_PROJECTS_TAB;
       const rows = await this.readSheetData(spreadsheetId, `'${tabName}'!A2:D`);
 
       const projects = {};
@@ -63,9 +70,9 @@ export class ProjectSheetMethods {
       const spreadsheetId =
         options.spreadsheetId ||
         process.env.GOOGLE_TASK_CODES_SPREADSHEET_ID ||
-        "1rE8c0ciGPbNcf0xDOucpnosM25AkQrarVu9DFISGSu4";
+        DEFAULT_TASK_CODES_SPREADSHEET_ID;
       const tabName =
-        options.tabName || process.env.GOOGLE_TASK_CODES_TAB_NAME || "Sheet1";
+        options.tabName || process.env.GOOGLE_TASK_CODES_TAB_NAME || DEFAULT_TASK_CODES_TAB;
 
       const rows = await this.readSheetData(spreadsheetId, `${tabName}!A:Z`);
       const taskCodes = groupTaskCodes(rows.flat(), projectNames);

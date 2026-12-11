@@ -1,19 +1,8 @@
 import debugLog from '../../utils/debugLogger.js';
+import { toHHMM } from '../../utils/sheetFormat.js';
 
-// Convert sheet Korean time format "오전 H:MM:SS" / "오후 H:MM:SS" to "HH:MM" for Slack timepicker
-const _toSlackTime = (t) => {
-  if (!t) return '00:00';
-  const koMatch = t.match(/^(오전|오후)\s+(\d{1,2}):(\d{2})/);
-  if (koMatch) {
-    const isPm = koMatch[1] === '오후';
-    let h = Number(koMatch[2]);
-    const min = Number(koMatch[3]);
-    if (isPm && h !== 12) h += 12;
-    if (!isPm && h === 12) h = 0;
-    return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
-  }
-  return t.substring(0, 5); // already HH:MM
-};
+// 시트 시간 → Slack timepicker용 "HH:MM"
+const _toSlackTime = (t) => toHHMM(t, '00:00');
 
 const worktimeEditSelectionCallback = async ({ ack, view }) => {
   const { entries, userEmail, userName, spreadsheetId } = JSON.parse(view.private_metadata || '{}');

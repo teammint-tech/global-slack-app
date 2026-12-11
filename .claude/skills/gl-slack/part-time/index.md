@@ -30,4 +30,5 @@ Logic: `features/part-time/duplicates.js` (`findDuplicateGroups`, `markRowsToDel
 `features/part-time/my-hour.js` - total hours for self, or another user (admin only). Reads `GOOGLE_SPREADSHEET_ID_WORKTIME`, tab `Worktime ver2` (fixed in code, not an env var).
 
 ## Gotchas
-- Sheets returns times per cell format: `3:00`, `18:00:00`, or Korean `오전 7:40:00`. Normalize (optional 오전/오후, zero-pad) before comparing
+- Sheets returns times per cell format: `3:00`, `18:00:00`, or Korean `오전 7:40:00`. Normalize (optional 오전/오후, zero-pad) before comparing; use `toHHMM` / `toMinutes` / `toIsoDate` from `utils/sheetFormat.js`
+- Known gap: the 7-day cutoff for `/part-time edit` (`getRecentWorktimeEntries` in `utils/sheets/worktime.js`) is a UTC date, so between 00:00 and 07:00 VN it covers one extra day. Left as is on purpose; a fix should use `vnToday` from `utils/vnTime.js`. Delete this line once fixed

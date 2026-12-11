@@ -1,5 +1,6 @@
 import debugLog from '../../utils/debugLogger.js';
 import sheetsClient from '../../utils/googleSheetsClient.js';
+import { WORKTIME_TAB } from '../../utils/sheets/constants.js';
 import { WORKING_PLACE_LABELS } from '../shared/project-selection.js';
 
 const worktimeEditSubmissionCallback = async ({ ack, view, body, client }) => {
@@ -31,7 +32,7 @@ const worktimeEditSubmissionCallback = async ({ ack, view, body, client }) => {
 
   await ack();
 
-  const tabName = 'Worktime ver2';
+  const tabName = WORKTIME_TAB;
   const updatedEntry = {
     date: entry.date,
     email: userEmail,

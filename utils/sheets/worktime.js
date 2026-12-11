@@ -1,4 +1,6 @@
 import debugLog from "../debugLogger.js";
+import { WORKTIME_TAB, worktimeSpreadsheetId } from "./constants.js";
+import { toIsoDate, vnTimestamp } from "../sheetFormat.js";
 
 // GoogleSheetsClient 메서드 묶음 (utils/googleSheetsClient.js에서 프로토타입에 붙임, this는 시트 클라이언트)
 export class WorktimeSheetMethods {
@@ -16,8 +18,8 @@ export class WorktimeSheetMethods {
   async getWorktimeRecords(email, options = {}) {
     try {
       const spreadsheetId =
-        options.spreadsheetId || process.env.GOOGLE_SPREADSHEET_ID_WORKTIME;
-      const tabName = options.tabName || 'Worktime ver2';
+        options.spreadsheetId || worktimeSpreadsheetId();
+      const tabName = options.tabName || WORKTIME_TAB;
       const limit = options.limit || null;
       const startDate = options.startDate || null;
       const endDate = options.endDate || null;
@@ -33,18 +35,10 @@ export class WorktimeSheetMethods {
 
       const dataRows = rows.slice(1);
 
-      // "2026. 6. 1" -> "2026-06-01"
-      const normalizeDate = (d) => {
-        if (!d) return '';
-        const m = d.replace(/\s/g, '').match(/^(\d{4})\.(\d{1,2})\.(\d{1,2})$/);
-        if (!m) return d;
-        return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
-      };
-
       let userRecords = dataRows
         .filter((row) => row[1]?.toLowerCase() === email.toLowerCase())
         .map((row) => ({
-          date: normalizeDate(row[0]),
+          date: toIsoDate(row[0]),
           email: row[1] || "",
           name: row[2] || "",
           project: row[3] || "",
@@ -82,10 +76,7 @@ export class WorktimeSheetMethods {
   async updateTimeRecord(rowIndex, entryData, spreadsheetId, tabName) {
     if (!this.sheets) await this.initialize();
 
-    const now = new Date();
-    const ictTime = new Date(now.getTime() + 7 * 60 * 60 * 1000);
-    const iso = ictTime.toISOString();
-    const timestamp = `'${iso.substring(0, 10).replace(/-/g, '.')}  ${iso.substring(11, 19)}`;
+    const timestamp = vnTimestamp();
 
     const { date, email, name, project, projectCode, projectName, taskCode, startTime, endTime, workingFormat, reason } = entryData;
     const values = [[date, email, name, project, projectCode, projectName, taskCode, startTime, endTime, workingFormat || 'N/A', reason, timestamp]];
@@ -112,22 +103,15 @@ export class WorktimeSheetMethods {
     try {
       if (!this.sheets) await this.initialize();
 
-      const tabName = 'Worktime ver2';
+      const tabName = WORKTIME_TAB;
       const rows = await this.readSheetData(spreadsheetId, `'${tabName}'!A:I`);
-
-      const normalizeDate = (d) => {
-        if (!d) return '';
-        const m = d.replace(/\s/g, '').match(/^(\d{4})\.(\d{1,2})\.(\d{1,2})$/);
-        if (!m) return d;
-        return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
-      };
 
       // col A=date(0), B=email(1), G=taskCode(6), H=startTime(7)
       // rows[0] is header, so data rows start at index 1 → sheet row = index + 1
       for (let i = 1; i < rows.length; i++) {
         const row = rows[i];
         if (
-          normalizeDate(row[0]) === date &&
+          toIsoDate(row[0]) === date &&
           row[1]?.toLowerCase() === email.toLowerCase() &&
           row[6] === taskCode &&
           row[7] === startTime
@@ -153,16 +137,9 @@ export class WorktimeSheetMethods {
     try {
       if (!this.sheets) await this.initialize();
 
-      const tabName = 'Worktime ver2';
+      const tabName = WORKTIME_TAB;
       const rows = await this.readSheetData(spreadsheetId, `'${tabName}'!A:L`);
       if (rows.length <= 1) return [];
-
-      const normalizeDate = (d) => {
-        if (!d) return '';
-        const m = d.replace(/\s/g, '').match(/^(\d{4})\.(\d{1,2})\.(\d{1,2})$/);
-        if (!m) return d;
-        return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
-      };
 
       const cutoff = new Date();
       cutoff.setDate(cutoff.getDate() - 7);
@@ -173,12 +150,12 @@ export class WorktimeSheetMethods {
         .map((row, i) => ({ row, rowIndex: i + 1 }))
         .slice(1)
         .filter(({ row }) => {
-          const d = normalizeDate(row[0]);
+          const d = toIsoDate(row[0]);
           return row[1]?.toLowerCase() === email.toLowerCase() && d >= cutoffStr;
         })
         .map(({ row, rowIndex }) => ({
           ...(options.withRowIndex ? { rowIndex } : {}),
-          date: normalizeDate(row[0]),
+          date: toIsoDate(row[0]),
           project: row[3] || '',
           projectCode: row[4] || '',
           projectName: row[5] || '',
@@ -211,25 +188,18 @@ export class WorktimeSheetMethods {
     try {
       if (!this.sheets) await this.initialize();
 
-      const tabName = 'Worktime ver2';
+      const tabName = WORKTIME_TAB;
       const rows = await this.readSheetData(spreadsheetId, `'${tabName}'!A:L`);
       if (rows.length <= 1) return [];
 
-      // Sheet stores dates as "2026. 5. 13" — normalize to "YYYY-MM-DD" for comparison
-      const normalizeDate = (d) => {
-        if (!d) return '';
-        const m = d.replace(/\s/g, '').match(/^(\d{4})\.(\d{1,2})\.(\d{1,2})$/);
-        if (!m) return d;
-        return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
-      };
-
+      // 시트 날짜 "2026. 5. 13"은 toIsoDate로 "YYYY-MM-DD"로 맞춰 비교
       // col A=date, col B=email, col G=taskCode(idx 6), col H=startTime(idx 7), col I=endTime(idx 8), col L=timestamp(idx 11)
       return rows
         .map((row, i) => ({ row, rowIndex: i + 1 }))
         .slice(1)
-        .filter(({ row }) => normalizeDate(row[0]) === date && row[1]?.toLowerCase() === email.toLowerCase())
+        .filter(({ row }) => toIsoDate(row[0]) === date && row[1]?.toLowerCase() === email.toLowerCase())
         .map(({ row, rowIndex }) => ({
-          ...(options.withRowIndex ? { rowIndex, date: normalizeDate(row[0]), email: row[1] || '', timestamp: row[11] || '' } : {}),
+          ...(options.withRowIndex ? { rowIndex, date: toIsoDate(row[0]), email: row[1] || '', timestamp: row[11] || '' } : {}),
           taskCode: row[6] || '',
           startTime: row[7] || '',
           endTime: row[8] || '',
@@ -253,16 +223,9 @@ export class WorktimeSheetMethods {
     try {
       if (!this.sheets) await this.initialize();
 
-      const tabName = 'Worktime ver2';
+      const tabName = WORKTIME_TAB;
       const rows = await this.readSheetData(spreadsheetId, `'${tabName}'!A:L`);
       if (rows.length <= 1) return [];
-
-      const normalizeDate = (d) => {
-        if (!d) return '';
-        const m = d.replace(/\s/g, '').match(/^(\d{4})\.(\d{1,2})\.(\d{1,2})$/);
-        if (!m) return d;
-        return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
-      };
 
       return rows
         .map((row, i) => ({ row, rowIndex: i + 1 }))
@@ -270,7 +233,7 @@ export class WorktimeSheetMethods {
         .filter(({ row }) => !email || row[1]?.toLowerCase() === email.toLowerCase())
         .map(({ row, rowIndex }) => ({
           rowIndex,
-          date: normalizeDate(row[0]),
+          date: toIsoDate(row[0]),
           email: row[1] || '',
           name: row[2] || '',
           project: row[3] || '',
@@ -301,7 +264,7 @@ export class WorktimeSheetMethods {
     if (!rowIndexes || rowIndexes.length === 0) return;
     if (!this.sheets) await this.initialize();
 
-    const tabName = 'Worktime ver2';
+    const tabName = WORKTIME_TAB;
     const sheetId = await this._getSheetIdByName(spreadsheetId, tabName);
 
     const sortedDesc = [...rowIndexes].sort((a, b) => b - a);

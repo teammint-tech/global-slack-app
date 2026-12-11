@@ -7,7 +7,9 @@ Code is grouped by feature, not by Slack listener type. Read the Layout table in
 - `/request-overtime` and everything after it: `features/overtime/`. Start at `index.js`; it lists every command, shortcut, view and action of the feature with its handler
 - `/part-time`, `/my-hour`: `features/part-time/`. `command.js` only routes subcommands: new entry `entry.js`, `edit` `edit.js`, `duplicate` `duplicate.js`, `my-hour` inline
 - Modals both commands go through (project, task code, time entry): `features/shared/`. They branch on `private_metadata.mode === 'overtime'`
-- Google Sheets: `utils/googleSheetsClient.js` (generic calls) + `utils/sheets/worktime.js`, `utils/sheets/projects.js`
+- Google Sheets: `utils/googleSheetsClient.js` (generic calls) + `utils/sheets/worktime.js`, `utils/sheets/projects.js`. Sheet IDs and tab names (`WORKTIME_TAB`, `worktimeSpreadsheetId()`, overtime ID/tab, project and task-code defaults) live only in `utils/sheets/constants.js`; import them from there instead of writing the string again
+- Vietnam time and admin checks: `utils/vnTime.js` (`vnToday`, `vnMonth`) and `utils/admin.js`. Never write the `+ 7 * 60 * 60 * 1000` offset or parse `ADMIN_EMAILS` inline again
+- Sheet time and date values and the sheet timestamp: `utils/sheetFormat.js` (`toHHMM(t, fallback)`, `toMinutes`, `toIsoDate`, `vnTimestamp`). Import them directly; do not add another 오전/오후 or date regex
 - `listeners/`: only `index.js` (calls each feature's `register`), `events/` (App Home) and the Bolt template `sample-*` listeners. The sample message listener answers "hi"/"hello", so deleting it is a behavior change, not cleanup
 
 ## Overtime module graph
@@ -40,4 +42,4 @@ How the 2026-12-11 restructure was done safely; repeat it for the next one:
 
 ## Hooks (`.claude/settings.json`)
 
-- `.claude/hooks/run-tests.sh` (PostToolUse on Edit/Write): after editing a `.js` file under `features/`, `utils/`, `listeners/`, `api/`, `tests/` or `app.js`, runs the whole suite (about 1s) and reports failures back. Silent when green
+- `.claude/hooks/run-tests.sh` (PostToolUse on Edit/Write): after editing a `.js` file under `features/`, `utils/`, `listeners/`, `api/`, `tests/` or `app.js`, runs the whole suite (about 1s) and reports failures back. Silent when green. It runs after every single-file edit, so a multi-file refactor shows failures partway through; finish all the edits, then run the suite once. Edit existing files by anchor rather than rewriting them whole: a rewrite makes the global Korean-comment hook flag English comments that were already there

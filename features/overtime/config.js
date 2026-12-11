@@ -3,9 +3,8 @@ import { createClient } from "@vercel/flags-core";
 // dotenv 로드 순서 유지: 시트 클라이언트(dotenv.config)를 flags 클라이언트 생성보다 먼저 불러옴
 import "../../utils/googleSheetsClient.js";
 
-// 운영 중인 초과근무 탭 (하드코딩)
-const OVERTIME_SPREADSHEET_ID = "18dzqO31_ozzh0-AEuTx_ffcqnTWtC3nQxTgP5-YQhus";
-const OVERTIME_TAB = "'Overtime_260929'";
+// 초과근무 시트 ID / 탭은 utils/sheets/constants.js에서 관리
+import { OVERTIME_SPREADSHEET_ID, OVERTIME_TAB } from "../../utils/sheets/constants.js";
 // 승인자 이메일 → 이름 (시트/메시지 표기용)
 const APPROVER_NAMES = {
   "jyj6070@team-mint.io": "윤지윤",

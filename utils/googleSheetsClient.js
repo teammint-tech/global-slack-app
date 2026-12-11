@@ -1,6 +1,7 @@
 import { google } from "googleapis";
 import dotenv from "dotenv";
 import debugLog from "./debugLogger.js";
+import { vnTimestamp } from "./sheetFormat.js";
 import { WorktimeSheetMethods } from "./sheets/worktime.js";
 import { ProjectSheetMethods } from "./sheets/projects.js";
 
@@ -98,17 +99,8 @@ class GoogleSheetsClient {
 
     // 현재 시간 타임스탬프 추가 (베트남 시간 기준, 읽기 쉬운 형식)
     // Format: YYYY.MM.DD  HH:MM:SS (ICT)
-    const now = new Date();
-    const ictOffset = 7 * 60; // Vietnam is UTC+7
-    const ictTime = new Date(now.getTime() + ictOffset * 60 * 1000);
-    const isoString = ictTime.toISOString();
-
-    // Extract date and time components
-    const datePart = isoString.substring(0, 10).replace(/-/g, "."); // YYYY.MM.DD
-    const timePart = isoString.substring(11, 19); // HH:MM:SS
-
-    // Combine with double space and prefix with single quote to force text format in Google Sheets
-    const timestamp = `'${datePart}  ${timePart}`;
+    // ' 접두: 시트가 날짜로 바꾸지 않고 텍스트로 저장
+    const timestamp = vnTimestamp();
 
     // Worktime format: Date, Email, Name, Project, Project Code, Project Name, Task Code, Start Time, End Time, Working Place, Notes, Timestamp
     // 초과근무 탭은 E/F 순서가 반대: Project Name, Project Code

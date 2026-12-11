@@ -1,12 +1,13 @@
 import sheetsClient from "../../utils/googleSheetsClient.js";
 import { findDuplicateGroups } from "./duplicates.js";
+import { worktimeSpreadsheetId } from "../../utils/sheets/constants.js";
 
 // /part-time: 프로젝트 선택 모달 (입력 첫 단계), 최근 중복 기록이 있으면 경고 표시
 const _openEntryModal = async ({ body, client, logger }) => {
   // Duplicate check: warn the user upfront if their recent (last 7 days) entries already
   // contain duplicates, so they know to run /part-time edit before submitting new entries.
   const duplicateWarningBlocks = [];
-  const spreadsheetIdForCheck = process.env.GOOGLE_SPREADSHEET_ID_WORKTIME;
+  const spreadsheetIdForCheck = worktimeSpreadsheetId();
   if (spreadsheetIdForCheck) {
     const callerInfo = await client.users.info({ user: body.user_id });
     const callerEmail = callerInfo.user?.profile?.email || "";

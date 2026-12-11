@@ -3,6 +3,7 @@ import sheetsClient from "../../utils/googleSheetsClient.js";
 import { OVERTIME_SPREADSHEET_ID, OVERTIME_TAB, getApprovers, STATUS, _status } from "./config.js";
 import { _toRequest, _writeApproval } from "./sheet.js";
 import { _sendToApprovers } from "./approval.js";
+import { vnTimestamp } from "../../utils/sheetFormat.js";
 import { _headline, _card, _summary, _entriesTable } from "./messages.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -15,11 +16,6 @@ const _createdAt = (value = "") => {
   return new Date(Date.UTC(y, mo - 1, d, h - 7, mi, s));
 };
 
-// Q열 Reminded At: L열과 같은 형식 (텍스트로 저장되도록 ' 접두)
-const _vnTimestamp = (date) => {
-  const iso = new Date(date.getTime() + 7 * 60 * 60 * 1000).toISOString();
-  return `'${iso.slice(0, 10).replace(/-/g, ".")}  ${iso.slice(11, 19)}`;
-};
 
 const _markReminded = (rows, now) =>
   Promise.all(
@@ -27,7 +23,7 @@ const _markReminded = (rows, now) =>
       sheetsClient.updateRange(
         OVERTIME_SPREADSHEET_ID,
         `${OVERTIME_TAB}!Q${row}:Q${row}`,
-        [[_vnTimestamp(now)]],
+        [[vnTimestamp(now)]],
       ),
     ),
   );
@@ -164,4 +160,4 @@ const runOvertimeReminders = async ({ client, now = new Date() }) => {
   return result;
 };
 
-export { runOvertimeReminders, _vnTimestamp };
+export { runOvertimeReminders };

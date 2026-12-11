@@ -1,19 +1,8 @@
 import sheetsClient from "../../utils/googleSheetsClient.js";
+import { toHHMM } from "../../utils/sheetFormat.js";
 
-// Korean sheet time "오전 H:MM:SS" / "오후 H:MM:SS" -> "HH:MM"
-const _toHHMM = (t) => {
-  if (!t) return "--:--";
-  const ko = t.match(/^(오전|오후)\s+(\d{1,2}):(\d{2})/);
-  if (ko) {
-    const isPm = ko[1] === "오후";
-    let h = Number(ko[2]);
-    const m = Number(ko[3]);
-    if (isPm && h !== 12) h += 12;
-    if (!isPm && h === 12) h = 0;
-    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
-  }
-  return t.substring(0, 5);
-};
+// 시트 시간 → "HH:MM" (빈 값은 --:--)
+const _toHHMM = (t) => toHHMM(t, "--:--");
 
 // Pad accounting for double-width Korean characters
 const _pad = (str, len) => {

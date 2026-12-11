@@ -1,5 +1,6 @@
 import debugLog from "../../utils/debugLogger.js";
 import { openDuplicateCheckModal } from "./duplicate-selection.js";
+import { worktimeSpreadsheetId } from "../../utils/sheets/constants.js";
 
 const DUPLICATE_CHECK_ADMIN_EMAILS = [
   "hoan@team-mint.io",
@@ -33,7 +34,7 @@ const _openDuplicateCheck = async ({ body, respond, client, logger }) => {
     userEmail = targetEmail;
   }
 
-  const spreadsheetId = process.env.GOOGLE_SPREADSHEET_ID_WORKTIME;
+  const spreadsheetId = worktimeSpreadsheetId();
   if (!spreadsheetId) {
     logger.error("Missing GOOGLE_SPREADSHEET_ID_WORKTIME");
     return;
