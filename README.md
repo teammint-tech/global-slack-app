@@ -58,7 +58,7 @@ The production Slack app has Socket Mode off, so `pnpm dev` receives no events w
 | `TIME_ENTRY_NOTIFICATION_RECIPIENTS` | Slack user or channel IDs notified on submission |
 | `CRON_SECRET` | Bearer token for cron routes; all cron calls are rejected when unset |
 
-The overtime spreadsheet ID, tab, and approvers are hardcoded in `features/overtime/config.js`.
+Sheet IDs and tab names (overtime sheet, worktime tab, project and task-code defaults) are in `utils/sheets/constants.js`; overtime approvers are in `features/overtime/config.js`.
 
 ## Feature flags
 

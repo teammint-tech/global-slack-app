@@ -12,7 +12,7 @@ Procedures for the Global TeamMint VN Slack app, one folder per topic. `AGENTS.m
 
 | Topic | Use when |
 |---|---|
-| `structure` | Where code lives (`features/overtime`, `features/part-time`, `features/shared`), adding a handler, command or Sheets method, moving or splitting files without behavior change, the project hooks |
+| `structure` | Where code lives (`features/overtime`, `features/part-time`, `features/shared`), adding a handler, command or Sheets method, moving or splitting files without behavior change, shared constants and helpers (`utils/sheets/constants.js`, `utils/vnTime.js`, `utils/admin.js`, `utils/sheetFormat.js`), the project hooks |
 | `part-time` | `/part-time` worktime entry, edit, duplicate cleanup, my-hour, the Worktime sheet |
 | `overtime` | `/request-overtime` requests, approver DMs, approval statuses, the overtime sheet tab, the reminder/archive cron |
 | `deploy-and-env` | Vercel deploy, env vars, cron auth, the Slack manifest, running the app against Slack locally |

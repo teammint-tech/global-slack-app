@@ -27,7 +27,7 @@ Admin only in every mode, own rows included: the caller must be in `DUPLICATE_CH
 Logic: `features/part-time/duplicates.js` (`findDuplicateGroups`, `markRowsToDelete`, `keptRowIndex`).
 
 ## Hours (`/part-time my-hour [email]`)
-`features/part-time/my-hour.js` - total hours for self, or another user (admin only). Reads `GOOGLE_SPREADSHEET_ID_WORKTIME`, tab `Worktime ver2` (fixed in code, not an env var).
+`features/part-time/my-hour.js` - total hours for self, or another user (admin only). Reads `GOOGLE_SPREADSHEET_ID_WORKTIME`, tab `Worktime ver2` (`WORKTIME_TAB` in `utils/sheets/constants.js`, not an env var).
 
 ## Gotchas
 - Sheets returns times per cell format: `3:00`, `18:00:00`, or Korean `오전 7:40:00`. Normalize (optional 오전/오후, zero-pad) before comparing; use `toHHMM` / `toMinutes` / `toIsoDate` from `utils/sheetFormat.js`
