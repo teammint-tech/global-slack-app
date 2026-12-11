@@ -1,19 +1,9 @@
 import debugLog from "../../utils/debugLogger.js";
 import sheetsClient from "../../utils/googleSheetsClient.js";
-import {
-  OVERTIME_SPREADSHEET_ID,
-  OVERTIME_TAB,
-  getApprovers,
-  STATUS,
-  _status,
-  _toRequest,
-  _writeApproval,
-  _sendToApprovers,
-  _headline,
-  _card,
-  _summary,
-  _entriesTable,
-} from "./approval.js";
+import { OVERTIME_SPREADSHEET_ID, OVERTIME_TAB, getApprovers, STATUS, _status } from "./config.js";
+import { _toRequest, _writeApproval } from "./sheet.js";
+import { _sendToApprovers } from "./approval.js";
+import { _headline, _card, _summary, _entriesTable } from "./messages.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

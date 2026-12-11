@@ -1,19 +1,10 @@
 import { google } from "googleapis";
 import dotenv from "dotenv";
 import debugLog from "./debugLogger.js";
+import { WorktimeSheetMethods } from "./sheets/worktime.js";
+import { ProjectSheetMethods, groupTaskCodes } from "./sheets/projects.js";
 
 dotenv.config();
-
-// 작업 코드를 "<Project>_" 접두사로 프로젝트별 분류 (가장 긴 프로젝트명 우선, 중복 제거)
-export const groupTaskCodes = (cells, projectNames) => {
-  const byLength = [...projectNames].sort((a, b) => b.length - a.length);
-  const grouped = Object.fromEntries(projectNames.map((n) => [n, []]));
-  for (const code of new Set(cells.map((c) => c?.trim()).filter(Boolean))) {
-    const owner = byLength.find((n) => code.startsWith(`${n}_`));
-    if (owner) grouped[owner].push(code);
-  }
-  return grouped;
-};
 
 /**
  * Google Sheets 클라이언트 인스턴스 생성
@@ -216,102 +207,6 @@ class GoogleSheetsClient {
   }
 
   /**
-   * 사용자 이메일로 근무 시간 레코드 조회
-   * Get worktime records filtered by user email
-   *
-   * @param {string} email - User's email address
-   * @param {Object} options - Optional filters
-   * @param {string} options.spreadsheetId - Google Spreadsheet ID (default: from env)
-   * @param {string} options.tabName - Tab name (default: "Worktime")
-   * @param {number} options.limit - Maximum number of records to return
-   * @returns {Array} - Array of worktime records for the user
-   */
-  async getWorktimeRecords(email, options = {}) {
-    try {
-      const spreadsheetId =
-        options.spreadsheetId || process.env.GOOGLE_SPREADSHEET_ID_WORKTIME;
-      const tabName = options.tabName || 'Worktime ver2';
-      const limit = options.limit || null;
-      const startDate = options.startDate || null;
-      const endDate = options.endDate || null;
-
-      if (!spreadsheetId) {
-        throw new Error("GOOGLE_SPREADSHEET_ID_WORKTIME environment variable is not set");
-      }
-
-      // A=date, B=email, C=name, D=project, E=projectCode, F=projectName,
-      // G=taskCode, H=startTime, I=endTime, J=workingFormat, K=reason, L=timestamp
-      const rows = await this.readSheetData(spreadsheetId, `'${tabName}'!A:L`);
-      if (rows.length <= 1) return [];
-
-      const dataRows = rows.slice(1);
-
-      // "2026. 6. 1" -> "2026-06-01"
-      const normalizeDate = (d) => {
-        if (!d) return '';
-        const m = d.replace(/\s/g, '').match(/^(\d{4})\.(\d{1,2})\.(\d{1,2})$/);
-        if (!m) return d;
-        return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
-      };
-
-      let userRecords = dataRows
-        .filter((row) => row[1]?.toLowerCase() === email.toLowerCase())
-        .map((row) => ({
-          date: normalizeDate(row[0]),
-          email: row[1] || "",
-          name: row[2] || "",
-          project: row[3] || "",
-          projectCode: row[4] || "",
-          projectName: row[5] || "",
-          taskCode: row[6] || "",
-          startTime: row[7] || "",
-          endTime: row[8] || "",
-          workingPlace: row[9] || "",
-          reason: row[10] || "",
-        }));
-
-      if (startDate) userRecords = userRecords.filter((r) => r.date >= startDate);
-      if (endDate) userRecords = userRecords.filter((r) => r.date <= endDate);
-      if (limit) userRecords = userRecords.slice(-limit);
-
-      userRecords = userRecords.reverse();
-
-      console.log(`Found ${userRecords.length} worktime records for ${email}`);
-      return userRecords;
-    } catch (error) {
-      console.error(`Error fetching worktime records for ${email}:`, error);
-      throw error;
-    }
-  }
-
-  /**
-   * Overwrite a single row in the sheet by 1-based row index
-   *
-   * @param {number} rowIndex - 1-based row number in the sheet
-   * @param {Object} entryData - same shape as appendTimeRecord entryData
-   * @param {string} spreadsheetId
-   * @param {string} tabName
-   */
-  async updateTimeRecord(rowIndex, entryData, spreadsheetId, tabName) {
-    if (!this.sheets) await this.initialize();
-
-    const now = new Date();
-    const ictTime = new Date(now.getTime() + 7 * 60 * 60 * 1000);
-    const iso = ictTime.toISOString();
-    const timestamp = `'${iso.substring(0, 10).replace(/-/g, '.')}  ${iso.substring(11, 19)}`;
-
-    const { date, email, name, project, projectCode, projectName, taskCode, startTime, endTime, workingFormat, reason } = entryData;
-    const values = [[date, email, name, project, projectCode, projectName, taskCode, startTime, endTime, workingFormat || 'N/A', reason, timestamp]];
-
-    await this.sheets.spreadsheets.values.update({
-      spreadsheetId,
-      range: `'${tabName}'!A${rowIndex}:L${rowIndex}`,
-      valueInputOption: 'USER_ENTERED',
-      resource: { values },
-    });
-  }
-
-  /**
    * Overwrite an arbitrary A1 range (e.g. "'Overtime'!I5:J5")
    */
   async updateRange(spreadsheetId, range, values) {
@@ -322,197 +217,6 @@ class GoogleSheetsClient {
       valueInputOption: 'USER_ENTERED',
       resource: { values },
     });
-  }
-
-  /**
-   * Find the sheet row index (1-based) for a given entry by composite key
-   * Returns -1 if not found
-   *
-   * @param {string} email
-   * @param {string} date - normalized YYYY-MM-DD
-   * @param {string} taskCode
-   * @param {string} startTime - HH:MM (Slack timepicker format)
-   * @param {string} spreadsheetId
-   */
-  async findWorktimeRowIndex(email, date, taskCode, startTime, spreadsheetId) {
-    try {
-      if (!this.sheets) await this.initialize();
-
-      const tabName = 'Worktime ver2';
-      const rows = await this.readSheetData(spreadsheetId, `'${tabName}'!A:I`);
-
-      const normalizeDate = (d) => {
-        if (!d) return '';
-        const m = d.replace(/\s/g, '').match(/^(\d{4})\.(\d{1,2})\.(\d{1,2})$/);
-        if (!m) return d;
-        return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
-      };
-
-      // col A=date(0), B=email(1), G=taskCode(6), H=startTime(7)
-      // rows[0] is header, so data rows start at index 1 → sheet row = index + 1
-      for (let i = 1; i < rows.length; i++) {
-        const row = rows[i];
-        if (
-          normalizeDate(row[0]) === date &&
-          row[1]?.toLowerCase() === email.toLowerCase() &&
-          row[6] === taskCode &&
-          row[7] === startTime
-        ) {
-          return i + 1; // 1-based sheet row index
-        }
-      }
-      return -1;
-    } catch (error) {
-      debugLog('findWorktimeRowIndex failed', error);
-      return -1;
-    }
-  }
-
-  /**
-   * Fetch last 7 days of worktime entries for a user (for /part-time edit)
-   * Returns [{rowLabel, date, taskCode, startTime, endTime, reason}]
-   *
-   * @param {string} email
-   * @param {string} spreadsheetId
-   */
-  async getRecentWorktimeEntries(email, spreadsheetId, options = {}) {
-    try {
-      if (!this.sheets) await this.initialize();
-
-      const tabName = 'Worktime ver2';
-      const rows = await this.readSheetData(spreadsheetId, `'${tabName}'!A:L`);
-      if (rows.length <= 1) return [];
-
-      const normalizeDate = (d) => {
-        if (!d) return '';
-        const m = d.replace(/\s/g, '').match(/^(\d{4})\.(\d{1,2})\.(\d{1,2})$/);
-        if (!m) return d;
-        return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
-      };
-
-      const cutoff = new Date();
-      cutoff.setDate(cutoff.getDate() - 7);
-      const cutoffStr = cutoff.toISOString().substring(0, 10);
-
-      // 최대 20건만 반환 — Slack private_metadata 3000자 제한 초과 방지
-      return rows
-        .map((row, i) => ({ row, rowIndex: i + 1 }))
-        .slice(1)
-        .filter(({ row }) => {
-          const d = normalizeDate(row[0]);
-          return row[1]?.toLowerCase() === email.toLowerCase() && d >= cutoffStr;
-        })
-        .map(({ row, rowIndex }) => ({
-          ...(options.withRowIndex ? { rowIndex } : {}),
-          date: normalizeDate(row[0]),
-          project: row[3] || '',
-          projectCode: row[4] || '',
-          projectName: row[5] || '',
-          taskCode: row[6] || '',
-          startTime: row[7] || '',
-          endTime: row[8] || '',
-          workingFormat: row[9] || '',
-          reason: row[10] || '',
-          ...(options.withRowIndex ? { timestamp: row[11] || '' } : {}),
-        }))
-        .slice(-20);
-    } catch (error) {
-      debugLog('getRecentWorktimeEntries failed', error);
-      return [];
-    }
-  }
-
-  /**
-   * Fetch existing worktime entries for a specific user+date (for overlap checking)
-   * Returns minimal [{startTime, endTime}] from the "Worktime ver2" tab
-   *
-   * @param {string} email
-   * @param {string} date - "YYYY-MM-DD" or whatever format is stored in col A
-   * @param {string} spreadsheetId
-   * @param {Object} [options]
-   * @param {boolean} [options.withRowIndex] - also include rowIndex/date/email/taskCode/timestamp (for duplicate detection)
-   * @returns {Array<{startTime: string, endTime: string}>}
-   */
-  async getWorktimeEntriesForDate(email, date, spreadsheetId, options = {}) {
-    try {
-      if (!this.sheets) await this.initialize();
-
-      const tabName = 'Worktime ver2';
-      const rows = await this.readSheetData(spreadsheetId, `'${tabName}'!A:L`);
-      if (rows.length <= 1) return [];
-
-      // Sheet stores dates as "2026. 5. 13" — normalize to "YYYY-MM-DD" for comparison
-      const normalizeDate = (d) => {
-        if (!d) return '';
-        const m = d.replace(/\s/g, '').match(/^(\d{4})\.(\d{1,2})\.(\d{1,2})$/);
-        if (!m) return d;
-        return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
-      };
-
-      // col A=date, col B=email, col G=taskCode(idx 6), col H=startTime(idx 7), col I=endTime(idx 8), col L=timestamp(idx 11)
-      return rows
-        .map((row, i) => ({ row, rowIndex: i + 1 }))
-        .slice(1)
-        .filter(({ row }) => normalizeDate(row[0]) === date && row[1]?.toLowerCase() === email.toLowerCase())
-        .map(({ row, rowIndex }) => ({
-          ...(options.withRowIndex ? { rowIndex, date: normalizeDate(row[0]), email: row[1] || '', timestamp: row[11] || '' } : {}),
-          taskCode: row[6] || '',
-          startTime: row[7] || '',
-          endTime: row[8] || '',
-        }))
-        .filter((r) => r.startTime && r.endTime);
-    } catch (error) {
-      debugLog('getWorktimeEntriesForDate failed', error);
-      throw error;
-    }
-  }
-
-  /**
-   * Fetch ALL worktime entries across the entire sheet history,
-   * with their 1-based sheet row index attached (for /part-time duplicate)
-   *
-   * @param {string|null} email - filter to this user, or null/falsy for all users
-   * @param {string} spreadsheetId
-   * @returns {Array} - [{rowIndex, date, taskCode, startTime, endTime, ...}]
-   */
-  async getAllWorktimeEntries(email, spreadsheetId) {
-    try {
-      if (!this.sheets) await this.initialize();
-
-      const tabName = 'Worktime ver2';
-      const rows = await this.readSheetData(spreadsheetId, `'${tabName}'!A:L`);
-      if (rows.length <= 1) return [];
-
-      const normalizeDate = (d) => {
-        if (!d) return '';
-        const m = d.replace(/\s/g, '').match(/^(\d{4})\.(\d{1,2})\.(\d{1,2})$/);
-        if (!m) return d;
-        return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
-      };
-
-      return rows
-        .map((row, i) => ({ row, rowIndex: i + 1 }))
-        .slice(1)
-        .filter(({ row }) => !email || row[1]?.toLowerCase() === email.toLowerCase())
-        .map(({ row, rowIndex }) => ({
-          rowIndex,
-          date: normalizeDate(row[0]),
-          email: row[1] || '',
-          name: row[2] || '',
-          project: row[3] || '',
-          projectCode: row[4] || '',
-          projectName: row[5] || '',
-          taskCode: row[6] || '',
-          startTime: row[7] || '',
-          endTime: row[8] || '',
-          workingPlace: row[9] || '',
-          reason: row[10] || '',
-          timestamp: row[11] || '',
-        }));
-    } catch (error) {
-      debugLog('getAllWorktimeEntries failed', error);
-      throw error;
-    }
   }
 
   /**
@@ -531,108 +235,6 @@ class GoogleSheetsClient {
     const sheet = data.sheets.find((s) => s.properties.title === tabName);
     if (!sheet) throw new Error(`Sheet tab "${tabName}" not found`);
     return sheet.properties.sheetId;
-  }
-
-  /**
-   * Delete one or more rows from the Worktime sheet by 1-based row index.
-   * Deletes in descending order internally so earlier deletions don't shift
-   * the row indices of rows still pending deletion.
-   *
-   * @param {number[]} rowIndexes - 1-based sheet row numbers to delete
-   * @param {string} spreadsheetId
-   */
-  async deleteWorktimeRows(rowIndexes, spreadsheetId) {
-    if (!rowIndexes || rowIndexes.length === 0) return;
-    if (!this.sheets) await this.initialize();
-
-    const tabName = 'Worktime ver2';
-    const sheetId = await this._getSheetIdByName(spreadsheetId, tabName);
-
-    const sortedDesc = [...rowIndexes].sort((a, b) => b - a);
-    const requests = sortedDesc.map((rowIndex) => ({
-      deleteDimension: {
-        range: {
-          sheetId,
-          dimension: 'ROWS',
-          startIndex: rowIndex - 1, // 0-based, inclusive
-          endIndex: rowIndex, // 0-based, exclusive
-        },
-      },
-    }));
-
-    await this.sheets.spreadsheets.batchUpdate({
-      spreadsheetId,
-      resource: { requests },
-    });
-
-    debugLog('deleteWorktimeRows success', { rowIndexes: sortedDesc });
-  }
-
-  /**
-   * 프로젝트 목록을 구글 시트(PJ CODE 탭)에서 가져오기 — 5분 캐시
-   * Fetch project list from the PJ CODE tab (A=Project Code, B=Project Name, C=비고, D=Project)
-   * 같은 Project가 여러 행이면 아래쪽 행(최신 코드)이 우선
-   *
-   * @returns {Object} - { [project]: { code, name, displayName } }
-   */
-  async getProjects() {
-    if (this._projects && Date.now() - this._projectsAt < 5 * 60 * 1000) return this._projects;
-    try {
-      const spreadsheetId =
-        process.env.GOOGLE_PROJECTS_SPREADSHEET_ID || "1lLSQjmIe4yjzB6JRWZ2v_0_BQFuB0ZZqTn8h3BK8Ahc";
-      const tabName = process.env.GOOGLE_PROJECTS_TAB_NAME || "PJ CODE";
-      const rows = await this.readSheetData(spreadsheetId, `'${tabName}'!A2:D`);
-
-      const projects = {};
-      for (const [code, displayName, , name] of rows) {
-        if (!code?.trim() || !name?.trim()) continue;
-        projects[name.trim()] = { code: code.trim(), name: name.trim(), displayName: displayName?.trim() || name.trim() };
-      }
-      if (Object.keys(projects).length === 0) throw new Error("No projects found in PJ CODE sheet");
-
-      this._projects = projects;
-      this._projectsAt = Date.now();
-      return projects;
-    } catch (error) {
-      // 시트 장애 시 마지막으로 성공한 목록 사용
-      if (this._projects) {
-        console.warn("Failed to refresh projects, using cached list:", error.message);
-        return this._projects;
-      }
-      console.error("Error fetching projects:", error);
-      throw error;
-    }
-  }
-
-  /**
-   * Task Code 정보를 구글 시트에서 가져오기
-   * Fetch task codes from Google Sheets for project selection
-   * 열 위치와 무관하게 "<Project>_" 접두사로 프로젝트에 매핑 (가장 긴 접두사 우선: Craver_JP_ > Craver_)
-   *
-   * @param {string[]} projectNames - Project names from getProjects()
-   * @param {Object} options - Optional configuration
-   * @param {string} options.spreadsheetId - Google Spreadsheet ID (default: from env)
-   * @param {string} options.tabName - Tab name (default: from env)
-   * @returns {Object} - { [project]: string[] }
-   */
-  async getTaskCodes(projectNames, options = {}) {
-    try {
-      const spreadsheetId =
-        options.spreadsheetId ||
-        process.env.GOOGLE_TASK_CODES_SPREADSHEET_ID ||
-        "1rE8c0ciGPbNcf0xDOucpnosM25AkQrarVu9DFISGSu4";
-      const tabName =
-        options.tabName || process.env.GOOGLE_TASK_CODES_TAB_NAME || "Sheet1";
-
-      const rows = await this.readSheetData(spreadsheetId, `${tabName}!A:Z`);
-      const taskCodes = groupTaskCodes(rows.flat(), projectNames);
-
-      console.log(`Fetched task codes - ${projectNames.map((n) => `${n}: ${taskCodes[n].length}`).join(", ")}`);
-      return taskCodes;
-    } catch (error) {
-      console.error("Error fetching task codes:", error);
-      throw error;
-    }
   }
 
   /**
@@ -704,8 +306,17 @@ class GoogleSheetsClient {
   }
 }
 
+// 파트타임 기록, 프로젝트/작업 코드 메서드는 utils/sheets/에 나눠 두고 같은 클라이언트에 붙임
+for (const Methods of [WorktimeSheetMethods, ProjectSheetMethods]) {
+  for (const name of Object.getOwnPropertyNames(Methods.prototype)) {
+    if (name === "constructor") continue;
+    Object.defineProperty(GoogleSheetsClient.prototype, name, Object.getOwnPropertyDescriptor(Methods.prototype, name));
+  }
+}
+
 // 싱글톤 인스턴스 생성
 // Create singleton instance
 const sheetsClient = new GoogleSheetsClient();
 
+export { groupTaskCodes };
 export default sheetsClient;

@@ -13,14 +13,16 @@ Slack app for Global TeamMint VN, built with **@slack/bolt** v3. It runs on Verc
 | `api/slack/events.js` | Prod entry on Vercel: Bolt + `ExpressReceiver` with `processBeforeResponse: true`, so the HTTP reply goes out only after the whole handler ends (slow work after `ack()` still counts toward Slack's 3s) |
 | `api/cron/` | Vercel cron routes (overtime reminders), `Authorization: Bearer ${CRON_SECRET}` |
 | `app.js` / `app-oauth.js` | Local Socket Mode app / OAuth (HTTP) variant |
-| `listeners/index.js` | Registers `commands/`, `views/`, `actions/`, `shortcuts/`, `events/`, `messages/`. Each folder's `index.js` registers its handlers; a new handler must be added there |
-| `listeners/views/worktime-*`, `overtime-*` | Modal submissions. Part-time and overtime share the entry modals (`mode: 'overtime'` in `private_metadata`) |
-| `listeners/actions/overtime-approval.js` | Approve / reject, approver DMs, decision notices, overtime sheet config |
-| `utils/googleSheetsClient.js` | Singleton Sheets client (`readSheetData`, `appendTimeRecord(s)` (one row is a one-item batch), `updateRange`, `batchUpdateRanges`, `getProjects`, `getTaskCodes`, ...) |
+| `listeners/index.js` | Calls each feature's `register(app)`, plus `events/` (App Home) and the Bolt template `sample-*` listeners left in `commands/`, `views/`, `actions/`, `shortcuts/`, `messages/` |
+| `features/<feature>/index.js` | Registers every handler of that feature (command, shortcut, views, actions); a new handler must be added there. Slack callback/action IDs are string literals there |
+| `features/overtime/` | `/request-overtime`: `command.js` (+ `my-hour.js`), `shortcut.js`, `confirmation-submission.js`, `approval.js` (approve / reject, approver DMs, decision notices), `reminders.js` (cron), `config.js` (sheet ID, tab, approvers, test-mode flag, `STATUS`), `sheet.js` (row reads/writes), `messages.js` (DM blocks), `format.js` (date/time/cell) |
+| `features/part-time/` | `/part-time`, `/my-hour`: `command.js` routes subcommands to `entry.js`, `edit.js`, `duplicate.js`, `my-hour.js`; `shortcut.js`, `confirmation-submission.js`, `edit-*`, `duplicate-*`, `remove-all-duplicates.js`, `duplicates.js` |
+| `features/shared/` | Entry modals both modes use (`mode: 'overtime'` in `private_metadata`): `project-selection.js`, `task-code-selection.js`, `entry-submission.js`, `view-utils.js`, plus `overlap.js`, `deadline.js` |
+| `utils/googleSheetsClient.js` | Singleton Sheets client (`readSheetData`, `appendTimeRecord(s)` (one row is a one-item batch), `updateRange`, `batchUpdateRanges`, ...). Worktime-row methods (`utils/sheets/worktime.js`) and `getProjects` / `getTaskCodes` (`utils/sheets/projects.js`) are written as classes there and copied onto the same singleton, so callers and test mocks keep using `sheetsClient.<method>` |
 | `utils/debugLogger.js` | `debugLog()` to console + `/tmp/slack_debug.log` |
 | `app/`, `public/`, `next.config.ts` | Next.js landing page |
 | `scripts/` | `repo-visibility.sh public|private|status` (deploy window, see `gl-slack:deploy-and-env`), `post-message.sh` (post a channel notice as the bot, see `gl-slack:post-notice`), `vercel-flag.sh on|off|status [flag]` (Vercel feature flag, default `overtime-test-mode`), `menu.sh` (pick and run any of these; `scripts` in package.json), `lib/ui.sh` (shared step UI per the `ui:terminal` skill: spinner, ✓/✗ lines, result line, confirm prompt; `UI_VERBOSE=1` streams output) |
-| `tests/` | node:test specs; Sheets and the Slack client are mocked in each spec |
+| `tests/` | node:test specs, `tests/overtime/` and `tests/shared/` mirror `features/`; Sheets and the Slack client are mocked in each spec |
 | `manifest.json` | Slack app manifest. Changes don't reach Slack on deploy; paste it into the app config |
 
 ## Projects

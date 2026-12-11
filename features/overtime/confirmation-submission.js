@@ -3,16 +3,10 @@ import { waitUntil } from '@vercel/functions';
 import debugLog from '../../utils/debugLogger.js';
 import sheetsClient from '../../utils/googleSheetsClient.js';
 import { _vnTimestamp } from './reminders.js';
-import {
-  OVERTIME_SPREADSHEET_ID,
-  OVERTIME_TAB,
-  STATUS,
-  _status,
-  _date,
-  _hhmm,
-  _sendToApprovers,
-  markOvertimePending,
-} from './approval.js';
+import { OVERTIME_SPREADSHEET_ID, OVERTIME_TAB, STATUS, _status } from './config.js';
+import { _date, _hhmm } from './format.js';
+import { _sendToApprovers } from './approval.js';
+import { markOvertimePending } from './sheet.js';
 
 // 초과근무 확인 모달 제출: 프로젝트/작업 코드별 행을 한 번에 저장 → 대기 + 신청 ID 기록 → 응답 → 승인 요청 DM 1건
 // Slack 3초 제한: processBeforeResponse 라 응답은 핸들러가 끝나야 나감. 승인자 DM은 응답 후 waitUntil 로 발송

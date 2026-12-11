@@ -1,14 +1,6 @@
 import sheetsClient from "../../utils/googleSheetsClient.js";
-import {
-  OVERTIME_SPREADSHEET_ID,
-  OVERTIME_TAB,
-  STATUS,
-  _status,
-  _date,
-  _hhmm,
-  _hours,
-  _cell,
-} from "./approval.js";
+import { OVERTIME_SPREADSHEET_ID, OVERTIME_TAB, STATUS, _status } from "./config.js";
+import { _date, _hhmm, _hours, _cell } from "./format.js";
 
 const TABLE_ROWS = 8;
 const TABLE_HEADER = "| 날짜 | 프로젝트 | 작업 코드 | 시간 | 상태 |\n|---|---|---|---|---|\n";
