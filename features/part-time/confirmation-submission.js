@@ -2,6 +2,7 @@ import debugLog from '../../utils/debugLogger.js';
 import sheetsClient from '../../utils/googleSheetsClient.js';
 import { WORKTIME_TAB } from '../../utils/sheets/constants.js';
 import { findDuplicateGroups, markRowsToDelete } from './duplicates.js';
+import { toMinutes } from '../../utils/sheetFormat.js';
 
 // 첫 제출 키를 30초간 기억 — 재시도 감지용 (인스턴스 내)
 const _submitted = new Map();
@@ -11,28 +12,12 @@ const _markSubmitted = (key) => {
 };
 const _wasSubmitted = (key) => _submitted.has(key);
 
-// "HH:MM" or Korean "오전/오후 H:MM:SS" -> minutes
-const _toMinutes = (t) => {
-  if (!t) return 0;
-  const ko = t.match(/^(오전|오후)\s+(\d{1,2}):(\d{2})/);
-  if (ko) {
-    const isPm = ko[1] === '오후';
-    let h = Number(ko[2]);
-    const m = Number(ko[3]);
-    if (isPm && h !== 12) h += 12;
-    if (!isPm && h === 12) h = 0;
-    return h * 60 + m;
-  }
-  const [h, m] = t.split(':').map(Number);
-  return h * 60 + m;
-};
-
 const _hasOverlap = (existing, start, end) => {
-  const s = _toMinutes(start);
-  const e = _toMinutes(end);
+  const s = toMinutes(start);
+  const e = toMinutes(end);
   return existing.some(({ startTime, endTime }) => {
-    const es = _toMinutes(startTime);
-    const ee = _toMinutes(endTime);
+    const es = toMinutes(startTime);
+    const ee = toMinutes(endTime);
     return s < ee && e > es;
   });
 };
