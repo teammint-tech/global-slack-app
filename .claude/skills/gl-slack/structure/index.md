@@ -42,4 +42,4 @@ How the 2026-12-11 restructure was done safely; repeat it for the next one:
 
 ## Hooks (`.claude/settings.json`)
 
-- `.claude/hooks/run-tests.sh` (PostToolUse on Edit/Write): after editing a `.js` file under `features/`, `utils/`, `listeners/`, `api/`, `tests/` or `app.js`, runs the whole suite (about 1s) and reports failures back. Silent when green
+- `.claude/hooks/run-tests.sh` (PostToolUse on Edit/Write): after editing a `.js` file under `features/`, `utils/`, `listeners/`, `api/`, `tests/` or `app.js`, runs the whole suite (about 1s) and reports failures back. Silent when green. It runs after every single-file edit, so a multi-file refactor shows failures partway through; finish all the edits, then run the suite once. Edit existing files by anchor rather than rewriting them whole: a rewrite makes the global Korean-comment hook flag English comments that were already there
