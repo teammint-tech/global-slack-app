@@ -1,4 +1,4 @@
-// 초과근무 시트 값 표기 변환 (날짜, 시간, 표 셀, 인용)
+// 초과근무 시트 값 표기 (시간 합계, 표 셀, 인용)
 import { toMinutes } from "../../utils/sheetFormat.js";
 
 // 날짜/시간 변환은 utils/sheetFormat.js (toIsoDate, toHHMM, toMinutes)

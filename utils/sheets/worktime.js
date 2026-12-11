@@ -192,8 +192,7 @@ export class WorktimeSheetMethods {
       const rows = await this.readSheetData(spreadsheetId, `'${tabName}'!A:L`);
       if (rows.length <= 1) return [];
 
-      // Sheet stores dates as "2026. 5. 13" — normalize to "YYYY-MM-DD" for comparison
-
+      // 시트 날짜 "2026. 5. 13"은 toIsoDate로 "YYYY-MM-DD"로 맞춰 비교
       // col A=date, col B=email, col G=taskCode(idx 6), col H=startTime(idx 7), col I=endTime(idx 8), col L=timestamp(idx 11)
       return rows
         .map((row, i) => ({ row, rowIndex: i + 1 }))
