@@ -2,7 +2,7 @@ import { google } from "googleapis";
 import dotenv from "dotenv";
 import debugLog from "./debugLogger.js";
 import { WorktimeSheetMethods } from "./sheets/worktime.js";
-import { ProjectSheetMethods, groupTaskCodes } from "./sheets/projects.js";
+import { ProjectSheetMethods } from "./sheets/projects.js";
 
 dotenv.config();
 
@@ -318,5 +318,4 @@ for (const Methods of [WorktimeSheetMethods, ProjectSheetMethods]) {
 // Create singleton instance
 const sheetsClient = new GoogleSheetsClient();
 
-export { groupTaskCodes };
 export default sheetsClient;

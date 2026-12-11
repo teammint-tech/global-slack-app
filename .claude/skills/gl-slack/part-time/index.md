@@ -14,9 +14,8 @@ These modals are shared with `/request-overtime` (`mode: 'overtime'` in `private
 
 ## Edit flow (`/part-time edit`)
 1. Opens `worktime_edit_date_modal`
-2. `features/part-time/edit-date-selection.js` - pick a date from recent entries. When duplicates exist, `buildDateSelectionView()` shows a preview plus two buttons (only then):
-   - `refresh_date_list` -> `listeners/actions/worktime-refresh-date-list.js` (re-fetch, update in place with loading state)
-   - `remove_all_duplicate_entries` -> `features/part-time/remove-all-duplicates.js` (bulk delete, then refresh)
+2. `features/part-time/edit-date-selection.js` - pick a date from recent entries. When duplicates exist, `buildDateSelectionView()` shows a preview plus one button (only then):
+   - `remove_all_duplicate_entries` -> `features/part-time/remove-all-duplicates.js` (bulk delete, then refresh the list in place with a loading state)
 3. `features/part-time/edit-selection.js` - pick entry to edit/delete
 4. `features/part-time/edit-submission.js` - update the row
 

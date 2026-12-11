@@ -1,6 +1,7 @@
 import assert from 'node:assert';
 import { describe, it } from 'node:test';
-import sheetsClient, { groupTaskCodes } from '../../utils/googleSheetsClient.js';
+import sheetsClient from '../../utils/googleSheetsClient.js';
+import { groupTaskCodes } from '../../utils/sheets/projects.js';
 
 describe('project list from PJ CODE sheet', () => {
   it('keeps the latest row per project and skips blank rows', async () => {
