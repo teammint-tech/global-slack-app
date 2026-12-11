@@ -3,7 +3,7 @@ import sheetsClient from "../../utils/googleSheetsClient.js";
 import {
   isWithinOvertimeDeadline,
   OVERTIME_DEADLINE_MESSAGE,
-} from "../../utils/overtimeDeadline.js";
+} from "./deadline.js";
 
 // 근무 장소 라벨 매핑
 const WORKING_PLACE_LABELS = {

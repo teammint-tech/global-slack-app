@@ -1,5 +1,5 @@
 import debugLog from "../../utils/debugLogger.js";
-import { findDuplicateGroups, markRowsToDelete } from "../../utils/worktimeDuplicates.js";
+import { findDuplicateGroups, markRowsToDelete } from "./duplicates.js";
 
 const BUTTON_LABELS = {
   remove_all_duplicate_entries: "중복 기록 삭제",

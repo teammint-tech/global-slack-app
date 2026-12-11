@@ -7,7 +7,7 @@ import {
   _sendToApprovers as sendOvertimeApprovalDm,
   markOvertimePending,
   OT_REQUEST_RECEIVERS,
-} from '../../listeners/actions/overtime-approval.js';
+} from '../../features/overtime/approval.js';
 
 // 시트를 행 번호 → A:R 배열로 대체. 시트 호출마다 한 번 양보해 동시 클릭 순서를 재현
 let sheet;

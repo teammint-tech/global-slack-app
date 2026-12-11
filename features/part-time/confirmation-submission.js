@@ -1,6 +1,6 @@
 import debugLog from '../../utils/debugLogger.js';
 import sheetsClient from '../../utils/googleSheetsClient.js';
-import { findDuplicateGroups, markRowsToDelete } from '../../utils/worktimeDuplicates.js';
+import { findDuplicateGroups, markRowsToDelete } from './duplicates.js';
 
 // 첫 제출 키를 30초간 기억 — 재시도 감지용 (인스턴스 내)
 const _submitted = new Map();

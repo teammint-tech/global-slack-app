@@ -1,6 +1,6 @@
 import debugLog from "../../utils/debugLogger.js";
 import sheetsClient from "../../utils/googleSheetsClient.js";
-import { findDuplicateGroups, markRowsToDelete, keptRowIndex } from "../../utils/worktimeDuplicates.js";
+import { findDuplicateGroups, markRowsToDelete, keptRowIndex } from "./duplicates.js";
 
 const MAX_BLOCKS = 95; // Slack modal cap is 100; leave headroom for header/footer blocks
 

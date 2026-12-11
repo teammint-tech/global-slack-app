@@ -1,4 +1,4 @@
-import { buildOvertimeProjectSelectionView } from '../commands/time-entry.js';
+import { buildOvertimeProjectSelectionView } from './command.js';
 import sheetsClient from '../../utils/googleSheetsClient.js';
 
 const overtimeRequestShortcutCallback = async ({ shortcut, ack, client, logger }) => {

@@ -1,7 +1,7 @@
-import { WORKING_PLACE_LABELS } from '../views/project-selection-worktime.js';
+import { WORKING_PLACE_LABELS } from '../shared/project-selection.js';
 import sheetsClient from '../../utils/googleSheetsClient.js';
-import { OVERTIME_DEADLINE_MESSAGE } from '../../utils/overtimeDeadline.js';
-import { parseMonth, respondWithOvertimeMyHour } from './overtime-my-hour.js';
+import { OVERTIME_DEADLINE_MESSAGE } from '../shared/deadline.js';
+import { parseMonth, respondWithOvertimeMyHour } from './my-hour.js';
 
 const EMAIL_RE = /^[^\s@<>|]+@[^\s@<>|]+\.[^\s@<>|]+$/;
 

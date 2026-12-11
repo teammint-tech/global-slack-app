@@ -1,7 +1,7 @@
 import debugLog from "../../utils/debugLogger.js";
 import sheetsClient from "../../utils/googleSheetsClient.js";
-import { findDuplicateGroups, markRowsToDelete } from "../../utils/worktimeDuplicates.js";
-import { buildDateSelectionView } from "../views/worktime-edit-date-selection.js";
+import { findDuplicateGroups, markRowsToDelete } from "./duplicates.js";
+import { buildDateSelectionView } from "./edit-date-selection.js";
 
 const removeAllDuplicateEntriesCallback = async ({ ack, body, client, logger }) => {
   await ack();

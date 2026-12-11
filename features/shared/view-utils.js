@@ -1,6 +1,6 @@
 import {
   WORKING_PLACE_LABELS,
-} from "./project-selection-worktime.js";
+} from "./project-selection.js";
 
 /**
  * Creates the modal view for worktime entry submission

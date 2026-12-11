@@ -1,7 +1,7 @@
 import assert from 'node:assert';
 import { beforeEach, describe, it, mock } from 'node:test';
 import sheetsClient from '../../utils/googleSheetsClient.js';
-import { overtimeConfirmationSubmissionCallback } from '../../listeners/views/overtime-confirmation-submission.js';
+import { overtimeConfirmationSubmissionCallback } from '../../features/overtime/confirmation-submission.js';
 
 // 초과근무 탭을 A:R 행 배열로 대체 (행 번호 = 인덱스 + 1)
 let sheet;

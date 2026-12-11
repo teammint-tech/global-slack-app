@@ -1,6 +1,6 @@
 import assert from 'node:assert';
 import { describe, it } from 'node:test';
-import { getOverlapError, toMinutes } from '../../utils/worktimeOverlap.js';
+import { getOverlapError, toMinutes } from '../../features/shared/overlap.js';
 
 const base = { timeStart: '07:00', timeEnd: '11:30', createdDate: '2026-11-24' };
 const prev = { startTime: '07:00', endTime: '11:30', taskCode: 'Encar_광역사조사_DAILY' };

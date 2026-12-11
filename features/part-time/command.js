@@ -1,9 +1,9 @@
 import sheetsClient from "../../utils/googleSheetsClient.js";
 import debugLog from "../../utils/debugLogger.js";
 import { respondWithMyHour } from "./my-hour.js";
-import { openDuplicateCheckModal } from "../views/worktime-duplicate-selection.js";
-import { findDuplicateGroups } from "../../utils/worktimeDuplicates.js";
-import { buildDateSelectionView } from "../views/worktime-edit-date-selection.js";
+import { openDuplicateCheckModal } from "./duplicate-selection.js";
+import { findDuplicateGroups } from "./duplicates.js";
+import { buildDateSelectionView } from "./edit-date-selection.js";
 
 const DUPLICATE_CHECK_ADMIN_EMAILS = [
   "hoan@team-mint.io",

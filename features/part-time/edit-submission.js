@@ -1,6 +1,6 @@
 import debugLog from '../../utils/debugLogger.js';
 import sheetsClient from '../../utils/googleSheetsClient.js';
-import { WORKING_PLACE_LABELS } from './project-selection-worktime.js';
+import { WORKING_PLACE_LABELS } from '../shared/project-selection.js';
 
 const worktimeEditSubmissionCallback = async ({ ack, view, body, client }) => {
   const { entry, userEmail, userName, spreadsheetId } = JSON.parse(view.private_metadata || '{}');

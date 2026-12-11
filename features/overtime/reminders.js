@@ -13,7 +13,7 @@ import {
   _card,
   _summary,
   _entriesTable,
-} from "./overtime-approval.js";
+} from "./approval.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

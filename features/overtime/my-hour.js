@@ -8,7 +8,7 @@ import {
   _hhmm,
   _hours,
   _cell,
-} from "../actions/overtime-approval.js";
+} from "./approval.js";
 
 const TABLE_ROWS = 8;
 const TABLE_HEADER = "| 날짜 | 프로젝트 | 작업 코드 | 시간 | 상태 |\n|---|---|---|---|---|\n";

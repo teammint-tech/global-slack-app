@@ -1,4 +1,4 @@
-import { WORKING_PLACE_LABELS } from "./project-selection-worktime.js";
+import { WORKING_PLACE_LABELS } from "./project-selection.js";
 import sheetsClient from "../../utils/googleSheetsClient.js";
 import { createWorktimeEntryView } from "./view-utils.js";
 

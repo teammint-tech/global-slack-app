@@ -1,8 +1,8 @@
 import assert from 'node:assert';
 import { beforeEach, describe, it, mock } from 'node:test';
 import sheetsClient from '../../utils/googleSheetsClient.js';
-import { runOvertimeReminders } from '../../listeners/actions/overtime-reminders.js';
-import { overtimeApprovalCallback } from '../../listeners/actions/overtime-approval.js';
+import { runOvertimeReminders } from '../../features/overtime/reminders.js';
+import { overtimeApprovalCallback } from '../../features/overtime/approval.js';
 
 // 시트: 2행부터 A:P 배열. 전체 읽기(A2:P)와 행 단위 읽기/쓰기 모두 지원
 let sheet;

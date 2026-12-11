@@ -1,6 +1,6 @@
 import assert from 'node:assert';
 import { describe, it } from 'node:test';
-import { createWorktimeEntryView } from '../../listeners/views/view-utils.js';
+import { createWorktimeEntryView } from '../../features/shared/view-utils.js';
 
 const params = {
   projectTaskCodePairs: [

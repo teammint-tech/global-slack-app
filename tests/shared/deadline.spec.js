@@ -1,6 +1,6 @@
 import assert from 'node:assert';
 import { describe, it } from 'node:test';
-import { isWithinOvertimeDeadline } from '../../utils/overtimeDeadline.js';
+import { isWithinOvertimeDeadline } from '../../features/shared/deadline.js';
 
 describe('isWithinOvertimeDeadline', () => {
   // 2026-09-28 10:00 베트남 시간

@@ -1,8 +1,8 @@
 import assert from 'node:assert';
 import { describe, it } from 'node:test';
 import sheetsClient from '../../utils/googleSheetsClient.js';
-import { timeEntryCommandCallback } from '../../listeners/commands/time-entry.js';
-import { buildOvertimeMyHourBlocks, parseMonth, respondWithOvertimeMyHour } from '../../listeners/commands/overtime-my-hour.js';
+import { timeEntryCommandCallback } from '../../features/overtime/command.js';
+import { buildOvertimeMyHourBlocks, parseMonth, respondWithOvertimeMyHour } from '../../features/overtime/my-hour.js';
 
 const row = (date, email, status) =>
   [date, email, 'U', 'Craver', 'n', 'c', 'C|1', '오후 6:00:00', '19:30', '재택', 'x', 'ts', '1', '', status];
