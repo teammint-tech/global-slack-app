@@ -41,4 +41,3 @@ How the 2026-12-11 restructure was done safely; repeat it for the next one:
 ## Hooks (`.claude/settings.json`)
 
 - `.claude/hooks/run-tests.sh` (PostToolUse on Edit/Write): after editing a `.js` file under `features/`, `utils/`, `listeners/`, `api/`, `tests/` or `app.js`, runs the whole suite (about 1s) and reports failures back. Silent when green
-- `.claude/hooks/guard-bash.sh` (PreToolUse on Bash): blocks `git push` (deploys prod), `npm` (pnpm repo) and `post-message.sh` with a posting flag. Give the user those commands instead. To test it, write each case as a JSON file shaped `{"tool_input": {"command": "..."}}` and run `.claude/hooks/guard-bash.sh < case.json`; echoing a blocked command through Bash gets blocked by the hook itself

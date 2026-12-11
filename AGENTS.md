@@ -67,10 +67,9 @@ pnpm next:dev                   # landing page
 
 ## Hooks
 
-`.claude/settings.json` wires two hooks for agents working here:
+`.claude/settings.json` wires one hook for agents working here:
 
 - `.claude/hooks/run-tests.sh`: after an Edit/Write to app or test JS, runs the full suite and feeds failures back
-- `.claude/hooks/guard-bash.sh`: blocks `git push`, `npm` and posting runs of `post-message.sh` (the Never rules below)
 
 ## Skills
 
