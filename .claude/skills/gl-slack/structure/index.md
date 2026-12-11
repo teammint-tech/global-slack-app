@@ -34,9 +34,11 @@ How the 2026-12-11 restructure was done safely; repeat it for the next one:
 3. Check for new import cycles and for module-level side effects whose order changes (`dotenv.config()`, `createClient()`, in-memory `Map`s and caches that must stay one instance)
 4. Run the full suite: `tests/registrations.spec.js` catches lost or re-pointed handlers; the rest catches broken imports in covered flows
 5. Not covered by tests: `/part-time` command, edit, duplicate, task-code selection, `/my-hour`, the shortcuts. Diff those bodies against the originals by hand, then ask the user to try them in the local Socket Mode app (`pnpm dev`)
-6. Update this topic, the feature topic and the `AGENTS.md` Layout table in the same commit
+6. Catch missing imports in untested paths: `pnpm exec eslint --rule '{"no-undef": "error"}' <moved files>`. For a split, compare each moved function body with its `git show origin/main:<old path>` version; only imports and exports may differ
+7. Find docs still naming old paths. The docs sit under `.claude/`, which plain `rg` skips: `rg --hidden -n '<old path or name>' .claude AGENTS.md README.md`
+8. Update this topic, the feature topic and the `AGENTS.md` Layout table in the same commit
 
 ## Hooks (`.claude/settings.json`)
 
 - `.claude/hooks/run-tests.sh` (PostToolUse on Edit/Write): after editing a `.js` file under `features/`, `utils/`, `listeners/`, `api/`, `tests/` or `app.js`, runs the whole suite (about 1s) and reports failures back. Silent when green
-- `.claude/hooks/guard-bash.sh` (PreToolUse on Bash): blocks `git push` (deploys prod), `npm` (pnpm repo) and `post-message.sh` with a posting flag. Give the user those commands instead
+- `.claude/hooks/guard-bash.sh` (PreToolUse on Bash): blocks `git push` (deploys prod), `npm` (pnpm repo) and `post-message.sh` with a posting flag. Give the user those commands instead. To test it, write each case as a JSON file shaped `{"tool_input": {"command": "..."}}` and run `.claude/hooks/guard-bash.sh < case.json`; echoing a blocked command through Bash gets blocked by the hook itself
