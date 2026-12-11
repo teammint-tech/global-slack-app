@@ -80,6 +80,19 @@ done_line() { printf '\n%s%s%s (%s)%s\n%s└ %s%s\n\n' "$C_BOLD" "$C_OK" "$1" "$
 cancelled() { printf '\n%sCancelled.%s\n\n' "$C_DIM" "$C_RESET"; exit 0; }
 is_tty() { [ -t 0 ] && [ -t 1 ]; }
 has_gum() { is_tty && command -v gum >/dev/null 2>&1; }
+# confirm "질문" → 0: 예. assume_yes 면 묻지 않음, 터미널이면 /dev/tty 에서 y/N (stdin 이 파이프여도), 아니면 --yes 안내 후 거절
+confirm() {
+    [ -z "${assume_yes:-}" ] || return 0
+    if [ -t 1 ] && { : </dev/tty; } 2>/dev/null; then
+        local a; printf '\n'
+        read -r -p "${C_BOLD}$1${C_RESET} [y/N] " a </dev/tty || a=''
+        printf '\n'
+        [ "$a" = y ] || [ "$a" = Y ]
+    else
+        printf '%s✗ No terminal to confirm in: pass --yes%s\n' "$C_ERR" "$C_RESET" >&2
+        return 1
+    fi
+}
 ask_yes() { # ask_yes "질문" [force] → 0: 예. 호출 쪽 assume_yes 가 있으면 묻지 않음, force 면 그래도 물음
     [ -n "${2:-}" ] || [ -z "${assume_yes:-}" ] || return 0
     if has_gum; then gum confirm "$1"; else local a; read -r -p "$1 (y/N) " a; [ "$a" = y ] || [ "$a" = Y ]; fi

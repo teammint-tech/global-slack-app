@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# 테스트용 가짜 gh CLI: 호출 인자를 $STUB_LOG 에 기록, 공개 상태는 $STUB_LOG.vis 파일에 유지
+# STUB_VIS: 처음 공개 상태 (기본 private), STUB_DEPLOY: Vercel 커밋 상태 (기본 success), STUB_GH_FAIL=1: 모든 호출 실패
+printf 'gh %s\n' "$*" >>"$STUB_LOG"
+[ -z "${STUB_GH_FAIL:-}" ] || { echo "gh: not logged in" >&2; exit 1; }
+state="$STUB_LOG.vis"
+[ -f "$state" ] || printf '%s' "${STUB_VIS:-private}" >"$state"
+case "$1 $2" in
+  "repo view") echo "org/app" ;;
+  "repo edit") while [ $# -gt 0 ]; do [ "$1" = --visibility ] && printf '%s' "$2" >"$state"; shift; done ;;
+  "api "*)
+    case $2 in
+      */commits/*/status) echo "${STUB_DEPLOY:-success}" ;;
+      *) cat "$state"; echo ;;
+    esac ;;
+esac
+exit 0

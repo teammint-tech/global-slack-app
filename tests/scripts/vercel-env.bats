@@ -1,6 +1,8 @@
 #!/usr/bin/env bats
 # scripts/vercel/env.sh: 가짜 vercel CLI(helpers/bin/vercel)로 인자, stdin, 확인 절차를 검사
 
+bats_require_minimum_version 1.5.0
+
 setup() {
   ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
   SCRIPT="$ROOT/scripts/vercel/env.sh"
@@ -64,6 +66,50 @@ stdin_of() { # stdin_of "<호출 앞부분>" → 그 호출이 받은 stdin
   run "$SCRIPT" list --env preview
   [ "$status" -eq 0 ]
   calls | grep -q "^env list preview"
+}
+
+@test "list --json prints only the variables of that environment" {
+  export STUB_EXISTING="FOO:production,preview BAR:preview"
+  run --separate-stderr "$SCRIPT" list --env production --json
+  [ "$status" -eq 0 ]
+  [ "$(printf '%s' "$output" | jq -r 'map(.name) | join(",")')" = "FOO" ]
+  [ "$(printf '%s' "$output" | jq -r '.[0].environments | join(",")')" = "production,preview" ]
+}
+
+@test "list --json without --env includes every variable" {
+  export STUB_EXISTING="FOO:production BAR:preview"
+  run --separate-stderr "$SCRIPT" list --json
+  [ "$status" -eq 0 ]
+  [ "$(printf '%s' "$output" | jq length)" -eq 2 ]
+}
+
+@test "--json with set exits 2" {
+  run "$SCRIPT" set FOO --json --yes <<<"v"
+  [ "$status" -eq 2 ]
+  [ -z "$(calls)" ]
+}
+
+@test "set --dry-run needs no value and changes nothing" {
+  export STUB_EXISTING="FOO:production"
+  run "$SCRIPT" set FOO --dry-run </dev/null
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"would update FOO in production"* ]]
+  ! changed
+}
+
+@test "remove --dry-run changes nothing" {
+  export STUB_EXISTING="FOO:production"
+  run "$SCRIPT" remove FOO --dry-run
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"would remove FOO"* ]]
+  ! changed
+}
+
+@test "pull --dry-run writes nothing" {
+  run "$SCRIPT" pull --dry-run
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"would write"* ]]
+  ! changed
 }
 
 # ---------- set

@@ -2,7 +2,8 @@
 # 테스트용 가짜 vercel CLI: 호출 인자를 $STUB_LOG 에 한 줄씩, stdin 을 $STUB_LOG.stdin.<n> 에 기록
 # STUB_WHOAMI_RC: whoami 종료 코드 (기본 0)
 # STUB_EXISTING: env list 에 있다고 답할 "이름:환경,환경" 목록 (공백 구분)
-# STUB_FAIL: 실패시킬 하위 명령 (add, update, remove, pull, list)
+# STUB_FAIL: 실패시킬 하위 명령 (add, update, remove, pull, list, inspect)
+# STUB_FLAG_ENVS: flags inspect 가 보여줄 "환경:값" 목록 (기본 production:Off preview:Off development:Off)
 n=$(( $(wc -l <"$STUB_LOG" 2>/dev/null || echo 0) + 1 ))
 printf '%s\n' "$*" >>"$STUB_LOG"
 if [ ! -t 0 ]; then cat >"$STUB_LOG.stdin.$n"; fi
@@ -12,6 +13,15 @@ case "$1 ${2:-}" in
     [ "${STUB_WHOAMI_RC:-0}" -eq 0 ] || { echo "Error: not logged in" >&2; exit "${STUB_WHOAMI_RC}"; }
     echo "> tester"; exit 0 ;;
 esac
+if [ "$1" = flags ]; then
+  case " ${STUB_FAIL:-} " in *" $2 "*) echo "Error: $2 failed" >&2; exit 1 ;; esac
+  if [ "$2" = inspect ]; then
+    printf '\nFeature flag %s\n\n  Kind:         boolean\n\n  Variants:\n    false: Off\n\n  Environments:\n' "$3"
+    for e in ${STUB_FLAG_ENVS:-production:Off preview:Off development:Off}; do printf '    %s: %s\n' "${e%%:*}" "${e#*:}"; done
+    printf '\n'
+  fi
+  exit 0
+fi
 [ "$1" = env ] || exit 0
 sub=$2
 case " ${STUB_FAIL:-} " in *" $sub "*) echo "Error: $sub failed" >&2; exit 1 ;; esac

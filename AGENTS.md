@@ -23,7 +23,7 @@ Slack app for Global TeamMint VN, built with **@slack/bolt** v3. It runs on Verc
 | `utils/debugLogger.js` | `debugLog()` to console + `/tmp/slack_debug.log` |
 | `utils/vnTime.js`, `utils/admin.js`, `utils/sheetFormat.js` | Shared helpers: sheet cell values `toHHMM` / `toMinutes` / `toIsoDate` (every display format: `3:00`, `18:00:00`, `오전 7:40:00`, `2026. 12. 9`) and `vnTimestamp` (the `'YYYY.MM.DD  HH:MM:SS` sheet stamp, VN time); Vietnam time (UTC+7) `vnToday`, `vnMonth`; `isAdmin(email)` reads env `ADMIN_EMAILS` (`/part-time duplicate` still uses its own hardcoded list) |
 | `app/`, `public/`, `next.config.ts` | Next.js landing page |
-| `scripts/` | Grouped by what they touch; `menu.sh` (`pnpm scripts`, or `menu.sh <group>`) picks a group, then a script. `vercel/env.sh list|set|remove|pull` (Vercel env vars; value from a hidden prompt or stdin, never argv; production asks y/N), `vercel/flag.sh on|off|status [flag]` (Vercel feature flag, default `overtime-test-mode`), `repo/visibility.sh public|private|status` (deploy window, see `gl-slack:deploy-and-env`), `slack/post-message.sh` (post a channel notice as the bot, see `gl-slack:post-notice`), `lib/ui.sh` (shared step UI per the `ui:terminal` skill: spinner, ✓/✗ lines, result line, confirm prompt; `UI_VERBOSE=1` streams output). A new script goes in its group folder, sources `../lib/ui.sh`, and gets a menu row |
+| `scripts/` | Grouped by what they touch; `menu.sh` (`pnpm scripts`, or `menu.sh <group>`) picks a group, then a script; `menu.sh --list` prints all. Agent flags (`--json`, `--dry-run`, `--yes`) and rules: see Scripts for agents. `vercel/env.sh list|set|remove|pull` (Vercel env vars; value from a hidden prompt or stdin, never argv; production asks y/N), `vercel/flag.sh on|off|status [flag]` (Vercel feature flag, default `overtime-test-mode`), `repo/visibility.sh public|private|status` (deploy window, see `gl-slack:deploy-and-env`), `slack/post-message.sh` (post a channel notice as the bot, see `gl-slack:post-notice`), `lib/ui.sh` (shared step UI per the `ui:terminal` skill: spinner, ✓/✗ lines, result line, confirm prompt; `UI_VERBOSE=1` streams output). A new script goes in its group folder, sources `../lib/ui.sh`, and gets a menu row |
 | `tests/` | node:test specs, `tests/overtime/` and `tests/shared/` mirror `features/`; Sheets and the Slack client are mocked in each spec. `tests/scripts/*.bats` cover `scripts/` with bats and a fake `vercel` on PATH (`tests/scripts/helpers/bin/vercel`). `tests/registrations.spec.js` pins every Slack ID to its handler name: update its `EXPECTED` list when adding or removing a handler |
 | `.claude/` | `settings.json` (project hooks, see Hooks), `hooks/`, the `gl-slack` skill and its commands |
 | `manifest.json` | Slack app manifest. Changes don't reach Slack on deploy; paste it into the app config |
@@ -74,6 +74,17 @@ pnpm test:scripts               # bats tests for scripts/ (fake vercel CLI, no n
 `.claude/settings.json` wires one hook for agents working here:
 
 - `.claude/hooks/run-tests.sh`: after an Edit/Write to app or test JS, runs the full suite and feeds failures back
+
+## Scripts for agents
+
+Every script in `scripts/` runs without a terminal. `./scripts/menu.sh --list` prints them all; each has `--help`.
+
+- Reads, run any time: `vercel/env.sh list [--env E] --json` (`[{name,type,environments}]`, never values), `vercel/flag.sh status [flag] --json` (`{flag,environments:{production:"On"|"Off",...}}`), `repo/visibility.sh status --json` (`{repo,visibility,vercel}`, vercel = deploy state of origin/main). With `--json` stdout holds only the JSON; errors go to stderr with a non-zero exit
+- Dry runs, run any time: `--dry-run` on `env.sh set|remove|pull`, `flag.sh on|off`, `visibility.sh public|private` checks login and current state, prints `Dry run: would ...`, writes nothing. `env.sh set --dry-run` needs no value
+- Changes, only when the user asked for that exact change in the current turn: `env.sh set NAME --env E --yes < value-file` (value on stdin only; an argv value is refused), `env.sh remove NAME --env E --yes`, `env.sh pull [FILE] --env E --yes`, `flag.sh on|off --yes`, `visibility.sh public|private --yes`. Run the `--dry-run` first and show its line. Without `--yes` and no terminal they refuse (exit 1) and change nothing
+- Never pass a secret value through argv or echo it into a pipe in a logged command; write it to a scratch file and redirect it in, then delete the file. Never print `env.sh pull` output files
+- Env var changes take effect on the next deployment; say so, and leave the push or redeploy to the user (never push, see Conventions)
+- `slack/post-message.sh` stays user-only for anything that posts (see Conventions); its plain preview (`<file.md>` with no action flag) is a read
 
 ## Skills
 

@@ -2,6 +2,7 @@
 # scripts/ 실행 메뉴: 그룹 → 항목을 고르면 그 명령을 실행 (pnpm scripts)
 #   ./scripts/menu.sh            그룹부터 선택
 #   ./scripts/menu.sh vercel     해당 그룹의 항목만 (vercel, repo, slack, tests)
+#   ./scripts/menu.sh --list     전체 그룹과 명령을 stdout 에 출력하고 종료 (에이전트용)
 # 터미널 전용. gum 이 있으면 gum choose, 없으면 번호 입력
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -35,15 +36,19 @@ group_label() {
 }
 field() { printf '%s' "$1" | cut -d'|' -f"$2"; }
 
-if ! is_tty; then
-  printf 'Pick a script in a terminal. Available:\n' >&2
+list_all() {
   for g in $GROUPS_ORDER; do
-    printf '\n%s\n' "$(group_label "$g")" >&2
+    printf '\n%s\n' "$(group_label "$g")"
     for item in "${ITEMS[@]}"; do
       [ "$(field "$item" 1)" = "$g" ] || continue
-      printf '  %-54s %s\n' "$(field "$item" 2)" "$(field "$item" 3)" >&2
+      printf '  %-54s %s\n' "$(field "$item" 2)" "$(field "$item" 3)"
     done
   done
+}
+if [ "${1:-}" = --list ]; then list_all; exit 0; fi
+if ! is_tty; then
+  printf 'Pick a script in a terminal (or ./scripts/menu.sh --list). Available:\n' >&2
+  list_all >&2
   exit 2
 fi
 
