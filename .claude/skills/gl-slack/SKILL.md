@@ -1,6 +1,6 @@
 ---
 name: gl-slack
-description: Use for global-slack-app work - /part-time worktime entry, edit, duplicate cleanup and my-hour; /request-overtime requests, approver DMs, approval statuses, overtime sheet and reminder/archive cron; Vercel deploy, env vars, cron auth, Slack manifest and local testing; the Next.js landing page; posting a channel notice (maintenance window, reminder) as the bot with scripts/post-message.sh. Topics are also commands - /gl-slack:<topic>.
+description: Use for global-slack-app work - /part-time worktime entry, edit, duplicate cleanup and my-hour; /request-overtime requests, approver DMs, approval statuses, overtime sheet and reminder/archive cron; Vercel deploy, env vars, cron auth, Slack manifest and local testing; code layout, adding handlers and restructuring; the Next.js landing page; posting a channel notice (maintenance window, reminder) as the bot with scripts/post-message.sh. Topics are also commands - /gl-slack:<topic>.
 ---
 
 # gl-slack
@@ -12,6 +12,7 @@ Procedures for the Global TeamMint VN Slack app, one folder per topic. `AGENTS.m
 
 | Topic | Use when |
 |---|---|
+| `structure` | Where code lives (`features/overtime`, `features/part-time`, `features/shared`), adding a handler, command or Sheets method, moving or splitting files without behavior change, the project hooks |
 | `part-time` | `/part-time` worktime entry, edit, duplicate cleanup, my-hour, the Worktime sheet |
 | `overtime` | `/request-overtime` requests, approver DMs, approval statuses, the overtime sheet tab, the reminder/archive cron |
 | `deploy-and-env` | Vercel deploy, env vars, cron auth, the Slack manifest, running the app against Slack locally |

@@ -22,7 +22,8 @@ Slack app for Global TeamMint VN, built with **@slack/bolt** v3. It runs on Verc
 | `utils/debugLogger.js` | `debugLog()` to console + `/tmp/slack_debug.log` |
 | `app/`, `public/`, `next.config.ts` | Next.js landing page |
 | `scripts/` | `repo-visibility.sh public|private|status` (deploy window, see `gl-slack:deploy-and-env`), `post-message.sh` (post a channel notice as the bot, see `gl-slack:post-notice`), `vercel-flag.sh on|off|status [flag]` (Vercel feature flag, default `overtime-test-mode`), `menu.sh` (pick and run any of these; `scripts` in package.json), `lib/ui.sh` (shared step UI per the `ui:terminal` skill: spinner, ✓/✗ lines, result line, confirm prompt; `UI_VERBOSE=1` streams output) |
-| `tests/` | node:test specs, `tests/overtime/` and `tests/shared/` mirror `features/`; Sheets and the Slack client are mocked in each spec |
+| `tests/` | node:test specs, `tests/overtime/` and `tests/shared/` mirror `features/`; Sheets and the Slack client are mocked in each spec. `tests/registrations.spec.js` pins every Slack ID to its handler name: update its `EXPECTED` list when adding or removing a handler |
+| `.claude/` | `settings.json` (project hooks, see Hooks), `hooks/`, the `gl-slack` skill and its commands |
 | `manifest.json` | Slack app manifest. Changes don't reach Slack on deploy; paste it into the app config |
 
 ## Projects
@@ -64,12 +65,20 @@ pnpm next:dev                   # landing page
 - Ask before running a local script that reads the prod sheets (staff data)
 - Never post to Slack yourself: any `post-message.sh` run with `--send`, `--title-only` / `--no-thread`, `--reply` or `--test` posts. Give the user the command
 
+## Hooks
+
+`.claude/settings.json` wires two hooks for agents working here:
+
+- `.claude/hooks/run-tests.sh`: after an Edit/Write to app or test JS, runs the full suite and feeds failures back
+- `.claude/hooks/guard-bash.sh`: blocks `git push`, `npm` and posting runs of `post-message.sh` (the Never rules below)
+
 ## Skills
 
 Task-specific procedures live in one skill, `.claude/skills/gl-slack/`, with a folder per topic (`<topic>/index.md`). `/gl-slack:<topic>` (from `.claude/commands/gl-slack/`) loads one directly. Load the matching topic before starting:
 
 | Situation | Skill |
 |---|---|
+| Finding where code lives, adding a handler / command / Sheets method, moving or splitting files | `gl-slack:structure` |
 | `/part-time` entry, edit, duplicate cleanup, my-hour, the Worktime sheet | `gl-slack:part-time` |
 | `/request-overtime`, approver DMs, approval statuses, overtime sheet tab, reminder/archive cron | `gl-slack:overtime` |
 | Vercel deploy and deploy window, env vars, cron auth, Slack manifest, local testing with Slack | `gl-slack:deploy-and-env` |
