@@ -8,6 +8,7 @@ Code is grouped by feature, not by Slack listener type. Read the Layout table in
 - `/part-time`, `/my-hour`: `features/part-time/`. `command.js` only routes subcommands: new entry `entry.js`, `edit` `edit.js`, `duplicate` `duplicate.js`, `my-hour` inline
 - Modals both commands go through (project, task code, time entry): `features/shared/`. They branch on `private_metadata.mode === 'overtime'`
 - Google Sheets: `utils/googleSheetsClient.js` (generic calls) + `utils/sheets/worktime.js`, `utils/sheets/projects.js`. Sheet IDs and tab names (`WORKTIME_TAB`, `worktimeSpreadsheetId()`, overtime ID/tab, project and task-code defaults) live only in `utils/sheets/constants.js`; import them from there instead of writing the string again
+- Vietnam time and admin checks: `utils/vnTime.js` and `utils/admin.js`. Never write the `+ 7 * 60 * 60 * 1000` offset or parse `ADMIN_EMAILS` inline again
 - `listeners/`: only `index.js` (calls each feature's `register`), `events/` (App Home) and the Bolt template `sample-*` listeners. The sample message listener answers "hi"/"hello", so deleting it is a behavior change, not cleanup
 
 ## Overtime module graph

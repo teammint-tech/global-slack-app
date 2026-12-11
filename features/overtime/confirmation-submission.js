@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { waitUntil } from '@vercel/functions';
 import debugLog from '../../utils/debugLogger.js';
 import sheetsClient from '../../utils/googleSheetsClient.js';
-import { _vnTimestamp } from './reminders.js';
+import { vnTimestamp } from '../../utils/vnTime.js';
 import { OVERTIME_SPREADSHEET_ID, OVERTIME_TAB, STATUS, _status } from './config.js';
 import { _date, _hhmm } from './format.js';
 import { _sendToApprovers } from './approval.js';
@@ -127,7 +127,7 @@ const overtimeConfirmationSubmissionCallback = async ({ ack, view, body, client,
   const rows = requested.map((e) => e.row);
   let pendingFailed = false;
   if (rows.length || duplicates.length) {
-    const now = _vnTimestamp(new Date());
+    const now = vnTimestamp(new Date());
     const extra = [
       ...unrequested.map((e) => ({ range: `${OVERTIME_TAB}!L${e.row}:L${e.row}`, values: [[now]] })),
       ...duplicates.map((e) => ({

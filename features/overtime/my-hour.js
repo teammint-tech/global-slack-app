@@ -1,12 +1,14 @@
 import sheetsClient from "../../utils/googleSheetsClient.js";
 import { OVERTIME_SPREADSHEET_ID, OVERTIME_TAB, STATUS, _status } from "./config.js";
 import { _date, _hhmm, _hours, _cell } from "./format.js";
+import { vnMonth } from "../../utils/vnTime.js";
+import { isAdmin } from "../../utils/admin.js";
 
 const TABLE_ROWS = 8;
 const TABLE_HEADER = "| 날짜 | 프로젝트 | 작업 코드 | 시간 | 상태 |\n|---|---|---|---|---|\n";
 
 // 이번 달(VN 기준) "YYYY-MM"
-const _currentMonth = (now = new Date()) => new Date(now.getTime() + 7 * 3600 * 1000).toISOString().slice(0, 7);
+const _currentMonth = (now = new Date()) => vnMonth(now);
 
 // 월 인자 "2026-10", "2026.10", "2026/10", "10" → "2026-10", 형식 오류면 null
 // 연도 없는 월은 가장 최근의 그 달 (1월에 "12" → 작년 12월)
@@ -80,8 +82,7 @@ const respondWithOvertimeMyHour = async ({ userId, targetEmail, month = _current
       await respond({ text: "이메일 주소를 불러올 수 없습니다.", response_type: "ephemeral" });
       return;
     }
-    const adminEmails = (process.env.ADMIN_EMAILS ?? "").split(",").map((e) => e.trim()).filter(Boolean);
-    if (targetEmail && !adminEmails.includes(callerEmail)) {
+    if (targetEmail && !isAdmin(callerEmail)) {
       await respond({ text: "다른 사용자의 초과근무 기록을 조회할 권한이 없습니다.", response_type: "ephemeral" });
       return;
     }

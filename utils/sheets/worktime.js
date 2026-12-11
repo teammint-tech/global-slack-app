@@ -1,5 +1,6 @@
 import debugLog from "../debugLogger.js";
 import { WORKTIME_TAB, worktimeSpreadsheetId } from "./constants.js";
+import { vnTimestamp } from "../vnTime.js";
 
 // GoogleSheetsClient 메서드 묶음 (utils/googleSheetsClient.js에서 프로토타입에 붙임, this는 시트 클라이언트)
 export class WorktimeSheetMethods {
@@ -83,10 +84,7 @@ export class WorktimeSheetMethods {
   async updateTimeRecord(rowIndex, entryData, spreadsheetId, tabName) {
     if (!this.sheets) await this.initialize();
 
-    const now = new Date();
-    const ictTime = new Date(now.getTime() + 7 * 60 * 60 * 1000);
-    const iso = ictTime.toISOString();
-    const timestamp = `'${iso.substring(0, 10).replace(/-/g, '.')}  ${iso.substring(11, 19)}`;
+    const timestamp = vnTimestamp();
 
     const { date, email, name, project, projectCode, projectName, taskCode, startTime, endTime, workingFormat, reason } = entryData;
     const values = [[date, email, name, project, projectCode, projectName, taskCode, startTime, endTime, workingFormat || 'N/A', reason, timestamp]];
