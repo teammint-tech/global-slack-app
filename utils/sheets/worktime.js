@@ -1,7 +1,6 @@
 import debugLog from "../debugLogger.js";
 import { WORKTIME_TAB, worktimeSpreadsheetId } from "./constants.js";
-import { vnTimestamp } from "../vnTime.js";
-import { toIsoDate } from "../sheetFormat.js";
+import { toIsoDate, vnTimestamp } from "../sheetFormat.js";
 
 // GoogleSheetsClient 메서드 묶음 (utils/googleSheetsClient.js에서 프로토타입에 붙임, this는 시트 클라이언트)
 export class WorktimeSheetMethods {
@@ -35,7 +34,6 @@ export class WorktimeSheetMethods {
       if (rows.length <= 1) return [];
 
       const dataRows = rows.slice(1);
-
 
       let userRecords = dataRows
         .filter((row) => row[1]?.toLowerCase() === email.toLowerCase())
@@ -108,7 +106,6 @@ export class WorktimeSheetMethods {
       const tabName = WORKTIME_TAB;
       const rows = await this.readSheetData(spreadsheetId, `'${tabName}'!A:I`);
 
-
       // col A=date(0), B=email(1), G=taskCode(6), H=startTime(7)
       // rows[0] is header, so data rows start at index 1 → sheet row = index + 1
       for (let i = 1; i < rows.length; i++) {
@@ -143,7 +140,6 @@ export class WorktimeSheetMethods {
       const tabName = WORKTIME_TAB;
       const rows = await this.readSheetData(spreadsheetId, `'${tabName}'!A:L`);
       if (rows.length <= 1) return [];
-
 
       const cutoff = new Date();
       cutoff.setDate(cutoff.getDate() - 7);
@@ -231,7 +227,6 @@ export class WorktimeSheetMethods {
       const tabName = WORKTIME_TAB;
       const rows = await this.readSheetData(spreadsheetId, `'${tabName}'!A:L`);
       if (rows.length <= 1) return [];
-
 
       return rows
         .map((row, i) => ({ row, rowIndex: i + 1 }))

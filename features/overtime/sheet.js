@@ -1,6 +1,6 @@
 import sheetsClient from "../../utils/googleSheetsClient.js";
 import { OVERTIME_SPREADSHEET_ID, OVERTIME_TAB, STATUS, _status, approvalRange, requestIdRange } from "./config.js";
-import { _hhmm } from "./format.js";
+import { toHHMM } from "../../utils/sheetFormat.js";
 
 // 한 신청(여러 프로젝트 행)의 승인 상태를 모든 행에 기록 (한 번의 요청). extra: 같이 기록할 범위
 const _writeApproval = (rows, values, extra = []) =>
@@ -19,8 +19,8 @@ const _toRequest = (picked) => {
     entries: picked.map((r) => ({
       project: r[3],
       taskCode: r[6],
-      startTime: _hhmm(r[7]),
-      endTime: _hhmm(r[8]),
+      startTime: toHHMM(r[7]),
+      endTime: toHHMM(r[8]),
       reason: r[10],
     })),
   };

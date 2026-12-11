@@ -3,7 +3,7 @@ import sheetsClient from "../../utils/googleSheetsClient.js";
 import { OVERTIME_SPREADSHEET_ID, OVERTIME_TAB, getApprovers, STATUS, _status } from "./config.js";
 import { _toRequest, _writeApproval } from "./sheet.js";
 import { _sendToApprovers } from "./approval.js";
-import { vnTimestamp } from "../../utils/vnTime.js";
+import { vnTimestamp } from "../../utils/sheetFormat.js";
 import { _headline, _card, _summary, _entriesTable } from "./messages.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;

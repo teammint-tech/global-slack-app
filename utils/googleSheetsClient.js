@@ -1,7 +1,7 @@
 import { google } from "googleapis";
 import dotenv from "dotenv";
 import debugLog from "./debugLogger.js";
-import { vnTimestamp } from "./vnTime.js";
+import { vnTimestamp } from "./sheetFormat.js";
 import { WorktimeSheetMethods } from "./sheets/worktime.js";
 import { ProjectSheetMethods } from "./sheets/projects.js";
 

@@ -1,3 +1,5 @@
+import { vnIso } from "./vnTime.js";
+
 // 시트 셀 값 변환 공용 함수 (셀 서식마다 표시 형식이 달라서 비교/표시 전에 통일)
 
 // "3:00", "18:00:00", "오전 7:40:00", "오후 12:15:00" → 분, 형식이 아니면 null
@@ -29,6 +31,12 @@ export const toMinutes = (t) => {
 // 시트 날짜 "2026. 12. 9", "2026.09.28", "2026-6-1" → "2026-12-09" (빈 값은 "", 모르는 형식은 그대로)
 export const toIsoDate = (d) => {
   if (!d) return "";
-  const m = String(d).replace(/\s/g, "").match(/^(\d{4})[.-](\d{1,2})[.-](\d{1,2})/);
+  const m = String(d).match(/^\s*(\d{4})\s*[.-]\s*(\d{1,2})\s*[.-]\s*(\d{1,2})(?!\d)/);
   return m ? `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}` : String(d);
+};
+
+// 시트 타임스탬프 (VN 시간) "'YYYY.MM.DD  HH:MM:SS" (' 접두: 시트에 텍스트로 저장)
+export const vnTimestamp = (date = new Date()) => {
+  const iso = vnIso(date);
+  return `'${iso.slice(0, 10).replace(/-/g, ".")}  ${iso.slice(11, 19)}`;
 };

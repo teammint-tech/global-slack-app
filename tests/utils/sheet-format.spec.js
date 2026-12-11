@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
-import { toHHMM, toMinutes, toIsoDate } from '../../utils/sheetFormat.js';
+import { toHHMM, toMinutes, toIsoDate, vnTimestamp } from '../../utils/sheetFormat.js';
 
 // 시트가 돌려주는 형식들: 셀 서식에 따라 "3:00", "18:00:00", "오전 7:40:00"
 describe('toHHMM', () => {
@@ -47,11 +47,26 @@ describe('toIsoDate', () => {
     assert.strictEqual(toIsoDate('2026.09.28'), '2026-09-28');
     assert.strictEqual(toIsoDate('2026-6-1'), '2026-06-01');
     assert.strictEqual(toIsoDate('2026-06-01'), '2026-06-01');
+    assert.strictEqual(toIsoDate('2026. 6. 1 10:00:00'), '2026-06-01');
+    assert.strictEqual(toIsoDate('2026.6.1'), '2026-06-01');
   });
 
   it('keeps unknown text and turns empty into ""', () => {
     assert.strictEqual(toIsoDate('Date'), 'Date');
     assert.strictEqual(toIsoDate(''), '');
     assert.strictEqual(toIsoDate(undefined), '');
+  });
+});
+
+describe('vnTimestamp', () => {
+  // 2026-12-31 18:30:05 UTC = 2027-01-01 01:30:05 VN
+  const at = new Date(Date.UTC(2026, 11, 31, 18, 30, 5));
+  it('formats the sheet timestamp as text with a double space', () => {
+    assert.strictEqual(vnTimestamp(at), "'2027.01.01  01:30:05");
+  });
+
+  it('matches the old inline formula', () => {
+    const old = new Date(at.getTime() + 7 * 60 * 60 * 1000).toISOString();
+    assert.strictEqual(vnTimestamp(at), `'${old.slice(0, 10).replace(/-/g, '.')}  ${old.slice(11, 19)}`);
   });
 });

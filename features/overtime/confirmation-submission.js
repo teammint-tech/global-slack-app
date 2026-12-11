@@ -2,9 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { waitUntil } from '@vercel/functions';
 import debugLog from '../../utils/debugLogger.js';
 import sheetsClient from '../../utils/googleSheetsClient.js';
-import { vnTimestamp } from '../../utils/vnTime.js';
+import { toHHMM, toIsoDate, vnTimestamp } from '../../utils/sheetFormat.js';
 import { OVERTIME_SPREADSHEET_ID, OVERTIME_TAB, STATUS, _status } from './config.js';
-import { _date, _hhmm } from './format.js';
 import { _sendToApprovers } from './approval.js';
 import { markOvertimePending } from './sheet.js';
 
@@ -19,7 +18,7 @@ import { markOvertimePending } from './sheet.js';
 // 파트타임처럼 행을 지우지 않는 이유: 승인 버튼이 시트 행 번호를 가지고 있어 행이 밀리면 다른 신청이 처리됨
 
 const _key = (date, email, project, taskCode, start, end) =>
-  [_date(date), String(email).toLowerCase(), project, taskCode || 'N/A', _hhmm(start), _hhmm(end)].join('|');
+  [toIsoDate(date), String(email).toLowerCase(), project, taskCode || 'N/A', toHHMM(start), toHHMM(end)].join('|');
 
 // A:O 열 = 날짜, 이메일, 이름, 프로젝트, 프로젝트명, 프로젝트 코드, 작업 코드, 시작, 종료, 장소, 사유, 생성, 시간, 승인자, 상태
 // 반려/보관된 행은 다시 신청할 수 있으므로 제외 (예전 영어 상태값도 _status 로 맞춤)

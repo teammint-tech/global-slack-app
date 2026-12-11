@@ -9,9 +9,3 @@ export const vnToday = (date = new Date()) => vnIso(date).slice(0, 10);
 
 // VN 기준 이번 달 "YYYY-MM"
 export const vnMonth = (date = new Date()) => vnIso(date).slice(0, 7);
-
-// 시트 타임스탬프 "'YYYY.MM.DD  HH:MM:SS" (' 접두: 시트에 텍스트로 저장)
-export const vnTimestamp = (date = new Date()) => {
-  const iso = vnIso(date);
-  return `'${iso.slice(0, 10).replace(/-/g, ".")}  ${iso.slice(11, 19)}`;
-};

@@ -1,7 +1,5 @@
 import { toHHMM, toMinutes } from '../../utils/sheetFormat.js';
 
-export { toMinutes };
-
 // [newStart, newEnd) 와 겹치는 기록만 반환
 const _getOverlaps = (records, newStart, newEnd) => {
   const s = toMinutes(newStart);

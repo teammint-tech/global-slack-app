@@ -4,7 +4,8 @@ import sheetsClient from '../../utils/googleSheetsClient.js';
 import { worktimeSpreadsheetId } from '../../utils/sheets/constants.js';
 import { WORKING_PLACE_LABELS } from './project-selection.js';
 import { createWorktimeEntryView } from './view-utils.js';
-import { getOverlapError, toMinutes } from './overlap.js';
+import { getOverlapError } from './overlap.js';
+import { toMinutes } from '../../utils/sheetFormat.js';
 
 // Dedup guard: locks (userId, pairIndex, startTime, endTime) for 3s to block double-clicks
 const _inFlight = new Map();
