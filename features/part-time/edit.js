@@ -1,11 +1,12 @@
 import sheetsClient from "../../utils/googleSheetsClient.js";
 import debugLog from "../../utils/debugLogger.js";
 import { buildDateSelectionView } from "./edit-date-selection.js";
+import { worktimeSpreadsheetId } from "../../utils/sheets/constants.js";
 
 // /part-time edit: 최근 7일 기록의 날짜 선택 모달
 const _openEditModal = async ({ body, client, logger }) => {
   const userId = body.user_id;
-  const spreadsheetId = process.env.GOOGLE_SPREADSHEET_ID_WORKTIME;
+  const spreadsheetId = worktimeSpreadsheetId();
 
   if (!spreadsheetId) {
     logger.error("Missing GOOGLE_SPREADSHEET_ID_WORKTIME");

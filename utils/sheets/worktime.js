@@ -1,4 +1,5 @@
 import debugLog from "../debugLogger.js";
+import { WORKTIME_TAB, worktimeSpreadsheetId } from "./constants.js";
 
 // GoogleSheetsClient 메서드 묶음 (utils/googleSheetsClient.js에서 프로토타입에 붙임, this는 시트 클라이언트)
 export class WorktimeSheetMethods {
@@ -16,8 +17,8 @@ export class WorktimeSheetMethods {
   async getWorktimeRecords(email, options = {}) {
     try {
       const spreadsheetId =
-        options.spreadsheetId || process.env.GOOGLE_SPREADSHEET_ID_WORKTIME;
-      const tabName = options.tabName || 'Worktime ver2';
+        options.spreadsheetId || worktimeSpreadsheetId();
+      const tabName = options.tabName || WORKTIME_TAB;
       const limit = options.limit || null;
       const startDate = options.startDate || null;
       const endDate = options.endDate || null;
@@ -112,7 +113,7 @@ export class WorktimeSheetMethods {
     try {
       if (!this.sheets) await this.initialize();
 
-      const tabName = 'Worktime ver2';
+      const tabName = WORKTIME_TAB;
       const rows = await this.readSheetData(spreadsheetId, `'${tabName}'!A:I`);
 
       const normalizeDate = (d) => {
@@ -153,7 +154,7 @@ export class WorktimeSheetMethods {
     try {
       if (!this.sheets) await this.initialize();
 
-      const tabName = 'Worktime ver2';
+      const tabName = WORKTIME_TAB;
       const rows = await this.readSheetData(spreadsheetId, `'${tabName}'!A:L`);
       if (rows.length <= 1) return [];
 
@@ -211,7 +212,7 @@ export class WorktimeSheetMethods {
     try {
       if (!this.sheets) await this.initialize();
 
-      const tabName = 'Worktime ver2';
+      const tabName = WORKTIME_TAB;
       const rows = await this.readSheetData(spreadsheetId, `'${tabName}'!A:L`);
       if (rows.length <= 1) return [];
 
@@ -253,7 +254,7 @@ export class WorktimeSheetMethods {
     try {
       if (!this.sheets) await this.initialize();
 
-      const tabName = 'Worktime ver2';
+      const tabName = WORKTIME_TAB;
       const rows = await this.readSheetData(spreadsheetId, `'${tabName}'!A:L`);
       if (rows.length <= 1) return [];
 
@@ -301,7 +302,7 @@ export class WorktimeSheetMethods {
     if (!rowIndexes || rowIndexes.length === 0) return;
     if (!this.sheets) await this.initialize();
 
-    const tabName = 'Worktime ver2';
+    const tabName = WORKTIME_TAB;
     const sheetId = await this._getSheetIdByName(spreadsheetId, tabName);
 
     const sortedDesc = [...rowIndexes].sort((a, b) => b - a);

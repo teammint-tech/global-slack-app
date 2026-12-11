@@ -1,5 +1,6 @@
 import debugLog from '../../utils/debugLogger.js';
 import sheetsClient from '../../utils/googleSheetsClient.js';
+import { WORKTIME_TAB } from '../../utils/sheets/constants.js';
 import { findDuplicateGroups, markRowsToDelete } from './duplicates.js';
 
 // 첫 제출 키를 30초간 기억 — 재시도 감지용 (인스턴스 내)
@@ -80,7 +81,7 @@ const worktimeConfirmationSubmissionCallback = async ({ ack, view, body, client 
   _markSubmitted(submitKey);
   debugLog('=== CONFIRMATION SUBMISSION: uploading buffered entries ===', { count: bufferedEntries.length });
 
-  const tabName = 'Worktime ver2';
+  const tabName = WORKTIME_TAB;
   const uploadResults = [];
 
   for (const entry of bufferedEntries) {
