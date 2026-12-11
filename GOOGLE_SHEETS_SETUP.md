@@ -239,15 +239,15 @@ await sheetsClient.setupHeaders(worktimeSpreadsheetId, 'Worktime');
    - `appendTimeRecord(data, spreadsheetId, tabName)` - Append time record to specified sheet
    - `setupHeaders(spreadsheetId, tabName)` - Set up column headers
 
-2. **`listeners/commands/time-entry.js`** - `/request-overtime` command handler
-3. **`listeners/commands/worktime-entry.js`** - `/part-time` command handler
+2. **`features/overtime/command.js`** - `/request-overtime` command handler
+3. **`features/part-time/command.js`** - `/part-time` command handler
 
-4. **`listeners/views/time-entry-submission.js`** - Overtime submission handler:
+4. **`features/overtime/confirmation-submission.js`** - Overtime submission handler:
    - Get user email and name from Slack
    - Call Google Sheets client to save to Overtime sheet
    - Show success/error feedback
 
-5. **`listeners/views/worktime-entry-submission.js`** - Worktime submission handler:
+5. **`features/shared/entry-submission.js`** - Worktime submission handler:
    - Get user email and name from Slack
    - Call Google Sheets client to save to Worktime sheet
    - Show success/error feedback

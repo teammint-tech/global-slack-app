@@ -4,3 +4,4 @@
 !.env.sample
 .vercel
 .codegraph
+/.next/

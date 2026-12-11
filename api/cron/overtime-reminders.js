@@ -1,5 +1,5 @@
 import pkg from '@slack/bolt';
-import { runOvertimeReminders } from '../../listeners/actions/overtime-reminders.js';
+import { runOvertimeReminders } from '../../features/overtime/reminders.js';
 const { App } = pkg;
 
 // Slack Web API 클라이언트만 사용 (리시버는 시작하지 않음)

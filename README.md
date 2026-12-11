@@ -23,7 +23,8 @@ api/cron/             Vercel cron routes
 app.js                Local entry point (Socket Mode)
 app-oauth.js          OAuth/HTTP entry point
 app/                  Next.js landing page
-listeners/            commands, views, actions, shortcuts, events; each folder's index.js registers its handlers
+features/             one folder per command (overtime, part-time) plus shared modals; each index.js registers its handlers
+listeners/            index.js calls each feature's register, plus App Home and the Bolt sample listeners
 utils/                Google Sheets client, debug logger, helpers
 tests/                node:test specs
 manifest.json         Slack app manifest
@@ -57,7 +58,7 @@ The production Slack app has Socket Mode off, so `pnpm dev` receives no events w
 | `TIME_ENTRY_NOTIFICATION_RECIPIENTS` | Slack user or channel IDs notified on submission |
 | `CRON_SECRET` | Bearer token for cron routes; all cron calls are rejected when unset |
 
-The overtime spreadsheet ID, tab, and approvers are hardcoded in `listeners/actions/overtime-approval.js`.
+The overtime spreadsheet ID, tab, and approvers are hardcoded in `features/overtime/config.js`.
 
 ## Feature flags
 
