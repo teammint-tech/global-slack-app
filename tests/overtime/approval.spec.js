@@ -38,8 +38,9 @@ sheetsClient.batchUpdateRanges = async (_id, data) => {
   for (const {
     range: r,
     values: [values],
-  } of data)
+  } of data) {
     write(r, values);
+  }
 };
 const approval = (row) => sheet.get(row).slice(13, 16);
 

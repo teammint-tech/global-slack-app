@@ -28,17 +28,17 @@ const _markReminded = (rows, now) =>
 const _pendingRequests = (data) => {
   const byId = new Map();
   const legacy = [];
-  data.forEach((r, i) => {
+  for (const [i, r] of data.entries()) {
     const createdAt = _createdAt(r[11]);
-    if (_status(r[14]) !== STATUS.PENDING || !createdAt) return;
+    if (_status(r[14]) !== STATUS.PENDING || !createdAt) continue;
     const item = { row: i + 2, r, createdAt };
     if (!r[17]) {
       legacy.push(item);
-      return;
+      continue;
     }
     if (!byId.has(r[17])) byId.set(r[17], []);
     byId.get(r[17]).push(item);
-  });
+  }
   return [...byId.values(), ..._legacyGroups(legacy)]
     .map((items) => ({
       rows: items.map((x) => x.row),

@@ -1,5 +1,5 @@
 // 근무 장소 라벨 매핑
-export const WORKING_PLACE_LABELS = {
+const WORKING_PLACE_LABELS = {
   remote: '재택 근무',
   office: '사무실 근무',
 };
@@ -158,4 +158,4 @@ const createWorktimeEntryView = ({
   };
 };
 
-export { createWorktimeEntryView };
+export { createWorktimeEntryView, WORKING_PLACE_LABELS };

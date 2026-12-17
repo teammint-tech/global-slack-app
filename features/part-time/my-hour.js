@@ -11,6 +11,24 @@ const _pad = (str, len) => {
   return s + ' '.repeat(Math.max(0, len - width));
 };
 
+// Slack section 글자 수 제한(3000자) 아래로 행을 나눔
+const _chunkRows = (rows, maxChars = 2800) => {
+  const chunks = [];
+  let current = [];
+  let currentLen = 0;
+  for (const row of rows) {
+    if (currentLen + row.length + 1 > maxChars && current.length > 0) {
+      chunks.push(current);
+      current = [];
+      currentLen = 0;
+    }
+    current.push(row);
+    currentLen += row.length + 1;
+  }
+  if (current.length > 0) chunks.push(current);
+  return chunks;
+};
+
 // Shared logic: fetch and respond with worktime records for a given userId
 // targetEmail: optional override (admin only) — skips users.info lookup
 const respondWithMyHour = async ({ userId, targetEmail, respond, client, logger }) => {
@@ -60,25 +78,7 @@ const respondWithMyHour = async ({ userId, targetEmail, respond, client, logger 
       return `${_pad(r.date, 14)}${_pad(r.taskCode, 40)}${_pad(time, 13)}${r.workingPlace}`;
     });
 
-    // Slack section text limit: 3000 chars. Split rows into chunks to stay under.
-    const chunkRows = (allRows, maxChars = 2800) => {
-      const chunks = [];
-      let current = [];
-      let currentLen = 0;
-      for (const row of allRows) {
-        if (currentLen + row.length + 1 > maxChars && current.length > 0) {
-          chunks.push(current);
-          current = [];
-          currentLen = 0;
-        }
-        current.push(row);
-        currentLen += row.length + 1;
-      }
-      if (current.length > 0) chunks.push(current);
-      return chunks;
-    };
-
-    const rowChunks = chunkRows(rows);
+    const rowChunks = _chunkRows(rows);
     const tableBlocks = rowChunks.map((chunk, i) => {
       const lines = i === 0 ? ['```', header, divider, ...chunk] : ['```', ...chunk];
       lines.push('```');
