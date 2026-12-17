@@ -1,6 +1,6 @@
-import { WORKING_PLACE_LABELS } from '../shared/project-selection.js';
 import sheetsClient from '../../utils/googleSheetsClient.js';
 import { OVERTIME_DEADLINE_MESSAGE } from '../shared/deadline.js';
+import { WORKING_PLACE_LABELS } from '../shared/view-utils.js';
 import { parseMonth, respondWithOvertimeMyHour } from './my-hour.js';
 
 const EMAIL_RE = /^[^\s@<>|]+@[^\s@<>|]+\.[^\s@<>|]+$/;
@@ -68,18 +68,24 @@ const timeEntryCommandCallback = async ({ ack, body, respond, client, logger }) 
       const month = monthArgs[0] ? parseMonth(monthArgs[0]) : undefined;
       const badEmail = emails.length > 1 || (emails[0] && !EMAIL_RE.test(emails[0]));
       if (monthArgs.length > 1 || month === null || badEmail) {
-        await respond({ text: `사용법: /request-overtime my-hour [월] (예: 2026-10 또는 10). 입력: ${args.join(' ')}`, response_type: 'ephemeral' });
+        await respond({
+          text: `사용법: /request-overtime my-hour [월] (예: 2026-10 또는 10). 입력: ${args.join(' ')}`,
+          response_type: 'ephemeral',
+        });
         return;
       }
       const targetEmail = emails[0];
       await respondWithOvertimeMyHour({ userId: body.user_id, targetEmail, month, respond, client, logger });
       return;
     }
-    await client.views.open({ trigger_id: body.trigger_id, view: buildOvertimeProjectSelectionView(await sheetsClient.getProjects()) });
+    await client.views.open({
+      trigger_id: body.trigger_id,
+      view: buildOvertimeProjectSelectionView(await sheetsClient.getProjects()),
+    });
     logger.info(`Overtime project selection modal opened by user ${body.user_id}`);
   } catch (error) {
     logger.error('Error opening overtime project selection modal:', error);
   }
 };
 
-export { timeEntryCommandCallback, buildOvertimeProjectSelectionView };
+export { buildOvertimeProjectSelectionView, timeEntryCommandCallback };

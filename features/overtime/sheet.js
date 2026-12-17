@@ -1,6 +1,6 @@
-import sheetsClient from "../../utils/googleSheetsClient.js";
-import { OVERTIME_SPREADSHEET_ID, OVERTIME_TAB, STATUS, _status, approvalRange, requestIdRange } from "./config.js";
-import { toHHMM } from "../../utils/sheetFormat.js";
+import sheetsClient from '../../utils/googleSheetsClient.js';
+import { toHHMM } from '../../utils/sheetFormat.js';
+import { _status, approvalRange, OVERTIME_SPREADSHEET_ID, OVERTIME_TAB, requestIdRange, STATUS } from './config.js';
 
 // 한 신청(여러 프로젝트 행)의 승인 상태를 모든 행에 기록 (한 번의 요청). extra: 같이 기록할 범위
 const _writeApproval = (rows, values, extra = []) =>
@@ -32,25 +32,23 @@ const _loadRequest = async (rows) => {
   const first = Math.min(...rows);
   const data = await sheetsClient.readSheetData(
     OVERTIME_SPREADSHEET_ID,
-    `${OVERTIME_TAB}!A${first}:P${Math.max(...rows)}`,
+    `${OVERTIME_TAB}!A${first}:P${Math.max(...rows)}`
   );
   const picked = rows.map((row) => data[row - first] ?? []);
   const [handledBy, status] = [picked[0][13], picked[0][14]];
   return {
     request: _toRequest(picked),
     // 이미 처리된 요청이면 { handledBy, status }, 대기 중이면 null. 한 신청의 행들은 항상 함께 갱신되므로 첫 행만 확인
-    decided:
-      status && _status(status) !== STATUS.PENDING
-        ? { handledBy, status: _status(status) }
-        : null,
+    decided: status && _status(status) !== STATUS.PENDING ? { handledBy, status: _status(status) } : null,
   };
 };
 
 // 신청 행 전체에 대기(N:P) + 신청 ID(R) 기록, 한 번의 요청. extra: 같이 기록할 범위
 const markOvertimePending = (rows, requestId, extra = []) =>
-  _writeApproval(rows, ["", STATUS.PENDING, ""], [
-    ...rows.map((row) => ({ range: requestIdRange(row), values: [[requestId]] })),
-    ...extra,
-  ]);
+  _writeApproval(
+    rows,
+    ['', STATUS.PENDING, ''],
+    [...rows.map((row) => ({ range: requestIdRange(row), values: [[requestId]] })), ...extra]
+  );
 
-export { _writeApproval, _toRequest, _loadRequest, markOvertimePending };
+export { _loadRequest, _toRequest, _writeApproval, markOvertimePending };

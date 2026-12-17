@@ -1,9 +1,9 @@
-import { google } from "googleapis";
-import dotenv from "dotenv";
-import debugLog from "./debugLogger.js";
-import { vnTimestamp } from "./sheetFormat.js";
-import { WorktimeSheetMethods } from "./sheets/worktime.js";
-import { ProjectSheetMethods } from "./sheets/projects.js";
+import dotenv from 'dotenv';
+import { google } from 'googleapis';
+import debugLog from './debugLogger.js';
+import { vnTimestamp } from './sheetFormat.js';
+import { ProjectSheetMethods } from './sheets/projects.js';
+import { WorktimeSheetMethods } from './sheets/worktime.js';
 
 dotenv.config();
 
@@ -30,7 +30,7 @@ class GoogleSheetsClient {
 
     this._initPromise = (async () => {
       try {
-        debugLog("Sheets API initializing", {
+        debugLog('Sheets API initializing', {
           serviceAccountEmail: process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
           hasPrivateKey: !!process.env.GOOGLE_PRIVATE_KEY,
           privateKeyLength: process.env.GOOGLE_PRIVATE_KEY?.length || 0,
@@ -39,20 +39,20 @@ class GoogleSheetsClient {
         const auth = new google.auth.GoogleAuth({
           credentials: {
             client_email: process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
-            private_key: process.env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g, "\n"),
+            private_key: process.env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
           },
-          scopes: ["https://www.googleapis.com/auth/spreadsheets"],
+          scopes: ['https://www.googleapis.com/auth/spreadsheets'],
         });
 
         this.auth = await auth.getClient();
-        this.sheets = google.sheets({ version: "v4", auth: this.auth });
+        this.sheets = google.sheets({ version: 'v4', auth: this.auth });
 
-        debugLog("Sheets API initialized successfully");
+        debugLog('Sheets API initialized successfully');
         return true;
       } catch (error) {
         // 초기화 실패 시 다음 호출에서 재시도 가능하도록 초기화
         this._initPromise = null;
-        debugLog("Sheets API initialization FAILED", error);
+        debugLog('Sheets API initialization FAILED', error);
         throw error;
       }
     })();
@@ -85,17 +85,7 @@ class GoogleSheetsClient {
    * 타임 레코드 한 행 (A:L) 생성. 생성 시각(L)은 베트남 시간
    */
   _timeRow(timeData) {
-    const {
-      date,
-      email,
-      name,
-      projectCode,
-      projectName,
-      startTime,
-      endTime,
-      workingFormat,
-      reason,
-    } = timeData;
+    const { date, email, name, projectCode, projectName, startTime, endTime, workingFormat, reason } = timeData;
 
     // 현재 시간 타임스탬프 추가 (베트남 시간 기준, 읽기 쉬운 형식)
     // Format: YYYY.MM.DD  HH:MM:SS (ICT)
@@ -104,12 +94,9 @@ class GoogleSheetsClient {
 
     // Worktime format: Date, Email, Name, Project, Project Code, Project Name, Task Code, Start Time, End Time, Working Place, Notes, Timestamp
     // 초과근무 탭은 E/F 순서가 반대: Project Name, Project Code
-    const projectSimpleName =
-      timeData.project || projectName?.split("_")[0] || "N/A";
-    const taskCode = timeData.taskCode || "N/A";
-    const projectColumns = timeData.isOvertime
-      ? [projectName, projectCode]
-      : [projectCode, projectName];
+    const projectSimpleName = timeData.project || projectName?.split('_')[0] || 'N/A';
+    const taskCode = timeData.taskCode || 'N/A';
+    const projectColumns = timeData.isOvertime ? [projectName, projectCode] : [projectCode, projectName];
 
     return [
       date,
@@ -120,7 +107,7 @@ class GoogleSheetsClient {
       taskCode,
       startTime,
       endTime,
-      workingFormat || "N/A",
+      workingFormat || 'N/A',
       reason,
       timestamp,
     ];
@@ -136,15 +123,15 @@ class GoogleSheetsClient {
       const response = await this.sheets.spreadsheets.values.append({
         spreadsheetId,
         range: `${tabName}!A:L`,
-        valueInputOption: "USER_ENTERED",
-        insertDataOption: "INSERT_ROWS",
+        valueInputOption: 'USER_ENTERED',
+        insertDataOption: 'INSERT_ROWS',
         resource: { values: entries.map((e) => this._timeRow(e)) },
       });
-      debugLog("Sheets append success", { tabName, updatedRange: response.data.updates?.updatedRange });
+      debugLog('Sheets append success', { tabName, updatedRange: response.data.updates?.updatedRange });
       return response.data;
     } catch (error) {
       const status = error.response?.status || error.code;
-      debugLog("appendTimeRecords FAILED", {
+      debugLog('appendTimeRecords FAILED', {
         message: error.message,
         status,
         responseData: error.response?.data,
@@ -166,7 +153,7 @@ class GoogleSheetsClient {
     if (!this.sheets) await this.initialize();
     await this.sheets.spreadsheets.values.batchUpdate({
       spreadsheetId,
-      resource: { valueInputOption: "USER_ENTERED", data },
+      resource: { valueInputOption: 'USER_ENTERED', data },
     });
   }
 
@@ -250,39 +237,29 @@ class GoogleSheetsClient {
         // Worktime headers: includes project information and working format
         headers = [
           [
-            "Date",
-            "Email",
-            "Name",
-            "Project Code",
-            "Project Name",
-            "Start Time",
-            "End Time",
-            "Working Format",
-            "Reason",
-            "Timestamp",
+            'Date',
+            'Email',
+            'Name',
+            'Project Code',
+            'Project Name',
+            'Start Time',
+            'End Time',
+            'Working Format',
+            'Reason',
+            'Timestamp',
           ],
         ];
         range = `${tabName}!A1:J1`;
       } else {
         // Overtime headers: no project information
-        headers = [
-          [
-            "Date",
-            "Email",
-            "Name",
-            "Start Time",
-            "End Time",
-            "Reason",
-            "Timestamp",
-          ],
-        ];
+        headers = [['Date', 'Email', 'Name', 'Start Time', 'End Time', 'Reason', 'Timestamp']];
         range = `${tabName}!A1:G1`;
       }
 
       const request = {
         spreadsheetId,
         range,
-        valueInputOption: "USER_ENTERED",
+        valueInputOption: 'USER_ENTERED',
         resource: {
           values: headers,
         },
@@ -301,7 +278,7 @@ class GoogleSheetsClient {
 // 파트타임 기록, 프로젝트/작업 코드 메서드는 utils/sheets/에 나눠 두고 같은 클라이언트에 붙임
 for (const Methods of [WorktimeSheetMethods, ProjectSheetMethods]) {
   for (const name of Object.getOwnPropertyNames(Methods.prototype)) {
-    if (name === "constructor") continue;
+    if (name === 'constructor') continue;
     Object.defineProperty(GoogleSheetsClient.prototype, name, Object.getOwnPropertyDescriptor(Methods.prototype, name));
   }
 }

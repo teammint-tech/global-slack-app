@@ -1,4 +1,4 @@
-import assert from 'node:assert';
+import assert from 'node:assert/strict';
 import { beforeEach, describe, it, mock } from 'node:test';
 import { sampleCommandCallback } from '../../listeners/commands/sample-command.js';
 
@@ -8,7 +8,7 @@ describe('commands', () => {
   let fakeLogger;
 
   beforeEach(() => {
-    fakeAck =  mock.fn();
+    fakeAck = mock.fn();
     fakeRespond = mock.fn();
     fakeLogger = {
       error: mock.fn(),

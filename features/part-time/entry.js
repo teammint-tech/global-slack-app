@@ -1,6 +1,6 @@
-import sheetsClient from "../../utils/googleSheetsClient.js";
-import { findDuplicateGroups } from "./duplicates.js";
-import { worktimeSpreadsheetId } from "../../utils/sheets/constants.js";
+import sheetsClient from '../../utils/googleSheetsClient.js';
+import { worktimeSpreadsheetId } from '../../utils/sheets/constants.js';
+import { findDuplicateGroups } from './duplicates.js';
 
 // /part-time: 프로젝트 선택 모달 (입력 첫 단계), 최근 중복 기록이 있으면 경고 표시
 const _openEntryModal = async ({ body, client, logger }) => {
@@ -10,23 +10,21 @@ const _openEntryModal = async ({ body, client, logger }) => {
   const spreadsheetIdForCheck = worktimeSpreadsheetId();
   if (spreadsheetIdForCheck) {
     const callerInfo = await client.users.info({ user: body.user_id });
-    const callerEmail = callerInfo.user?.profile?.email || "";
+    const callerEmail = callerInfo.user?.profile?.email || '';
     if (callerEmail) {
-      const recentEntries = await sheetsClient.getRecentWorktimeEntries(
-        callerEmail,
-        spreadsheetIdForCheck,
-        { withRowIndex: true },
-      );
+      const recentEntries = await sheetsClient.getRecentWorktimeEntries(callerEmail, spreadsheetIdForCheck, {
+        withRowIndex: true,
+      });
       const duplicateGroups = findDuplicateGroups(recentEntries);
       if (duplicateGroups.length > 0) {
         duplicateWarningBlocks.push({
-          type: "section",
+          type: 'section',
           text: {
-            type: "mrkdwn",
-            text: `최근 7일 내 중복된 기록이 있습니다 :noduck:\n\`/part-time edit\`에서 확인 후 삭제해주세요.`,
+            type: 'mrkdwn',
+            text: '최근 7일 내 중복된 기록이 있습니다 :noduck:\n`/part-time edit`에서 확인 후 삭제해주세요.',
           },
         });
-        duplicateWarningBlocks.push({ type: "divider" });
+        duplicateWarningBlocks.push({ type: 'divider' });
       }
     }
   }
@@ -37,91 +35,91 @@ const _openEntryModal = async ({ body, client, logger }) => {
   await client.views.open({
     trigger_id: body.trigger_id,
     view: {
-      type: "modal",
-      callback_id: "project_selection_worktime_modal",
+      type: 'modal',
+      callback_id: 'project_selection_worktime_modal',
       title: {
-        type: "plain_text",
-        text: "프로젝트 선택",
+        type: 'plain_text',
+        text: '프로젝트 선택',
       },
       submit: {
-        type: "plain_text",
-        text: "다음",
+        type: 'plain_text',
+        text: '다음',
       },
       close: {
-        type: "plain_text",
-        text: "취소",
+        type: 'plain_text',
+        text: '취소',
       },
       blocks: [
         ...duplicateWarningBlocks,
         {
-          type: "input",
-          block_id: "created_date_block",
+          type: 'input',
+          block_id: 'created_date_block',
           label: {
-            type: "plain_text",
-            text: "날짜",
+            type: 'plain_text',
+            text: '날짜',
           },
           element: {
-            type: "datepicker",
-            action_id: "created_date",
+            type: 'datepicker',
+            action_id: 'created_date',
             placeholder: {
-              type: "plain_text",
-              text: "날짜 선택",
+              type: 'plain_text',
+              text: '날짜 선택',
             },
           },
         },
         {
-          type: "input",
-          block_id: "working_place_block",
+          type: 'input',
+          block_id: 'working_place_block',
           label: {
-            type: "plain_text",
-            text: "근무 장소",
+            type: 'plain_text',
+            text: '근무 장소',
           },
           element: {
-            type: "radio_buttons",
-            action_id: "working_place_selection",
+            type: 'radio_buttons',
+            action_id: 'working_place_selection',
             initial_option: {
               text: {
-                type: "plain_text",
-                text: "재택 근무",
+                type: 'plain_text',
+                text: '재택 근무',
               },
-              value: "remote",
+              value: 'remote',
             },
             options: [
               {
                 text: {
-                  type: "plain_text",
-                  text: "재택 근무",
+                  type: 'plain_text',
+                  text: '재택 근무',
                 },
-                value: "remote",
+                value: 'remote',
               },
               {
                 text: {
-                  type: "plain_text",
-                  text: "사무실 근무",
+                  type: 'plain_text',
+                  text: '사무실 근무',
                 },
-                value: "office",
+                value: 'office',
               },
             ],
           },
         },
         {
-          type: "input",
-          block_id: "project_selection_block",
+          type: 'input',
+          block_id: 'project_selection_block',
           label: {
-            type: "plain_text",
-            text: "진행 프로젝트",
+            type: 'plain_text',
+            text: '진행 프로젝트',
           },
           element: {
-            type: "multi_static_select",
-            action_id: "selected_projects",
+            type: 'multi_static_select',
+            action_id: 'selected_projects',
             placeholder: {
-              type: "plain_text",
-              text: "프로젝트를 선택하세요",
+              type: 'plain_text',
+              text: '프로젝트를 선택하세요',
             },
             max_selected_items: Object.keys(projects).length,
             options: Object.entries(projects).map(([key, info]) => ({
               text: {
-                type: "plain_text",
+                type: 'plain_text',
                 text: info.name,
               },
               value: key,

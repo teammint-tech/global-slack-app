@@ -1,11 +1,6 @@
-import sheetsClient from "../../utils/googleSheetsClient.js";
+import sheetsClient from '../../utils/googleSheetsClient.js';
 
-const partTimeEntryShortcutCallback = async ({
-  shortcut,
-  ack,
-  client,
-  logger,
-}) => {
+const partTimeEntryShortcutCallback = async ({ shortcut, ack, client, logger }) => {
   try {
     const { trigger_id } = shortcut;
 
@@ -17,90 +12,90 @@ const partTimeEntryShortcutCallback = async ({
     await client.views.open({
       trigger_id,
       view: {
-        type: "modal",
-        callback_id: "project_selection_worktime_modal",
+        type: 'modal',
+        callback_id: 'project_selection_worktime_modal',
         title: {
-          type: "plain_text",
-          text: "프로젝트 선택",
+          type: 'plain_text',
+          text: '프로젝트 선택',
         },
         submit: {
-          type: "plain_text",
-          text: "다음",
+          type: 'plain_text',
+          text: '다음',
         },
         close: {
-          type: "plain_text",
-          text: "취소",
+          type: 'plain_text',
+          text: '취소',
         },
         blocks: [
           {
-            type: "input",
-            block_id: "created_date_block",
+            type: 'input',
+            block_id: 'created_date_block',
             label: {
-              type: "plain_text",
-              text: "날짜",
+              type: 'plain_text',
+              text: '날짜',
             },
             element: {
-              type: "datepicker",
-              action_id: "created_date",
+              type: 'datepicker',
+              action_id: 'created_date',
               placeholder: {
-                type: "plain_text",
-                text: "날짜 선택",
+                type: 'plain_text',
+                text: '날짜 선택',
               },
             },
           },
           {
-            type: "input",
-            block_id: "working_place_block",
+            type: 'input',
+            block_id: 'working_place_block',
             label: {
-              type: "plain_text",
-              text: "근무 장소",
+              type: 'plain_text',
+              text: '근무 장소',
             },
             element: {
-              type: "radio_buttons",
-              action_id: "working_place_selection",
+              type: 'radio_buttons',
+              action_id: 'working_place_selection',
               initial_option: {
                 text: {
-                  type: "plain_text",
-                  text: "재택 근무",
+                  type: 'plain_text',
+                  text: '재택 근무',
                 },
-                value: "remote",
+                value: 'remote',
               },
               options: [
                 {
                   text: {
-                    type: "plain_text",
-                    text: "재택 근무",
+                    type: 'plain_text',
+                    text: '재택 근무',
                   },
-                  value: "remote",
+                  value: 'remote',
                 },
                 {
                   text: {
-                    type: "plain_text",
-                    text: "사무실 근무",
+                    type: 'plain_text',
+                    text: '사무실 근무',
                   },
-                  value: "office",
+                  value: 'office',
                 },
               ],
             },
           },
           {
-            type: "input",
-            block_id: "project_selection_block",
+            type: 'input',
+            block_id: 'project_selection_block',
             label: {
-              type: "plain_text",
-              text: "진행 프로젝트",
+              type: 'plain_text',
+              text: '진행 프로젝트',
             },
             element: {
-              type: "multi_static_select",
-              action_id: "selected_projects",
+              type: 'multi_static_select',
+              action_id: 'selected_projects',
               placeholder: {
-                type: "plain_text",
-                text: "프로젝트를 선택하세요",
+                type: 'plain_text',
+                text: '프로젝트를 선택하세요',
               },
               max_selected_items: Object.keys(projects).length,
               options: Object.entries(projects).map(([key, info]) => ({
                 text: {
-                  type: "plain_text",
+                  type: 'plain_text',
                   text: info.name,
                 },
                 value: key,
@@ -113,7 +108,7 @@ const partTimeEntryShortcutCallback = async ({
 
     logger.info(`Part-time entry shortcut opened by user ${shortcut.user.id}`);
   } catch (error) {
-    logger.error("Error opening part-time entry shortcut modal:", error);
+    logger.error('Error opening part-time entry shortcut modal:', error);
   }
 };
 

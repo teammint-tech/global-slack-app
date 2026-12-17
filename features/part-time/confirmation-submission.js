@@ -1,8 +1,8 @@
 import debugLog from '../../utils/debugLogger.js';
 import sheetsClient from '../../utils/googleSheetsClient.js';
+import { toMinutes } from '../../utils/sheetFormat.js';
 import { WORKTIME_TAB } from '../../utils/sheets/constants.js';
 import { findDuplicateGroups, markRowsToDelete } from './duplicates.js';
-import { toMinutes } from '../../utils/sheetFormat.js';
 
 // 첫 제출 키를 30초간 기억 — 재시도 감지용 (인스턴스 내)
 const _submitted = new Map();
@@ -31,11 +31,16 @@ const _makeResultView = ({ isAllSuccess, resultText }) => ({
 });
 
 const worktimeConfirmationSubmissionCallback = async ({ ack, view, body, client }) => {
-  const { bufferedEntries = [], userEmail, userName, createdDate, spreadsheetId } =
-    JSON.parse(view.private_metadata || '{}');
+  const {
+    bufferedEntries = [],
+    userEmail,
+    userName,
+    createdDate,
+    spreadsheetId,
+  } = JSON.parse(view.private_metadata || '{}');
   const userId = body.user.id;
 
-  if (!bufferedEntries.length || !spreadsheetId) {
+  if (!(bufferedEntries.length && spreadsheetId)) {
     await ack();
     return;
   }
@@ -84,7 +89,9 @@ const worktimeConfirmationSubmissionCallback = async ({ ack, view, body, client 
   // retry re-submitted the same entry). Delete the newly inserted duplicate, keep the original.
   if (uploadResults.some((r) => r.success)) {
     try {
-      const dateEntries = await sheetsClient.getWorktimeEntriesForDate(userEmail, createdDate, spreadsheetId, { withRowIndex: true });
+      const dateEntries = await sheetsClient.getWorktimeEntriesForDate(userEmail, createdDate, spreadsheetId, {
+        withRowIndex: true,
+      });
       const duplicateGroups = findDuplicateGroups(dateEntries);
       const rowsToDelete = duplicateGroups.flatMap(markRowsToDelete);
       if (rowsToDelete.length > 0) {

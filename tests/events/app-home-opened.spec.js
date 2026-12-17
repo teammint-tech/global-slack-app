@@ -1,4 +1,4 @@
-import assert from 'node:assert';
+import assert from 'node:assert/strict';
 import { beforeEach, describe, it, mock } from 'node:test';
 import { appHomeOpenedCallback } from '../../listeners/events/app-home-opened.js';
 

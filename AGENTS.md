@@ -53,6 +53,7 @@ node --test --test-timeout=10000 'tests/**/*.spec.js'   # all tests (no test scr
 pnpm dev                        # local Slack app via nodemon (needs a separate Socket Mode app, see gl-slack:deploy-and-env)
 pnpm next:dev                   # landing page
 pnpm test:scripts               # bats tests for scripts/ (fake vercel CLI, no network)
+pnpm check                      # lint + format check (Biome with the ultracite preset, biome.json); pnpm fix applies safe fixes
 ./scripts/vercel/env.sh set NAME --env preview   # set a Vercel env var (hidden prompt; pipe a file for multi-line values)
 ./scripts/slack/post-message.sh <file.md>   # preview a channel notice, then a menu (see gl-slack:post-notice)
 ```
@@ -62,6 +63,7 @@ pnpm test:scripts               # bats tests for scripts/ (fake vercel CLI, no n
 - Code comments in Korean; user-facing Slack text in Korean
 - Terminal output of `scripts/` (step lines, prompts, warnings, `--help`) in English
 - Keep files around 200-300 lines; split before going past 300
+- `pnpm check` (Biome + Ultracite) passes before each commit; rules turned off on purpose and why: `gl-slack:structure`
 - Conventional commits: `feat(scope): lowercase subject` plus bullet points; no AI co-authored-by lines
 - After finishing a change, update the docs it affects before committing: the matching `gl-slack` topic and this file. Put them in the same commit
 - Commit as soon as a feature is finished and tests pass, on the current branch (main is fine)
