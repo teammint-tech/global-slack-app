@@ -1,4 +1,8 @@
-import { WORKING_PLACE_LABELS } from './project-selection.js';
+// 근무 장소 라벨 매핑
+export const WORKING_PLACE_LABELS = {
+  remote: '재택 근무',
+  office: '사무실 근무',
+};
 
 /**
  * Creates the modal view for worktime entry submission

@@ -1,4 +1,4 @@
-import fs from 'fs';
+import fs from 'node:fs';
 
 const logFile = '/tmp/slack_debug.log';
 
@@ -31,7 +31,7 @@ function debugLog(message, data = null) {
 
   try {
     fs.appendFileSync(logFile, logEntry);
-  } catch (e) {
+  } catch {
     // 파일 쓰기 실패해도 console.log는 이미 출력됨
   }
 }

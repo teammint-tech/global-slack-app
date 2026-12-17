@@ -4,7 +4,7 @@ Entry point: `features/part-time/command.js` (routes the subcommand from `body.t
 
 ## Entry flow (`/part-time`)
 1. `features/part-time/entry.js` opens `project_selection_worktime_modal`
-2. `features/shared/project-selection.js` - project/date/place. Projects and task codes come from Sheets (`getProjects()`, `getTaskCodes()`, see AGENTS.md Projects); only `WORKING_PLACE_LABELS` lives here
+2. `features/shared/project-selection.js` - project/date/place. Projects and task codes come from Sheets (`getProjects()`, `getTaskCodes()`, see AGENTS.md Projects); `WORKING_PLACE_LABELS` lives in `view-utils.js`
 3. `features/shared/task-code-selection.js` - task code per project (projects without codes skip this step). The multi-select `hint` (set in `project-selection.js`) tells users each selected code gets its own time entry; users missed this before
 4. `features/shared/entry-submission.js` - times per project/task, upload to Sheets. Overlap check and its two messages (saved sheet row vs earlier entry in this request) live in `features/shared/overlap.js`
 5. `features/part-time/confirmation-submission.js` - confirmation + automatic duplicate cleanup; `_submitted` map guards against Slack retries

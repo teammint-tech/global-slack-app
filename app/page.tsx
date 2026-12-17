@@ -8,6 +8,7 @@ export default function Home() {
       desc: '프로젝트, 날짜, 장소, 태스크 코드를 선택해 근무 시간을 빠르게 입력합니다.',
       icon: (
         <svg
+          aria-hidden="true"
           fill="none"
           height="22"
           stroke="currentColor"
@@ -29,6 +30,7 @@ export default function Home() {
       desc: '이미 제출한 파트타임 근무 기록을 선택해 내용을 수정하거나 삭제합니다.',
       icon: (
         <svg
+          aria-hidden="true"
           fill="none"
           height="22"
           stroke="currentColor"
@@ -50,6 +52,7 @@ export default function Home() {
       desc: '이번 달 파트타임 근무 기록 전체를 테이블 형태로 슬랙에서 바로 확인합니다.',
       icon: (
         <svg
+          aria-hidden="true"
           fill="none"
           height="22"
           stroke="currentColor"
@@ -73,6 +76,7 @@ export default function Home() {
       desc: '야근·주말 근무 시간과 사유를 입력해 초과근무 승인 요청을 즉시 전송합니다.',
       icon: (
         <svg
+          aria-hidden="true"
           fill="none"
           height="22"
           stroke="currentColor"
@@ -144,7 +148,7 @@ export default function Home() {
             className="flex h-8 w-8 items-center justify-center rounded-lg"
             style={{ background: 'var(--color-mint)', boxShadow: '0 0 16px rgba(16,185,129,0.4)' }}
           >
-            <svg fill="white" height="16" viewBox="0 0 24 24" width="16">
+            <svg aria-hidden="true" fill="white" height="16" viewBox="0 0 24 24" width="16">
               <path d="M5 3l3.057-3 11.943 12-11.943 12-3.057-3 9-9z" />
             </svg>
           </div>
@@ -167,6 +171,7 @@ export default function Home() {
         <div className="fade-up fade-up-1 mb-6 flex justify-center">
           <span className="badge-mint font-500 inline-flex items-center gap-2 px-4 py-1.5 text-sm">
             <svg
+              aria-hidden="true"
               fill="none"
               height="14"
               stroke="currentColor"
@@ -216,7 +221,7 @@ export default function Home() {
             className="btn-cta inline-flex cursor-pointer items-center gap-2.5 px-7 py-3.5 text-base"
             type="button"
           >
-            <svg fill="white" height="20" viewBox="0 0 122.8 122.8" width="20">
+            <svg aria-hidden="true" fill="white" height="20" viewBox="0 0 122.8 122.8" width="20">
               <path d="M25.8 77.6c0 7.1-5.8 12.9-12.9 12.9S0 84.7 0 77.6s5.8-12.9 12.9-12.9h12.9v12.9zm6.5 0c0-7.1 5.8-12.9 12.9-12.9s12.9 5.8 12.9 12.9v32.3c0 7.1-5.8 12.9-12.9 12.9s-12.9-5.8-12.9-12.9V77.6zM45.2 25.8c-7.1 0-12.9-5.8-12.9-12.9S38.1 0 45.2 0s12.9 5.8 12.9 12.9v12.9H45.2zm0 6.5c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9H12.9C5.8 58.1 0 52.3 0 45.2s5.8-12.9 12.9-12.9h32.3zM97 45.2c0-7.1 5.8-12.9 12.9-12.9s12.9 5.8 12.9 12.9-5.8 12.9-12.9 12.9H97V45.2zm-6.5 0c0 7.1-5.8 12.9-12.9 12.9s-12.9-5.8-12.9-12.9V12.9C64.7 5.8 70.5 0 77.6 0s12.9 5.8 12.9 12.9v32.3zM77.6 97c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9-12.9-5.8-12.9-12.9V97h12.9zm0-6.5c-7.1 0-12.9-5.8-12.9-12.9s5.8-12.9 12.9-12.9h32.3c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9H77.6z" />
             </svg>
             슬랙에 추가하기
@@ -224,6 +229,7 @@ export default function Home() {
           <SecondaryButton>
             명령어 보기
             <svg
+              aria-hidden="true"
               fill="none"
               height="16"
               stroke="currentColor"
@@ -425,7 +431,7 @@ export default function Home() {
               className="btn-cta inline-flex cursor-pointer items-center gap-2.5 px-8 py-3.5 text-base"
               type="button"
             >
-              <svg fill="white" height="20" viewBox="0 0 122.8 122.8" width="20">
+              <svg aria-hidden="true" fill="white" height="20" viewBox="0 0 122.8 122.8" width="20">
                 <path d="M25.8 77.6c0 7.1-5.8 12.9-12.9 12.9S0 84.7 0 77.6s5.8-12.9 12.9-12.9h12.9v12.9zm6.5 0c0-7.1 5.8-12.9 12.9-12.9s12.9 5.8 12.9 12.9v32.3c0 7.1-5.8 12.9-12.9 12.9s-12.9-5.8-12.9-12.9V77.6zM45.2 25.8c-7.1 0-12.9-5.8-12.9-12.9S38.1 0 45.2 0s12.9 5.8 12.9 12.9v12.9H45.2zm0 6.5c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9H12.9C5.8 58.1 0 52.3 0 45.2s5.8-12.9 12.9-12.9h32.3zM97 45.2c0-7.1 5.8-12.9 12.9-12.9s12.9 5.8 12.9 12.9-5.8 12.9-12.9 12.9H97V45.2zm-6.5 0c0 7.1-5.8 12.9-12.9 12.9s-12.9-5.8-12.9-12.9V12.9C64.7 5.8 70.5 0 77.6 0s12.9 5.8 12.9 12.9v32.3zM77.6 97c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9-12.9-5.8-12.9-12.9V97h12.9zm0-6.5c-7.1 0-12.9-5.8-12.9-12.9s5.8-12.9 12.9-12.9h32.3c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9H77.6z" />
               </svg>
               슬랙에 추가하기
@@ -448,7 +454,7 @@ export default function Home() {
               className="flex h-6 w-6 items-center justify-center rounded-md"
               style={{ background: 'var(--color-mint)' }}
             >
-              <svg fill="white" height="12" viewBox="0 0 24 24" width="12">
+              <svg aria-hidden="true" fill="white" height="12" viewBox="0 0 24 24" width="12">
                 <path d="M5 3l3.057-3 11.943 12-11.943 12-3.057-3 9-9z" />
               </svg>
             </div>

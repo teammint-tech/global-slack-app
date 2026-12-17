@@ -111,7 +111,9 @@ const overtimeConfirmationSubmissionCallback = async ({ ack, view, body, client,
       );
       // 추가된 첫 행 번호 (예: "'Overtime_260929'!A331:L333" → 331, 332, 333)
       const first = Number(result.updates.updatedRange.match(/!A(\d+)/)[1]);
-      toSave.forEach((e, i) => saved.push({ ...e, row: first + i }));
+      toSave.forEach((e, i) => {
+        saved.push({ ...e, row: first + i });
+      });
       // 확인 이후 ~ 내 첫 행 사이에 다른 제출이 저장한 행 (보통 없음 → 읽지 않음)
       const from = checkedUpTo == null ? Math.max(1, first - DUP_WINDOW) : checkedUpTo + 1;
       try {

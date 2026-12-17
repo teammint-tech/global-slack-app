@@ -1,12 +1,11 @@
 import sheetsClient from '../../utils/googleSheetsClient.js';
-import { WORKING_PLACE_LABELS } from './project-selection.js';
 import { createWorktimeEntryView } from './view-utils.js';
 
 /**
  * Handler for task code selection modal submission
  * Creates an array of project-task_code pairs and opens time entry modals for each
  */
-const taskCodeSelectionCallback = async ({ ack, view, body, client, logger }) => {
+const taskCodeSelectionCallback = async ({ ack, view, logger }) => {
   try {
     const formValues = view.state.values;
     const metadata = JSON.parse(view.private_metadata);
@@ -54,7 +53,6 @@ const taskCodeSelectionCallback = async ({ ack, view, body, client, logger }) =>
     const firstPair = projectTaskCodePairs[0];
 
     const projects = await sheetsClient.getProjects();
-    const workingPlaceLabel = WORKING_PLACE_LABELS[workingPlace] || workingPlace;
 
     // Acknowledge and update to time entry modal
     await ack({

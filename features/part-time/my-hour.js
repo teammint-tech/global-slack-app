@@ -6,7 +6,7 @@ const _toHHMM = (t) => toHHMM(t, '--:--');
 
 // Pad accounting for double-width Korean characters
 const _pad = (str, len) => {
-  const s = String(str ?? '').substring(0, len);
+  const s = String(str ?? '').slice(0, len);
   const width = [...s].reduce((w, c) => w + (c.charCodeAt(0) > 0x30_00 ? 2 : 1), 0);
   return s + ' '.repeat(Math.max(0, len - width));
 };
@@ -15,7 +15,8 @@ const _pad = (str, len) => {
 // targetEmail: optional override (admin only) — skips users.info lookup
 const respondWithMyHour = async ({ userId, targetEmail, respond, client, logger }) => {
   try {
-    let userEmail, userName;
+    let userEmail;
+    let userName;
 
     if (targetEmail) {
       userEmail = targetEmail;
@@ -60,11 +61,11 @@ const respondWithMyHour = async ({ userId, targetEmail, respond, client, logger 
     });
 
     // Slack section text limit: 3000 chars. Split rows into chunks to stay under.
-    const chunkRows = (rows, maxChars = 2800) => {
+    const chunkRows = (allRows, maxChars = 2800) => {
       const chunks = [];
       let current = [];
       let currentLen = 0;
-      for (const row of rows) {
+      for (const row of allRows) {
         if (currentLen + row.length + 1 > maxChars && current.length > 0) {
           chunks.push(current);
           current = [];
@@ -84,7 +85,7 @@ const respondWithMyHour = async ({ userId, targetEmail, respond, client, logger 
       return { type: 'section', text: { type: 'mrkdwn', text: lines.join('\n') } };
     });
 
-    const firstDate = records[records.length - 1].date;
+    const firstDate = records.at(-1).date;
     const lastDate = records[0].date;
 
     const blocks = [

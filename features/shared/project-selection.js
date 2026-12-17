@@ -2,12 +2,6 @@ import sheetsClient from '../../utils/googleSheetsClient.js';
 import { isWithinOvertimeDeadline, OVERTIME_DEADLINE_MESSAGE } from './deadline.js';
 import { createWorktimeEntryView } from './view-utils.js';
 
-// 근무 장소 라벨 매핑
-const WORKING_PLACE_LABELS = {
-  remote: '재택 근무',
-  office: '사무실 근무',
-};
-
 const projectSelectionWorktimeCallback = async ({ ack, view, body, client, logger }) => {
   try {
     // Extract selected projects, date, and working place
@@ -55,8 +49,6 @@ const projectSelectionWorktimeCallback = async ({ ack, view, body, client, logge
     // 프로젝트 목록 + 작업 코드 (작업 코드가 없는 프로젝트는 선택 단계 생략)
     const projects = await sheetsClient.getProjects();
     const taskCodes = await sheetsClient.getTaskCodes(Object.keys(projects));
-
-    const workingPlaceLabel = WORKING_PLACE_LABELS[workingPlace] || workingPlace;
 
     // Build task code selection blocks for each selected project
     const taskCodeBlocks = [];
@@ -171,4 +163,4 @@ const projectSelectionWorktimeCallback = async ({ ack, view, body, client, logge
   }
 };
 
-export { projectSelectionWorktimeCallback, WORKING_PLACE_LABELS };
+export { projectSelectionWorktimeCallback };

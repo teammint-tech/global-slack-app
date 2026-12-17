@@ -26,7 +26,7 @@ sheetsClient.appendTimeRecords = mock.fn(async (entries) => {
   await tick();
   if (fail.append) throw new Error('append failed');
   const first = sheet.length + 1;
-  entries.forEach((e) =>
+  for (const e of entries) {
     sheet.push([
       e.date,
       e.email,
@@ -41,8 +41,8 @@ sheetsClient.appendTimeRecords = mock.fn(async (entries) => {
       e.reason,
       'ts',
       '1',
-    ])
-  );
+    ]);
+  }
   return { updates: { updatedRange: `'Overtime_260929'!A${first}:L${sheet.length}` } };
 });
 sheetsClient.batchUpdateRanges = mock.fn(async (_id, data) => {

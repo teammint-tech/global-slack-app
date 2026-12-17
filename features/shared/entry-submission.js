@@ -4,8 +4,7 @@ import sheetsClient from '../../utils/googleSheetsClient.js';
 import { toMinutes } from '../../utils/sheetFormat.js';
 import { worktimeSpreadsheetId } from '../../utils/sheets/constants.js';
 import { getOverlapError } from './overlap.js';
-import { WORKING_PLACE_LABELS } from './project-selection.js';
-import { createWorktimeEntryView } from './view-utils.js';
+import { createWorktimeEntryView, WORKING_PLACE_LABELS } from './view-utils.js';
 
 // Dedup guard: locks (userId, pairIndex, startTime, endTime) for 3s to block double-clicks
 const _inFlight = new Map();
@@ -18,7 +17,7 @@ const _acquireSubmit = (key) => {
   return true;
 };
 
-const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger }) => {
+const worktimeEntrySubmissionCallback = async ({ ack, view, body, client }) => {
   debugLog('=== WORKTIME SUBMISSION HANDLER TRIGGERED ===');
   try {
     // 1. Parse Metadata & Extract Values

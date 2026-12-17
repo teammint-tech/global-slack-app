@@ -8,9 +8,7 @@
   "formatter": {
     "enabled": true,
     "formatWithErrors": false,
-    "includes": [
-      "**"
-    ],
+    "includes": ["**"],
     "attributePosition": "auto",
     "indentStyle": "space",
     "indentWidth": 2,
@@ -25,7 +23,6 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "recommended": true,
       "style": {
         "noParameterAssign": "error",
         "useAsConstAssertion": "error",
@@ -39,10 +36,26 @@
         "noUselessElse": "error",
         "useBlockStatements": "off",
         "useUnicodeRegex": "off",
-        "useNamedCaptureGroup": "off"
+        "useNamedCaptureGroup": "off",
+        "useDestructuring": "off",
+        "noIncrementDecrement": "off",
+        "noNestedTernary": "off",
+        "noExportedImports": "off",
+        "useThisInClassMethods": "off",
+        "useFilenamingConvention": "off"
       },
       "performance": {
-        "useTopLevelRegex": "off"
+        "useTopLevelRegex": "off",
+        "noAwaitInLoops": "off",
+        "noJsxPropsBind": "off"
+      },
+      "complexity": {
+        "noForEach": "off",
+        "noExcessiveCognitiveComplexity": "off"
+      },
+      "suspicious": {
+        "useAwait": "off",
+        "noEqualsToNull": "off"
       }
     }
   },
@@ -59,11 +72,23 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": [
-      "**",
-      "!**/*.md",
-      "!**/*.svg",
-      "!**/*.css"
-    ]
-  }
+    "includes": ["!**/*.md", "!**/*.svg", "!**/*.css"]
+  },
+  "overrides": [
+    {
+      "includes": ["tests/**"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noEmptyBlockStatements": "off",
+            "noShadow": "off",
+            "noLoopFunc": "off"
+          },
+          "style": {
+            "useDefaultParameterLast": "off"
+          }
+        }
+      }
+    }
+  ]
 }

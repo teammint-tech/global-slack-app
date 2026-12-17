@@ -1,6 +1,6 @@
 import sheetsClient from '../../utils/googleSheetsClient.js';
 import { OVERTIME_DEADLINE_MESSAGE } from '../shared/deadline.js';
-import { WORKING_PLACE_LABELS } from '../shared/project-selection.js';
+import { WORKING_PLACE_LABELS } from '../shared/view-utils.js';
 import { parseMonth, respondWithOvertimeMyHour } from './my-hour.js';
 
 const EMAIL_RE = /^[^\s@<>|]+@[^\s@<>|]+\.[^\s@<>|]+$/;

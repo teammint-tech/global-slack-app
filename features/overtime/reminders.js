@@ -32,7 +32,10 @@ const _pendingRequests = (data) => {
     const createdAt = _createdAt(r[11]);
     if (_status(r[14]) !== STATUS.PENDING || !createdAt) return;
     const item = { row: i + 2, r, createdAt };
-    if (!r[17]) return legacy.push(item);
+    if (!r[17]) {
+      legacy.push(item);
+      return;
+    }
     if (!byId.has(r[17])) byId.set(r[17], []);
     byId.get(r[17]).push(item);
   });

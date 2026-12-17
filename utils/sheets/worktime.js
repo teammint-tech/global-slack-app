@@ -169,7 +169,7 @@ export class WorktimeSheetMethods {
 
       const cutoff = new Date();
       cutoff.setDate(cutoff.getDate() - 7);
-      const cutoffStr = cutoff.toISOString().substring(0, 10);
+      const cutoffStr = cutoff.toISOString().slice(0, 10);
 
       // 최대 20건만 반환 — Slack private_metadata 3000자 제한 초과 방지
       return rows

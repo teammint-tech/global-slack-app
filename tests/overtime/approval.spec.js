@@ -35,7 +35,11 @@ sheetsClient.updateRange = async (_id, r, [values]) => {
 };
 sheetsClient.batchUpdateRanges = async (_id, data) => {
   await tick();
-  data.forEach(({ range: r, values: [values] }) => write(r, values));
+  for (const {
+    range: r,
+    values: [values],
+  } of data)
+    write(r, values);
 };
 const approval = (row) => sheet.get(row).slice(13, 16);
 
@@ -167,7 +171,7 @@ describe('overtime approval', () => {
 
     const dm = client.chat.postMessage.mock.calls.at(-1).arguments[0];
     assert.strictEqual(dm.channel, 'REQ');
-    const [headline, card, divider, table] = dm.blocks;
+    const [headline, card, , table] = dm.blocks;
     assert.strictEqual(headline.text.text, ':white_check_mark: *[초과근무] 신청이 승인되었습니다*');
     assert.strictEqual(dm.text, ':white_check_mark: [초과근무] 신청이 승인되었습니다 (승인자: 윤지윤)');
     assert.strictEqual(card.title.text, '초과근무 신청 · 2026-09-28');
