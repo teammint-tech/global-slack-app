@@ -33,7 +33,7 @@ Slack app for Global TeamMint VN, built with **@slack/bolt** v3. It runs on Verc
 - `sheetsClient.getProjects()` reads the `PJ CODE` tab (A=Project Code, B=Project Name, C=비고, D=Project) of spreadsheet `1lLSQjmIe4yjzB6JRWZ2v_0_BQFuB0ZZqTn8h3BK8Ahc` (env `GOOGLE_PROJECTS_SPREADSHEET_ID` / `GOOGLE_PROJECTS_TAB_NAME`). Returns `{ [Project]: { code, name, displayName } }`
 - Key is the column D name (e.g. `Craver`, `하나은행_브랜딩`); it is the Slack option value and `pair.project`. Duplicate names: the lower row wins (old codes stay above)
 - 5-minute in-memory cache per instance; on fetch failure the last good list is used. Sheet edits show up within 5 minutes, or on restart
-- `getTaskCodes(projectNames)` reads every cell of the task-code tab (`GOOGLE_TASK_CODES_*` env) and maps each code by its `<Project>_` prefix, longest name first (`Craver_JP_` beats `Craver_`). Column order does not matter; codes without a matching prefix are dropped
+- `getTaskCodes(projectNames)` reads the task-code tab (`GOOGLE_TASK_CODES_*` env) and maps each code by its `<Project>_` prefix, longest name first (`Craver_JP_` beats `Craver_`); codes without a matching prefix are dropped. A tab whose first row has `업무 코드` and `Slack Bot 노출` headers (e.g. `업무 List + SlackBotTaskList`) uses only the `업무 코드` cell of rows where `Slack Bot 노출` is TRUE, so unticking the checkbox hides a code in Slack without a deploy. Any other tab: every cell, column order does not matter (`taskCodeCells` in `utils/sheets/projects.js`). The tab name is quoted in the range, so spaces and `+` are fine
 - Projects with no task codes (e.g. GlobalTeam) skip the task-code step automatically
 - Adding a project = add a row in `PJ CODE` + task codes named `<Project>_...`; no code change
 

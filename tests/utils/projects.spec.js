@@ -33,3 +33,46 @@ describe('project list from PJ CODE sheet', () => {
     });
   });
 });
+
+describe('task codes from the task-code tab', () => {
+  const projects = ['Craver', 'Encar', 'GlobalTeam'];
+
+  it('reads only 업무 코드 rows with Slack Bot 노출 TRUE when the tab has those headers', async () => {
+    let range;
+    sheetsClient.readSheetData = async (_id, r) => {
+      range = r;
+      return [
+        ['업무 코드', '프로젝트', '업무', 'Slack Bot 노출'],
+        ['Craver_RD가공_DR', 'Craver', 'Craver_설명처럼 보이는 셀', 'TRUE'],
+        ['Craver_기타_기타업무', 'Craver', '', 'FALSE'],
+        ['Encar_RD가공_WR ', 'Encar', '', 'TRUE'],
+        ['GlobalTeam_자습', 'GlobalTeam', '', 'FALSE'],
+        ['', '', '', 'TRUE'],
+        ['Encar_체크박스없음', 'Encar'],
+      ];
+    };
+    const codes = await sheetsClient.getTaskCodes(projects, {
+      spreadsheetId: 'x',
+      tabName: '업무 List + SlackBotTaskList',
+    });
+    assert.strictEqual(range, "'업무 List + SlackBotTaskList'!A:Z");
+    assert.deepStrictEqual(codes, {
+      Craver: ['Craver_RD가공_DR'],
+      Encar: ['Encar_RD가공_WR'],
+      GlobalTeam: [],
+    });
+  });
+
+  it('reads every cell when the tab has no 업무 코드 / Slack Bot 노출 headers', async () => {
+    sheetsClient.readSheetData = async () => [
+      ['Craver_RD가공_DR', 'Encar_PPT작성_MR'],
+      ['Craver_PPT가공_CR', ''],
+    ];
+    const codes = await sheetsClient.getTaskCodes(projects, { spreadsheetId: 'x', tabName: 'Slack Bot Task List' });
+    assert.deepStrictEqual(codes, {
+      Craver: ['Craver_RD가공_DR', 'Craver_PPT가공_CR'],
+      Encar: ['Encar_PPT작성_MR'],
+      GlobalTeam: [],
+    });
+  });
+});

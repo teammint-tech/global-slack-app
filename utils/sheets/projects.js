@@ -16,6 +16,19 @@ export const groupTaskCodes = (cells, projectNames) => {
   return grouped;
 };
 
+// 탭에 "업무 코드" + "Slack Bot 노출" 헤더가 있으면 노출 TRUE인 행의 업무 코드만, 없으면 모든 셀 (예전 탭 방식)
+// 시트에서 체크박스를 끄면 Slack에서 바로 숨김 (재배포 불필요)
+export const taskCodeCells = (rows) => {
+  const header = (rows[0] || []).map((h) => String(h ?? "").trim());
+  const codeCol = header.indexOf("업무 코드");
+  const showCol = header.indexOf("Slack Bot 노출");
+  if (codeCol === -1 || showCol === -1) return rows.flat();
+  return rows
+    .slice(1)
+    .filter((row) => String(row[showCol] ?? "").trim().toUpperCase() === "TRUE")
+    .map((row) => row[codeCol]);
+};
+
 // GoogleSheetsClient 메서드 묶음 (utils/googleSheetsClient.js에서 프로토타입에 붙임, this는 시트 클라이언트)
 export class ProjectSheetMethods {
   /**
@@ -57,6 +70,7 @@ export class ProjectSheetMethods {
   /**
    * Task Code 정보를 구글 시트에서 가져오기
    * Fetch task codes from Google Sheets for project selection
+   * 헤더 탭("업무 코드" + "Slack Bot 노출")은 노출 TRUE 행만 사용, 그 외 탭은 모든 셀 사용
    * 열 위치와 무관하게 "<Project>_" 접두사로 프로젝트에 매핑 (가장 긴 접두사 우선: Craver_JP_ > Craver_)
    *
    * @param {string[]} projectNames - Project names from getProjects()
@@ -74,8 +88,9 @@ export class ProjectSheetMethods {
       const tabName =
         options.tabName || process.env.GOOGLE_TASK_CODES_TAB_NAME || DEFAULT_TASK_CODES_TAB;
 
-      const rows = await this.readSheetData(spreadsheetId, `${tabName}!A:Z`);
-      const taskCodes = groupTaskCodes(rows.flat(), projectNames);
+      // 탭 이름에 공백/기호가 있으면 따옴표 필요 (탭 이름 안의 ' 는 '' 로)
+      const rows = await this.readSheetData(spreadsheetId, `'${tabName.replace(/'/g, "''")}'!A:Z`);
+      const taskCodes = groupTaskCodes(taskCodeCells(rows), projectNames);
 
       console.log(`Fetched task codes - ${projectNames.map((n) => `${n}: ${taskCodes[n].length}`).join(", ")}`);
       return taskCodes;
