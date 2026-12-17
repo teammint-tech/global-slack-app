@@ -12,7 +12,9 @@
         "next:start": "next start",
         "build": "next build",
         "scripts": "bash scripts/menu.sh",
-        "test:scripts": "bats tests/scripts"
+        "test:scripts": "bats tests/scripts",
+        "check": "ultracite check",
+        "fix": "ultracite fix"
     },
     "keywords": [
         "slack",
@@ -32,15 +34,15 @@
         "react-dom": "19.2.4"
     },
     "devDependencies": {
+        "@biomejs/biome": "2.6.9",
         "@tailwindcss/postcss": "^4",
         "@types/node": "^20",
         "@types/react": "^19",
         "@types/react-dom": "^19",
         "bats": "^1.13.0",
-        "eslint": "^9",
-        "eslint-config-next": "16.2.6",
         "nodemon": "^3.1.11",
         "tailwindcss": "^4",
-        "typescript": "^5"
+        "typescript": "^5",
+        "ultracite": "8.3.2"
     }
 }

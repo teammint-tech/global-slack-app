@@ -53,6 +53,7 @@ node --test --test-timeout=10000 'tests/**/*.spec.js'   # all tests (no test scr
 pnpm dev                        # local Slack app via nodemon (needs a separate Socket Mode app, see gl-slack:deploy-and-env)
 pnpm next:dev                   # landing page
 pnpm test:scripts               # bats tests for scripts/ (fake vercel CLI, no network)
+pnpm check                      # lint + format check (Biome with the ultracite preset, biome.json); pnpm fix applies safe fixes
 ./scripts/vercel/env.sh set NAME --env preview   # set a Vercel env var (hidden prompt; pipe a file for multi-line values)
 ./scripts/slack/post-message.sh <file.md>   # preview a channel notice, then a menu (see gl-slack:post-notice)
 ```
