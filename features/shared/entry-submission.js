@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import debugLog from '../../utils/debugLogger.js';
 import sheetsClient from '../../utils/googleSheetsClient.js';
+import { toMinutes } from '../../utils/sheetFormat.js';
 import { worktimeSpreadsheetId } from '../../utils/sheets/constants.js';
+import { getOverlapError } from './overlap.js';
 import { WORKING_PLACE_LABELS } from './project-selection.js';
 import { createWorktimeEntryView } from './view-utils.js';
-import { getOverlapError } from './overlap.js';
-import { toMinutes } from '../../utils/sheetFormat.js';
 
 // Dedup guard: locks (userId, pairIndex, startTime, endTime) for 3s to block double-clicks
 const _inFlight = new Map();
@@ -40,9 +40,7 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
     const formValues = view.state.values;
 
     // selected_time is null when user leaves the pre-filled initial_time untouched
-    const timeStart = formValues.time_start_block?.time_start?.selected_time
-      ?? previousEndTime
-      ?? "07:30";
+    const timeStart = formValues.time_start_block?.time_start?.selected_time ?? previousEndTime ?? '07:30';
     const timeEnd = formValues.time_end_block?.time_end?.selected_time;
     const reason = formValues.reason_block?.reason?.value;
 
@@ -104,7 +102,7 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
     }
 
     // 사용자 정보 없으면 Slack에서 가져오기
-    if (!userEmail || !userName) {
+    if (!(userEmail && userName)) {
       debugLog('Fetching user info from Slack', { userId });
       const userInfo = await client.users.info({ user: userId });
       userEmail = userInfo.user.profile.email || 'N/A';
@@ -131,7 +129,7 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
       startTime: timeStart,
       endTime: timeEnd,
       workingFormat: workingPlaceLabel,
-      reason: reason,
+      reason,
     });
 
     const nextPairIndex = currentPairIndex + 1;
@@ -157,9 +155,9 @@ const worktimeEntrySubmissionCallback = async ({ ack, view, body, client, logger
     }
 
     // All pairs collected — show confirmation modal
-    const summaryLines = bufferedEntries.map((e, i) =>
-      `${i + 1}. *${e.project}* / ${e.taskCode}  ${e.startTime} ~ ${e.endTime}`
-    ).join('\n');
+    const summaryLines = bufferedEntries
+      .map((e, i) => `${i + 1}. *${e.project}* / ${e.taskCode}  ${e.startTime} ~ ${e.endTime}`)
+      .join('\n');
 
     await ack({
       response_action: 'update',

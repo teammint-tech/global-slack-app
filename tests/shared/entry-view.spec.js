@@ -1,4 +1,4 @@
-import assert from 'node:assert';
+import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { createWorktimeEntryView } from '../../features/shared/view-utils.js';
 
@@ -15,16 +15,12 @@ const params = {
 
 const threeCodes = {
   ...params,
-  projectTaskCodePairs: [
-    ...params.projectTaskCodePairs,
-    { project: 'Encar', taskCode: 'Encar_QA_WR' },
-  ],
+  projectTaskCodePairs: [...params.projectTaskCodePairs, { project: 'Encar', taskCode: 'Encar_QA_WR' }],
 };
 
 const sectionText = (view) => view.blocks.find((b) => b.type === 'section').text.text;
 
-const contextTexts = (view) =>
-  view.blocks.filter((b) => b.type === 'context').map((b) => b.elements[0].text);
+const contextTexts = (view) => view.blocks.filter((b) => b.type === 'context').map((b) => b.elements[0].text);
 
 describe('createWorktimeEntryView', () => {
   it('lists entries already entered in this request', () => {
@@ -36,7 +32,7 @@ describe('createWorktimeEntryView', () => {
     });
     const text = contextTexts(view).find((t) => t.includes('이번 신청에 입력한 항목'));
     assert.ok(text);
-    assert.match(text, /• 07:00~11:30  Encar_광역사조사_DAILY/);
+    assert.match(text, /• 07:00~11:30 {2}Encar_광역사조사_DAILY/);
   });
 
   it('shows step 1/3, a next button and the codes still to come', () => {

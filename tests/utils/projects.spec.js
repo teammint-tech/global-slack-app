@@ -1,4 +1,4 @@
-import assert from 'node:assert';
+import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import sheetsClient from '../../utils/googleSheetsClient.js';
 import { groupTaskCodes } from '../../utils/sheets/projects.js';
@@ -24,7 +24,7 @@ describe('project list from PJ CODE sheet', () => {
   it('assigns task codes by longest project-name prefix and dedupes', () => {
     const grouped = groupTaskCodes(
       ['Craver_RD가공_DR', 'Craver_JP_세팅_META', 'Craver_RD가공_DR', 'Unknown_x', '', undefined],
-      ['Craver', 'Craver_JP', 'GlobalTeam'],
+      ['Craver', 'Craver_JP', 'GlobalTeam']
     );
     assert.deepStrictEqual(grouped, {
       Craver: ['Craver_RD가공_DR'],

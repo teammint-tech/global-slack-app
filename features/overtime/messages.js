@@ -1,5 +1,5 @@
-import { STATUS } from "./config.js";
-import { _quote, _hours, _cell } from "./format.js";
+import { STATUS } from './config.js';
+import { _cell, _hours, _quote } from './format.js';
 
 // 초과근무 DM 블록 (카드, 표, 상태 문구)
 const _handledText = ({ handledBy, status }) =>
@@ -10,34 +10,27 @@ const _handledText = ({ handledBy, status }) =>
 // 합계 + 구분선 + 프로젝트별 시간 (카드 body 200자 제한)
 const _summary = ({ entries }) => {
   const projects = [...new Set(entries.map((e) => e.project))];
-  const lines = projects.map(
-    (p) => `${p} ${_hours(entries.filter((e) => e.project === p))}시간`,
-  );
-  return [`${entries.length}건 · 총 ${_hours(entries)}시간`, "──────────", ...lines]
-    .join("\n")
-    .slice(0, 200);
+  const lines = projects.map((p) => `${p} ${_hours(entries.filter((e) => e.project === p))}시간`);
+  return [`${entries.length}건 · 총 ${_hours(entries)}시간`, '──────────', ...lines].join('\n').slice(0, 200);
 };
 
 // 항목 표 (markdown 블록 12,000자 제한)
 const _entriesTable = ({ entries }) => ({
-  type: "markdown",
+  type: 'markdown',
   text: (
-    "| 프로젝트 | 작업 코드 | 시간 | 사유 |\n|---|---|---|---|\n" +
+    '| 프로젝트 | 작업 코드 | 시간 | 사유 |\n|---|---|---|---|\n' +
     entries
-      .map(
-        (e) =>
-          `| ${_cell(e.project)} | ${_cell(e.taskCode)} | ${e.startTime} ~ ${e.endTime} | ${_cell(e.reason)} |`,
-      )
-      .join("\n")
-  ).slice(0, 11000),
+      .map((e) => `| ${_cell(e.project)} | ${_cell(e.taskCode)} | ${e.startTime} ~ ${e.endTime} | ${_cell(e.reason)} |`)
+      .join('\n')
+  ).slice(0, 11_000),
 });
 
 // 카드 body는 200자 제한 → 카드에는 요약만, 항목은 카드 아래 표로 표시
 const _card = ({ title, subtitle, body }, actions) => ({
-  type: "card",
-  title: { type: "mrkdwn", text: title },
-  subtitle: { type: "mrkdwn", text: subtitle },
-  body: { type: "mrkdwn", text: body },
+  type: 'card',
+  title: { type: 'mrkdwn', text: title },
+  subtitle: { type: 'mrkdwn', text: subtitle },
+  body: { type: 'mrkdwn', text: body },
   ...(actions && { actions }),
 });
 
@@ -45,19 +38,15 @@ const _card = ({ title, subtitle, body }, actions) => ({
 // detail: 상태 문구 바로 아래에 붙는 내용 (반려 사유 등)
 // tag: 메시지 종류 표시 (기본 [초과근무], 확정 알림은 [초과근무 · 처리 확인])
 // icon: 맨 앞 이모지 (신청자 결과 DM의 :white_check_mark: / :x:)
-const _headline = (text, detail = "", tag = "초과근무", icon = "") => ({
-  type: "section",
-  text: { type: "mrkdwn", text: `${icon ? `${icon} ` : ""}*[${tag}] ${text}*${detail}` },
+const _headline = (text, detail = '', tag = '초과근무', icon = '') => ({
+  type: 'section',
+  text: { type: 'mrkdwn', text: `${icon ? `${icon} ` : ''}*[${tag}] ${text}*${detail}` },
 });
 
 const _reasonText = (reason) => `\n*반려 사유*\n${_quote(reason)}`;
 
 // 승인자에게 보이는 요청 문구 + 카드 + 표 (actions 없으면 결과 표시용)
-const _requestBlocks = (
-  request,
-  actions,
-  headline = "승인 요청이 도착했습니다",
-) => [
+const _requestBlocks = (request, actions, headline = '승인 요청이 도착했습니다') => [
   _headline(headline),
   _card(
     {
@@ -65,9 +54,9 @@ const _requestBlocks = (
       subtitle: request.date,
       body: _summary(request),
     },
-    actions,
+    actions
   ),
-  { type: "divider" },
+  { type: 'divider' },
   _entriesTable(request),
 ];
 
@@ -80,20 +69,20 @@ const _closeApprovalMessage = (client, { channel, ts }, request, resultText) =>
     blocks: [
       ..._requestBlocks(request),
       // context 블록은 인용(>)을 렌더링하지 않으므로 section 사용
-      { type: "section", text: { type: "mrkdwn", text: resultText } },
+      { type: 'section', text: { type: 'mrkdwn', text: resultText } },
     ],
   });
 
-const CONFIRM_TAG = "초과근무 · 처리 확인";
+const CONFIRM_TAG = '초과근무 · 처리 확인';
 
 export {
-  _handledText,
-  _summary,
-  _entriesTable,
   _card,
+  _closeApprovalMessage,
+  _entriesTable,
+  _handledText,
   _headline,
   _reasonText,
   _requestBlocks,
-  _closeApprovalMessage,
+  _summary,
   CONFIRM_TAG,
 };

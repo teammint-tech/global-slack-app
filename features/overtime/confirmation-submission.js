@@ -3,8 +3,8 @@ import { waitUntil } from '@vercel/functions';
 import debugLog from '../../utils/debugLogger.js';
 import sheetsClient from '../../utils/googleSheetsClient.js';
 import { toHHMM, toIsoDate, vnTimestamp } from '../../utils/sheetFormat.js';
-import { OVERTIME_SPREADSHEET_ID, OVERTIME_TAB, STATUS, _status } from './config.js';
 import { _sendToApprovers } from './approval.js';
+import { _status, OVERTIME_SPREADSHEET_ID, OVERTIME_TAB, STATUS } from './config.js';
 import { markOvertimePending } from './sheet.js';
 
 // 초과근무 확인 모달 제출: 프로젝트/작업 코드별 행을 한 번에 저장 → 대기 + 신청 ID 기록 → 응답 → 승인 요청 DM 1건
@@ -53,8 +53,13 @@ const _entryKey = (e, userEmail, createdDate) =>
 
 const overtimeConfirmationSubmissionCallback = async ({ ack, view, body, client, logger }) => {
   // requestId: 확인 창을 만들 때 정해짐 → 같은 창에서 다시 제출하면 같은 ID (이 변경 전에 열린 창은 없음)
-  const { bufferedEntries = [], userEmail, userName, createdDate, requestId = randomUUID().slice(0, 8) } =
-    JSON.parse(view.private_metadata || '{}');
+  const {
+    bufferedEntries = [],
+    userEmail,
+    userName,
+    createdDate,
+    requestId = randomUUID().slice(0, 8),
+  } = JSON.parse(view.private_metadata || '{}');
   const userId = body.user.id;
 
   if (!bufferedEntries.length) {
@@ -85,7 +90,12 @@ const overtimeConfirmationSubmissionCallback = async ({ ack, view, body, client,
   }
   if (sameModal) already.push(...bufferedEntries);
   if (already.length || unrequested.length) {
-    debugLog('Overtime duplicate submit skipped', { userEmail, createdDate, skipped: already.length, unrequested: unrequested.length });
+    debugLog('Overtime duplicate submit skipped', {
+      userEmail,
+      createdDate,
+      skipped: already.length,
+      unrequested: unrequested.length,
+    });
   }
 
   // 새 항목은 한 번의 요청으로 저장 (전부 저장되거나 전부 실패)
@@ -94,7 +104,11 @@ const overtimeConfirmationSubmissionCallback = async ({ ack, view, body, client,
   let failed = [];
   if (toSave.length) {
     try {
-      const result = await sheetsClient.appendTimeRecords(toSave.map((e) => ({ ...e, isOvertime: true })), OVERTIME_SPREADSHEET_ID, OVERTIME_TAB);
+      const result = await sheetsClient.appendTimeRecords(
+        toSave.map((e) => ({ ...e, isOvertime: true })),
+        OVERTIME_SPREADSHEET_ID,
+        OVERTIME_TAB
+      );
       // 추가된 첫 행 번호 (예: "'Overtime_260929'!A331:L333" → 331, 332, 333)
       const first = Number(result.updates.updatedRange.match(/!A(\d+)/)[1]);
       toSave.forEach((e, i) => saved.push({ ...e, row: first + i }));
@@ -143,20 +157,25 @@ const overtimeConfirmationSubmissionCallback = async ({ ack, view, body, client,
   }
 
   const lines = (entries) =>
-    entries.map((e, i) => `${i + 1}. *${e.project}* / ${e.taskCode}  ${e.startTime} ~ ${e.endTime}\n    사유: ${e.reason}`).join('\n');
+    entries
+      .map((e, i) => `${i + 1}. *${e.project}* / ${e.taskCode}  ${e.startTime} ~ ${e.endTime}\n    사유: ${e.reason}`)
+      .join('\n');
 
   const resultText = pendingFailed
     ? `*⚠️ 저장은 되었지만 승인 요청을 보내지 못했습니다.*\n같은 내용으로 다시 제출해주세요. 중복 저장되지 않습니다.\n\n*날짜:* ${createdDate}\n${lines(requested)}`
     : failed.length === 0
-    ? `:확인1: *초과근무 신청이 제출되었습니다. 승인 대기 중입니다.*\n\n*날짜:* ${createdDate}\n${lines([...already, ...requested])}`
-    : `*⚠️ 일부 항목 저장에 실패했습니다.*\n*성공:* ${already.length + requested.length}건 / *실패:* ${failed.length}건\n\n*실패 항목:*\n${lines(failed)}\n\n관리자에게 문의해주세요.`;
+      ? `:확인1: *초과근무 신청이 제출되었습니다. 승인 대기 중입니다.*\n\n*날짜:* ${createdDate}\n${lines([...already, ...requested])}`
+      : `*⚠️ 일부 항목 저장에 실패했습니다.*\n*성공:* ${already.length + requested.length}건 / *실패:* ${failed.length}건\n\n*실패 항목:*\n${lines(failed)}\n\n관리자에게 문의해주세요.`;
 
   await ack({
     response_action: 'update',
     view: {
       type: 'modal',
       callback_id: 'overtime_result_modal',
-      title: { type: 'plain_text', text: pendingFailed ? '요청 실패' : failed.length === 0 ? '제출 완료' : '일부 실패' },
+      title: {
+        type: 'plain_text',
+        text: pendingFailed ? '요청 실패' : failed.length === 0 ? '제출 완료' : '일부 실패',
+      },
       close: { type: 'plain_text', text: '닫기' },
       blocks: [{ type: 'section', text: { type: 'mrkdwn', text: resultText } }],
     },

@@ -1,8 +1,8 @@
-import assert from 'node:assert';
+import assert from 'node:assert/strict';
 import { beforeEach, describe, it, mock } from 'node:test';
-import sheetsClient from '../../utils/googleSheetsClient.js';
-import { runOvertimeReminders } from '../../features/overtime/reminders.js';
 import { overtimeApprovalCallback } from '../../features/overtime/approval.js';
+import { runOvertimeReminders } from '../../features/overtime/reminders.js';
+import sheetsClient from '../../utils/googleSheetsClient.js';
 
 // 시트: 2행부터 A:P 배열. 전체 읽기(A2:P)와 행 단위 읽기/쓰기 모두 지원
 let sheet;
@@ -14,7 +14,9 @@ sheetsClient.readSheetData = async (_id, r) => {
 };
 sheetsClient.updateRange = async (_id, r, [values]) => {
   const [, c1, r1] = r.match(/!([A-Z])(\d+):/);
-  values.forEach((v, i) => { sheet[Number(r1) - 2][col(c1) + i] = v; });
+  values.forEach((v, i) => {
+    sheet[Number(r1) - 2][col(c1) + i] = v;
+  });
 };
 sheetsClient.batchUpdateRanges = async (_id, data) => {
   for (const { range, values } of data) await sheetsClient.updateRange(_id, range, values);
@@ -23,8 +25,26 @@ const status = (row) => sheet[row - 2][14];
 
 // NOW = 2026-09-30 09:00 VN
 const NOW = new Date('2026-09-30T02:00:00Z');
-const row = (email, created, st = '대기', project = 'Craver', requestId) =>
-  ['2026-09-28', email, 'U', project, 'name', 'code', 'C1', '18:00', '19:00', '재택 근무', 'x', created, '1', '', st, '', '', ...(requestId ? [requestId] : [])];
+const row = (email, created, st = '대기', project = 'Craver', requestId) => [
+  '2026-09-28',
+  email,
+  'U',
+  project,
+  'name',
+  'code',
+  'C1',
+  '18:00',
+  '19:00',
+  '재택 근무',
+  'x',
+  created,
+  '1',
+  '',
+  st,
+  '',
+  '',
+  ...(requestId ? [requestId] : []),
+];
 
 const makeClient = () => ({
   users: {
@@ -58,9 +78,25 @@ describe('overtime reminders', () => {
     assert.strictEqual(reminder2.channel, 'ID:sykwon@team-mint.io');
     assert.strictEqual(reminder.channel, 'ID:jyj6070@team-mint.io');
     assert.strictEqual(reminder.blocks[0].text.text, '*[초과근무] 24시간 동안 처리되지 않은 요청입니다*');
-    assert.deepStrictEqual(JSON.parse(reminder.blocks[1].actions[1].value), { rows: [3, 4], requesterId: 'ID:b@team-mint.io' });
-    assert.deepStrictEqual(archived.map((m) => m.channel), ['ID:c@team-mint.io', 'ID:jyj6070@team-mint.io', 'ID:sykwon@team-mint.io', 'ID:e@team-mint.io', 'ID:jyj6070@team-mint.io', 'ID:sykwon@team-mint.io']);
-    assert.strictEqual(archived[0].blocks[0].text.text, '*[초과근무] U님의 신청이 48시간 내 처리되지 않아 보관되었습니다*');
+    assert.deepStrictEqual(JSON.parse(reminder.blocks[1].actions[1].value), {
+      rows: [3, 4],
+      requesterId: 'ID:b@team-mint.io',
+    });
+    assert.deepStrictEqual(
+      archived.map((m) => m.channel),
+      [
+        'ID:c@team-mint.io',
+        'ID:jyj6070@team-mint.io',
+        'ID:sykwon@team-mint.io',
+        'ID:e@team-mint.io',
+        'ID:jyj6070@team-mint.io',
+        'ID:sykwon@team-mint.io',
+      ]
+    );
+    assert.strictEqual(
+      archived[0].blocks[0].text.text,
+      '*[초과근무] U님의 신청이 48시간 내 처리되지 않아 보관되었습니다*'
+    );
   });
 
   it('reminds only once across the day checks, then still archives at 48h', async () => {
@@ -83,9 +119,18 @@ describe('overtime reminders', () => {
     const client = makeClient();
     await runOvertimeReminders({ client, now: NOW });
     const [submitter, approver] = posts(client);
-    assert.deepStrictEqual([submitter.channel, approver.channel], ['ID:jyj6070@team-mint.io', 'ID:jyj6070@team-mint.io']);
-    assert.strictEqual(submitter.blocks[0].text.text, '*[초과근무] U님의 신청이 48시간 내 처리되지 않아 보관되었습니다*');
-    assert.strictEqual(approver.blocks[0].text.text, '*[초과근무] U님의 승인 요청이 48시간 내 처리되지 않아 보관되었습니다*');
+    assert.deepStrictEqual(
+      [submitter.channel, approver.channel],
+      ['ID:jyj6070@team-mint.io', 'ID:jyj6070@team-mint.io']
+    );
+    assert.strictEqual(
+      submitter.blocks[0].text.text,
+      '*[초과근무] U님의 신청이 48시간 내 처리되지 않아 보관되었습니다*'
+    );
+    assert.strictEqual(
+      approver.blocks[0].text.text,
+      '*[초과근무] U님의 승인 요청이 48시간 내 처리되지 않아 보관되었습니다*'
+    );
     assert.strictEqual(approver.blocks[1].title.text, 'U (jyj6070@team-mint.io)');
   });
 
@@ -111,7 +156,10 @@ describe('overtime reminders', () => {
     };
     await overtimeApprovalCallback({ ack: mock.fn(), body, client, logger: { error: mock.fn() } });
     assert.strictEqual(status(5), '보관');
-    assert.strictEqual(client.chat.update.mock.calls.at(-1).arguments[0].text, '48시간 내 처리되지 않아 보관된 요청입니다. (보관)');
+    assert.strictEqual(
+      client.chat.update.mock.calls.at(-1).arguments[0].text,
+      '48시간 내 처리되지 않아 보관된 요청입니다. (보관)'
+    );
   });
   it('groups rows by request ID even when they are apart or far apart in time', async () => {
     sheet = [

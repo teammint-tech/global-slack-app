@@ -3,7 +3,7 @@
 const findDuplicateGroups = (entries) => {
   const groups = new Map();
   for (const entry of entries) {
-    const key = `${entry.email || ""}|${entry.date}|${entry.taskCode}|${entry.startTime}|${entry.endTime}`;
+    const key = `${entry.email || ''}|${entry.date}|${entry.taskCode}|${entry.startTime}|${entry.endTime}`;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(entry);
   }
@@ -23,4 +23,4 @@ const keptRowIndex = (group) => {
   return sorted[0].rowIndex;
 };
 
-export { findDuplicateGroups, markRowsToDelete, keptRowIndex };
+export { findDuplicateGroups, keptRowIndex, markRowsToDelete };

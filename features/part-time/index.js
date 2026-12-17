@@ -1,12 +1,12 @@
 import { worktimeEntryCommandCallback } from './command.js';
-import { myHourCommandCallback } from './my-hour.js';
-import { partTimeEntryShortcutCallback } from './shortcut.js';
-import { removeAllDuplicateEntriesCallback } from './remove-all-duplicates.js';
 import { worktimeConfirmationSubmissionCallback } from './confirmation-submission.js';
+import { worktimeDuplicateSubmissionCallback } from './duplicate-submission.js';
 import { worktimeEditDateSelectionCallback } from './edit-date-selection.js';
 import { worktimeEditSelectionCallback } from './edit-selection.js';
 import { worktimeEditSubmissionCallback } from './edit-submission.js';
-import { worktimeDuplicateSubmissionCallback } from './duplicate-submission.js';
+import { myHourCommandCallback } from './my-hour.js';
+import { removeAllDuplicateEntriesCallback } from './remove-all-duplicates.js';
+import { partTimeEntryShortcutCallback } from './shortcut.js';
 
 // /part-time, /my-hour: 명령, 단축키, 확인/수정/중복 정리 모달
 export const register = (app) => {

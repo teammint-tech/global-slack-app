@@ -1,6 +1,6 @@
+import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import assert from 'node:assert';
-import { toHHMM, toMinutes, toIsoDate, vnTimestamp } from '../../utils/sheetFormat.js';
+import { toHHMM, toIsoDate, toMinutes, vnTimestamp } from '../../utils/sheetFormat.js';
 
 // 시트가 돌려주는 형식들: 셀 서식에 따라 "3:00", "18:00:00", "오전 7:40:00"
 describe('toHHMM', () => {
@@ -10,7 +10,7 @@ describe('toHHMM', () => {
     assert.strictEqual(toHHMM('18:00:00'), '18:00');
   });
 
-  it('converts Korean AM/PM, including 12 o\'clock', () => {
+  it("converts Korean AM/PM, including 12 o'clock", () => {
     assert.strictEqual(toHHMM('오전 7:40:00'), '07:40');
     assert.strictEqual(toHHMM('오후 6:05:00'), '18:05');
     assert.strictEqual(toHHMM('오전 12:00:00'), '00:00');

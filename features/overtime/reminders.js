@@ -1,31 +1,26 @@
-import debugLog from "../../utils/debugLogger.js";
-import sheetsClient from "../../utils/googleSheetsClient.js";
-import { OVERTIME_SPREADSHEET_ID, OVERTIME_TAB, getApprovers, STATUS, _status } from "./config.js";
-import { _toRequest, _writeApproval } from "./sheet.js";
-import { _sendToApprovers } from "./approval.js";
-import { vnTimestamp } from "../../utils/sheetFormat.js";
-import { _headline, _card, _summary, _entriesTable } from "./messages.js";
+import debugLog from '../../utils/debugLogger.js';
+import sheetsClient from '../../utils/googleSheetsClient.js';
+import { vnTimestamp } from '../../utils/sheetFormat.js';
+import { _sendToApprovers } from './approval.js';
+import { _status, getApprovers, OVERTIME_SPREADSHEET_ID, OVERTIME_TAB, STATUS } from './config.js';
+import { _card, _entriesTable, _headline, _summary } from './messages.js';
+import { _toRequest, _writeApproval } from './sheet.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 // L열 Created At "2026.09.29  10:00:00" (베트남 시간, UTC+7) → Date
-const _createdAt = (value = "") => {
+const _createdAt = (value = '') => {
   const m = value.match(/(\d{4})\.(\d{2})\.(\d{2})\s+(\d{2}):(\d{2}):(\d{2})/);
   if (!m) return null;
   const [, y, mo, d, h, mi, s] = m.map(Number);
   return new Date(Date.UTC(y, mo - 1, d, h - 7, mi, s));
 };
 
-
 const _markReminded = (rows, now) =>
   Promise.all(
     rows.map((row) =>
-      sheetsClient.updateRange(
-        OVERTIME_SPREADSHEET_ID,
-        `${OVERTIME_TAB}!Q${row}:Q${row}`,
-        [[vnTimestamp(now)]],
-      ),
-    ),
+      sheetsClient.updateRange(OVERTIME_SPREADSHEET_ID, `${OVERTIME_TAB}!Q${row}:Q${row}`, [[vnTimestamp(now)]])
+    )
   );
 
 // 대기 중인 행을 신청 단위로 묶음: R열 신청 ID가 같은 행끼리
@@ -74,12 +69,7 @@ const _legacyGroups = (items) => {
 const _archivedDm = (channel, text, card, request) => ({
   channel,
   text: `[초과근무] ${text}`,
-  blocks: [
-    _headline(text),
-    _card({ ...card, body: _summary(request) }),
-    { type: "divider" },
-    _entriesTable(request),
-  ],
+  blocks: [_headline(text), _card({ ...card, body: _summary(request) }), { type: 'divider' }, _entriesTable(request)],
 });
 
 // 보관 안내: 신청자용 1건 + 승인자마다 1건 (신청자가 승인자여도 역할별로 각각 발송)
@@ -88,8 +78,8 @@ const _notifyArchived = async (client, requesterId, request) => {
     _archivedDm(
       requesterId,
       `${request.name}님의 신청이 48시간 내 처리되지 않아 보관되었습니다`,
-      { title: `초과근무 신청 · ${request.date}`, subtitle: "처리 기한 초과" },
-      request,
+      { title: `초과근무 신청 · ${request.date}`, subtitle: '처리 기한 초과' },
+      request
     ),
   ];
   for (const email of await getApprovers()) {
@@ -100,8 +90,8 @@ const _notifyArchived = async (client, requesterId, request) => {
           user.id,
           `${request.name}님의 승인 요청이 48시간 내 처리되지 않아 보관되었습니다`,
           { title: `${request.name} (${request.email})`, subtitle: request.date },
-          request,
-        ),
+          request
+        )
       );
     } catch (e) {
       debugLog(`Approver lookup failed: ${email}`, e);
@@ -120,15 +110,10 @@ const _notifyArchived = async (client, requesterId, request) => {
 // 24시간 경과 → 승인자에게 리마인더 1회 (Q열 Reminded At이 있으면 건너뜀), 48시간 경과 → 보관
 // ponytail: Hobby 플랜은 크론마다 하루 1회 + 최대 59분 지연, 정확한 시점이 필요하면 Pro 플랜에서 매시간 실행
 const runOvertimeReminders = async ({ client, now = new Date() }) => {
-  const data = await sheetsClient.readSheetData(
-    OVERTIME_SPREADSHEET_ID,
-    `${OVERTIME_TAB}!A2:R`,
-  );
+  const data = await sheetsClient.readSheetData(OVERTIME_SPREADSHEET_ID, `${OVERTIME_TAB}!A2:R`);
   const result = { reminded: 0, archived: 0, failed: 0 };
 
-  for (const { rows, picked, createdAt, reminded } of _pendingRequests(
-    data || [],
-  )) {
+  for (const { rows, picked, createdAt, reminded } of _pendingRequests(data || [])) {
     const age = now - createdAt;
     if (age < DAY_MS || (age < 2 * DAY_MS && reminded)) continue;
     try {
@@ -137,7 +122,7 @@ const runOvertimeReminders = async ({ client, now = new Date() }) => {
         email: request.email,
       });
       if (age >= 2 * DAY_MS) {
-        await _writeApproval(rows, ["", STATUS.ARCHIVED, ""]);
+        await _writeApproval(rows, ['', STATUS.ARCHIVED, '']);
         await _notifyArchived(client, user.id, request);
         result.archived++;
       } else {
@@ -146,17 +131,17 @@ const runOvertimeReminders = async ({ client, now = new Date() }) => {
           rows,
           requesterId: user.id,
           request,
-          headline: "24시간 동안 처리되지 않은 요청입니다",
+          headline: '24시간 동안 처리되지 않은 요청입니다',
         });
         await _markReminded(rows, now);
         result.reminded++;
       }
     } catch (e) {
       result.failed++;
-      debugLog("Overtime reminder failed", { rows, error: e.message });
+      debugLog('Overtime reminder failed', { rows, error: e.message });
     }
   }
-  debugLog("Overtime reminders done", result);
+  debugLog('Overtime reminders done', result);
   return result;
 };
 

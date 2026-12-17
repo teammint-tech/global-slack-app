@@ -1,5 +1,5 @@
 // 초과근무 시트 값 표기 (시간 합계, 표 셀, 인용)
-import { toMinutes } from "../../utils/sheetFormat.js";
+import { toMinutes } from '../../utils/sheetFormat.js';
 
 // 날짜/시간 변환은 utils/sheetFormat.js (toIsoDate, toHHMM, toMinutes)
 
@@ -8,22 +8,15 @@ const _quote = (text) =>
   text
     .split(/\r?\n/)
     .map((line) => `> ${line}`)
-    .join("\n");
+    .join('\n');
 
 const _hours = (list) =>
-  Number(
-    (
-      list.reduce(
-        (sum, e) => sum + toMinutes(e.endTime) - toMinutes(e.startTime),
-        0,
-      ) / 60
-    ).toFixed(2),
-  );
+  Number((list.reduce((sum, e) => sum + toMinutes(e.endTime) - toMinutes(e.startTime), 0) / 60).toFixed(2));
 
 // 표 셀: 줄바꿈/파이프가 표를 깨지 않도록 정리
 const _cell = (v) =>
-  String(v || "-")
-    .replace(/\r?\n/g, " ")
-    .replace(/\|/g, "\\|");
+  String(v || '-')
+    .replace(/\r?\n/g, ' ')
+    .replace(/\|/g, '\\|');
 
-export { _quote, _hours, _cell };
+export { _cell, _hours, _quote };

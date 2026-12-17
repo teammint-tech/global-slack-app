@@ -1,5 +1,7 @@
 import pkg from '@slack/bolt';
+
 const { App, LogLevel } = pkg;
+
 import dotenv from 'dotenv';
 import { registerListeners } from './listeners/index.js';
 

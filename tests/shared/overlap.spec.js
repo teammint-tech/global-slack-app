@@ -1,4 +1,4 @@
-import assert from 'node:assert';
+import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { getOverlapError } from '../../features/shared/overlap.js';
 
@@ -12,15 +12,18 @@ describe('getOverlapError', () => {
   });
 
   it('says "already recorded" when a saved sheet record overlaps', () => {
-    const err = getOverlapError({ ...base, savedEntries: [{ startTime: '오전 9:00:00', endTime: '오후 1:00:00', taskCode: 'X' }] });
+    const err = getOverlapError({
+      ...base,
+      savedEntries: [{ startTime: '오전 9:00:00', endTime: '오후 1:00:00', taskCode: 'X' }],
+    });
     assert.match(err, /^이미 2026-11-24에 겹치는 기록이 있습니다/);
-    assert.match(err, /09:00~13:00  X/);
+    assert.match(err, /09:00~13:00 {2}X/);
   });
 
   it('points to the earlier entry in the same request (overtime case)', () => {
     const err = getOverlapError({ ...base, bufferedEntries: [prev] });
     assert.match(err, /^이번 신청의 앞 항목과 시간이 겹칩니다/);
-    assert.match(err, /07:00~11:30  Encar_광역사조사_DAILY/);
+    assert.match(err, /07:00~11:30 {2}Encar_광역사조사_DAILY/);
     assert.doesNotMatch(err, /이미/);
   });
 
@@ -29,4 +32,3 @@ describe('getOverlapError', () => {
     assert.match(err, /^이미/);
   });
 });
-

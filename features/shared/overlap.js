@@ -8,7 +8,10 @@ const _getOverlaps = (records, newStart, newEnd) => {
 };
 
 const _lines = (records) =>
-  records.slice(-10).map((r) => `• ${toHHMM(r.startTime, '--:--')}~${toHHMM(r.endTime, '--:--')}  ${r.taskCode}`).join('\n');
+  records
+    .slice(-10)
+    .map((r) => `• ${toHHMM(r.startTime, '--:--')}~${toHHMM(r.endTime, '--:--')}  ${r.taskCode}`)
+    .join('\n');
 
 // 겹침 에러 메시지 반환 (없으면 null)
 // 시트에 저장된 기록과 겹치면 "이미 기록 있음", 이번 신청의 앞 항목과만 겹치면 시간 분배 안내

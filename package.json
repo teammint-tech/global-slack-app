@@ -1,48 +1,48 @@
 {
-    "name": "global-teammint-vn-slack-app",
-    "version": "1.0.0",
-    "description": "Slack app for Global TeamMint VN time tracking",
-    "main": "app.js",
-    "type": "module",
-    "scripts": {
-        "start": "node app.js",
-        "dev": "nodemon app.js",
-        "next:dev": "next dev",
-        "next:build": "next build",
-        "next:start": "next start",
-        "build": "next build",
-        "scripts": "bash scripts/menu.sh",
-        "test:scripts": "bats tests/scripts",
-        "check": "ultracite check",
-        "fix": "ultracite fix"
-    },
-    "keywords": [
-        "slack",
-        "bolt",
-        "teammint"
-    ],
-    "author": "",
-    "license": "MIT",
-    "dependencies": {
-        "@slack/bolt": "^3.17.1",
-        "@vercel/flags-core": "^1.8.3",
-        "@vercel/functions": "^3.12.2",
-        "dotenv": "^16.3.1",
-        "googleapis": "^169.0.0",
-        "next": "16.2.6",
-        "react": "19.2.4",
-        "react-dom": "19.2.4"
-    },
-    "devDependencies": {
-        "@biomejs/biome": "2.6.9",
-        "@tailwindcss/postcss": "^4",
-        "@types/node": "^20",
-        "@types/react": "^19",
-        "@types/react-dom": "^19",
-        "bats": "^1.13.0",
-        "nodemon": "^3.1.11",
-        "tailwindcss": "^4",
-        "typescript": "^5",
-        "ultracite": "8.3.2"
-    }
+  "name": "global-teammint-vn-slack-app",
+  "version": "1.0.0",
+  "description": "Slack app for Global TeamMint VN time tracking",
+  "keywords": [
+    "slack",
+    "bolt",
+    "teammint"
+  ],
+  "license": "MIT",
+  "author": "",
+  "type": "module",
+  "main": "app.js",
+  "scripts": {
+    "build": "next build",
+    "check": "ultracite check",
+    "dev": "nodemon app.js",
+    "fix": "ultracite fix",
+    "next:build": "next build",
+    "next:dev": "next dev",
+    "next:start": "next start",
+    "scripts": "bash scripts/menu.sh",
+    "start": "node app.js",
+    "test:scripts": "bats tests/scripts"
+  },
+  "dependencies": {
+    "@slack/bolt": "^3.17.1",
+    "@vercel/flags-core": "^1.8.3",
+    "@vercel/functions": "^3.12.2",
+    "dotenv": "^16.3.1",
+    "googleapis": "^169.0.0",
+    "next": "16.2.6",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "bats": "^1.13.0",
+    "nodemon": "^3.1.11",
+    "tailwindcss": "^4",
+    "typescript": "^5",
+    "ultracite": "8.3.2"
+  }
 }

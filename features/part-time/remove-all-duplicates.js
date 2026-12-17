@@ -1,13 +1,13 @@
-import debugLog from "../../utils/debugLogger.js";
-import sheetsClient from "../../utils/googleSheetsClient.js";
-import { findDuplicateGroups, markRowsToDelete } from "./duplicates.js";
-import { buildDateSelectionView } from "./edit-date-selection.js";
+import debugLog from '../../utils/debugLogger.js';
+import sheetsClient from '../../utils/googleSheetsClient.js';
+import { findDuplicateGroups, markRowsToDelete } from './duplicates.js';
+import { buildDateSelectionView } from './edit-date-selection.js';
 
 const removeAllDuplicateEntriesCallback = async ({ ack, body, client, logger }) => {
   await ack();
 
   const { userEmail, userName, spreadsheetId } = JSON.parse(body.actions[0].value);
-  const { entries: currentEntries } = JSON.parse(body.view.private_metadata || "{}");
+  const { entries: currentEntries } = JSON.parse(body.view.private_metadata || '{}');
 
   try {
     await client.views.update({
@@ -18,7 +18,7 @@ const removeAllDuplicateEntriesCallback = async ({ ack, body, client, logger }) 
         userEmail,
         userName,
         spreadsheetId,
-        loadingActionId: "remove_all_duplicate_entries",
+        loadingActionId: 'remove_all_duplicate_entries',
       }),
     });
 
@@ -26,17 +26,19 @@ const removeAllDuplicateEntriesCallback = async ({ ack, body, client, logger }) 
 
     if (rowsToDelete.length > 0) {
       await sheetsClient.deleteWorktimeRows(rowsToDelete, spreadsheetId);
-      debugLog("worktime-edit: all duplicates removed", { userEmail, rowsToDelete });
+      debugLog('worktime-edit: all duplicates removed', { userEmail, rowsToDelete });
     }
 
-    const remainingEntries = await sheetsClient.getRecentWorktimeEntries(userEmail, spreadsheetId, { withRowIndex: true });
+    const remainingEntries = await sheetsClient.getRecentWorktimeEntries(userEmail, spreadsheetId, {
+      withRowIndex: true,
+    });
 
     await client.views.update({
       view_id: body.view.id,
       view: buildDateSelectionView({ entries: remainingEntries, userEmail, userName, spreadsheetId }),
     });
   } catch (error) {
-    logger.error("Error removing all duplicate entries:", error);
+    logger.error('Error removing all duplicate entries:', error);
   }
 };
 

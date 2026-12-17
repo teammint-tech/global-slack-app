@@ -1,6 +1,6 @@
-import debugLog from "../debugLogger.js";
-import { WORKTIME_TAB, worktimeSpreadsheetId } from "./constants.js";
-import { toIsoDate, vnTimestamp } from "../sheetFormat.js";
+import debugLog from '../debugLogger.js';
+import { toIsoDate, vnTimestamp } from '../sheetFormat.js';
+import { WORKTIME_TAB, worktimeSpreadsheetId } from './constants.js';
 
 // GoogleSheetsClient 메서드 묶음 (utils/googleSheetsClient.js에서 프로토타입에 붙임, this는 시트 클라이언트)
 export class WorktimeSheetMethods {
@@ -17,15 +17,14 @@ export class WorktimeSheetMethods {
    */
   async getWorktimeRecords(email, options = {}) {
     try {
-      const spreadsheetId =
-        options.spreadsheetId || worktimeSpreadsheetId();
+      const spreadsheetId = options.spreadsheetId || worktimeSpreadsheetId();
       const tabName = options.tabName || WORKTIME_TAB;
       const limit = options.limit || null;
       const startDate = options.startDate || null;
       const endDate = options.endDate || null;
 
       if (!spreadsheetId) {
-        throw new Error("GOOGLE_SPREADSHEET_ID_WORKTIME environment variable is not set");
+        throw new Error('GOOGLE_SPREADSHEET_ID_WORKTIME environment variable is not set');
       }
 
       // A=date, B=email, C=name, D=project, E=projectCode, F=projectName,
@@ -39,16 +38,16 @@ export class WorktimeSheetMethods {
         .filter((row) => row[1]?.toLowerCase() === email.toLowerCase())
         .map((row) => ({
           date: toIsoDate(row[0]),
-          email: row[1] || "",
-          name: row[2] || "",
-          project: row[3] || "",
-          projectCode: row[4] || "",
-          projectName: row[5] || "",
-          taskCode: row[6] || "",
-          startTime: row[7] || "",
-          endTime: row[8] || "",
-          workingPlace: row[9] || "",
-          reason: row[10] || "",
+          email: row[1] || '',
+          name: row[2] || '',
+          project: row[3] || '',
+          projectCode: row[4] || '',
+          projectName: row[5] || '',
+          taskCode: row[6] || '',
+          startTime: row[7] || '',
+          endTime: row[8] || '',
+          workingPlace: row[9] || '',
+          reason: row[10] || '',
         }));
 
       if (startDate) userRecords = userRecords.filter((r) => r.date >= startDate);
@@ -78,8 +77,35 @@ export class WorktimeSheetMethods {
 
     const timestamp = vnTimestamp();
 
-    const { date, email, name, project, projectCode, projectName, taskCode, startTime, endTime, workingFormat, reason } = entryData;
-    const values = [[date, email, name, project, projectCode, projectName, taskCode, startTime, endTime, workingFormat || 'N/A', reason, timestamp]];
+    const {
+      date,
+      email,
+      name,
+      project,
+      projectCode,
+      projectName,
+      taskCode,
+      startTime,
+      endTime,
+      workingFormat,
+      reason,
+    } = entryData;
+    const values = [
+      [
+        date,
+        email,
+        name,
+        project,
+        projectCode,
+        projectName,
+        taskCode,
+        startTime,
+        endTime,
+        workingFormat || 'N/A',
+        reason,
+        timestamp,
+      ],
+    ];
 
     await this.sheets.spreadsheets.values.update({
       spreadsheetId,
@@ -199,7 +225,9 @@ export class WorktimeSheetMethods {
         .slice(1)
         .filter(({ row }) => toIsoDate(row[0]) === date && row[1]?.toLowerCase() === email.toLowerCase())
         .map(({ row, rowIndex }) => ({
-          ...(options.withRowIndex ? { rowIndex, date: toIsoDate(row[0]), email: row[1] || '', timestamp: row[11] || '' } : {}),
+          ...(options.withRowIndex
+            ? { rowIndex, date: toIsoDate(row[0]), email: row[1] || '', timestamp: row[11] || '' }
+            : {}),
           taskCode: row[6] || '',
           startTime: row[7] || '',
           endTime: row[8] || '',

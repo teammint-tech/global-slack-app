@@ -1,7 +1,7 @@
-import assert from 'node:assert';
+import assert from 'node:assert/strict';
 import { beforeEach, describe, it, mock } from 'node:test';
-import sheetsClient from '../../utils/googleSheetsClient.js';
 import { overtimeConfirmationSubmissionCallback } from '../../features/overtime/confirmation-submission.js';
+import sheetsClient from '../../utils/googleSheetsClient.js';
 
 // 초과근무 탭을 A:R 행 배열로 대체 (행 번호 = 인덱스 + 1)
 let sheet;
@@ -13,7 +13,10 @@ const tick = () => new Promise((r) => setImmediate(r));
 sheetsClient.readSheetData = async (_id, r) => {
   await tick();
   if (fail.read) throw new Error('read failed');
-  if (fail.readOnce) { fail.readOnce = false; throw new Error('read failed once'); }
+  if (fail.readOnce) {
+    fail.readOnce = false;
+    throw new Error('read failed once');
+  }
   reads.push(r);
   if (/!A:A$/.test(r)) return sheet.map((row) => [row[0]]);
   const [, r1, r2] = r.match(/!A(\d+):R(\d+)$/);
@@ -23,24 +26,58 @@ sheetsClient.appendTimeRecords = mock.fn(async (entries) => {
   await tick();
   if (fail.append) throw new Error('append failed');
   const first = sheet.length + 1;
-  entries.forEach((e) => sheet.push([e.date, e.email, e.name, e.project, 'name', 'code', e.taskCode, e.startTime, e.endTime, '재택 근무', e.reason, 'ts', '1']));
+  entries.forEach((e) =>
+    sheet.push([
+      e.date,
+      e.email,
+      e.name,
+      e.project,
+      'name',
+      'code',
+      e.taskCode,
+      e.startTime,
+      e.endTime,
+      '재택 근무',
+      e.reason,
+      'ts',
+      '1',
+    ])
+  );
   return { updates: { updatedRange: `'Overtime_260929'!A${first}:L${sheet.length}` } };
 });
 sheetsClient.batchUpdateRanges = mock.fn(async (_id, data) => {
   await tick();
   if (fail.batch) throw new Error('batch failed');
-  for (const { range, values: [values] } of data) {
+  for (const {
+    range,
+    values: [values],
+  } of data) {
     const [, c1, r1] = range.match(/!([A-Z])(\d+)/);
-    values.forEach((v, i) => { sheet[Number(r1) - 1][col(c1) + i] = v; });
+    values.forEach((v, i) => {
+      sheet[Number(r1) - 1][col(c1) + i] = v;
+    });
   }
 });
 
 const entry = (taskCode, startTime, endTime) => ({
-  date: '2026-12-09', email: 'u@team-mint.io', name: 'U', project: 'Encar', taskCode, startTime, endTime, reason: 'r',
+  date: '2026-12-09',
+  email: 'u@team-mint.io',
+  name: 'U',
+  project: 'Encar',
+  taskCode,
+  startTime,
+  endTime,
+  reason: 'r',
 });
 const ENTRIES = [entry('E1', '17:10', '18:00'), entry('-', '18:00', '18:25')];
 const view = (entries = ENTRIES, requestId) => ({
-  private_metadata: JSON.stringify({ bufferedEntries: entries, userEmail: 'u@team-mint.io', userName: 'U', createdDate: '2026-12-09', requestId }),
+  private_metadata: JSON.stringify({
+    bufferedEntries: entries,
+    userEmail: 'u@team-mint.io',
+    userName: 'U',
+    createdDate: '2026-12-09',
+    requestId,
+  }),
 });
 const makeClient = () => ({
   users: { lookupByEmail: mock.fn(async () => ({ user: { id: 'APPROVER' } })) },
@@ -49,14 +86,37 @@ const makeClient = () => ({
 // 승인 DM은 응답 후 백그라운드로 발송: 핸들러가 돌려준 background 를 기다린 뒤 확인
 const submit = async (client, entries, id) => {
   const ack = mock.fn();
-  const res = await overtimeConfirmationSubmissionCallback({ ack, view: view(entries, id), body: { user: { id: 'REQ' } }, client, logger: { error: mock.fn() } });
+  const res = await overtimeConfirmationSubmissionCallback({
+    ack,
+    view: view(entries, id),
+    body: { user: { id: 'REQ' } },
+    client,
+    logger: { error: mock.fn() },
+  });
   await res?.background;
   return ack.mock.calls[0].arguments[0].view.blocks[0].text.text;
 };
 const approvalDms = (client) => client.chat.postMessage.mock.calls.length;
 const status = (row) => sheet[row - 1][14];
 const requestId = (row) => sheet[row - 1][17];
-const filler = (n) => Array.from({ length: n }, (_, i) => ['2026-01-01', `x${i}@team-mint.io`, 'X', 'P', 'n', 'c', 'T', '09:00', '10:00', '', 'r', 'ts', '1', '', '승인']);
+const filler = (n) =>
+  Array.from({ length: n }, (_, i) => [
+    '2026-01-01',
+    `x${i}@team-mint.io`,
+    'X',
+    'P',
+    'n',
+    'c',
+    'T',
+    '09:00',
+    '10:00',
+    '',
+    'r',
+    'ts',
+    '1',
+    '',
+    '승인',
+  ]);
 
 describe('overtime confirmation submission', () => {
   beforeEach(() => {
@@ -90,11 +150,19 @@ describe('overtime confirmation submission', () => {
 
   it('replies before the approval DMs finish (rows already 대기)', async () => {
     let open;
-    const gate = new Promise((r) => { open = r; });
+    const gate = new Promise((r) => {
+      open = r;
+    });
     const client = makeClient();
     client.chat.postMessage = mock.fn(() => gate);
     const ack = mock.fn();
-    const res = await overtimeConfirmationSubmissionCallback({ ack, view: view(), body: { user: { id: 'REQ' } }, client, logger: { error: mock.fn() } });
+    const res = await overtimeConfirmationSubmissionCallback({
+      ack,
+      view: view(),
+      body: { user: { id: 'REQ' } },
+      client,
+      logger: { error: mock.fn() },
+    });
     assert.strictEqual(ack.mock.callCount(), 1);
     assert.deepStrictEqual([status(2), status(3)], ['대기', '대기']);
     open();
@@ -112,7 +180,23 @@ describe('overtime confirmation submission', () => {
   });
 
   it('the duplicate check reads only the last 500 rows', async () => {
-    const old = ['2026-12-09', 'u@team-mint.io', 'U', 'Encar', 'n', 'c', 'E1', '17:10', '18:00', '', 'r', 'ts', '1', '', '대기'];
+    const old = [
+      '2026-12-09',
+      'u@team-mint.io',
+      'U',
+      'Encar',
+      'n',
+      'c',
+      'E1',
+      '17:10',
+      '18:00',
+      '',
+      'r',
+      'ts',
+      '1',
+      '',
+      '대기',
+    ];
     // 2행: 500행 범위 밖의 같은 항목 → 다시 저장됨 / 마지막 행: 범위 안 → 건너뜀
     sheet.push(old, ...filler(600), [...old.slice(0, 6), '-', '18:00', '18:25', ...old.slice(9)]);
     const before = sheet.length;
@@ -124,7 +208,23 @@ describe('overtime confirmation submission', () => {
   });
 
   it('matches sheet display formats (오후 time, dotted date)', async () => {
-    sheet.push(['2026. 12. 9', 'u@team-mint.io', 'U', 'Encar', 'n', 'c', 'E1', '오후 5:10:00', '오후 6:00:00', '', 'r', 'ts', '1', '', '대기']);
+    sheet.push([
+      '2026. 12. 9',
+      'u@team-mint.io',
+      'U',
+      'Encar',
+      'n',
+      'c',
+      'E1',
+      '오후 5:10:00',
+      '오후 6:00:00',
+      '',
+      'r',
+      'ts',
+      '1',
+      '',
+      '대기',
+    ]);
     await submit(makeClient());
     assert.strictEqual(sheet.length, 3);
     assert.strictEqual(sheet[2][6], '-');
@@ -145,7 +245,23 @@ describe('overtime confirmation submission', () => {
   });
 
   it('a different project at the same time is not a duplicate', async () => {
-    sheet.push(['2026-12-09', 'u@team-mint.io', 'U', 'GlobalTeam', 'n', 'c', 'N/A', '18:30', '19:00', '', 'r', 'ts', '1', '', '대기']);
+    sheet.push([
+      '2026-12-09',
+      'u@team-mint.io',
+      'U',
+      'GlobalTeam',
+      'n',
+      'c',
+      'N/A',
+      '18:30',
+      '19:00',
+      '',
+      'r',
+      'ts',
+      '1',
+      '',
+      '대기',
+    ]);
     const other = { ...entry(undefined, '18:30', '19:00'), project: 'LG전자' };
     await submit(makeClient(), [other]);
     assert.strictEqual(sheet.length, 3);
@@ -201,7 +317,9 @@ describe('overtime confirmation submission', () => {
 
   it('DM failure: rows stay 대기 and the handler does not throw', async () => {
     const client = makeClient();
-    client.chat.postMessage = mock.fn(async () => { throw new Error('slack down'); });
+    client.chat.postMessage = mock.fn(async () => {
+      throw new Error('slack down');
+    });
     const text = await submit(client);
     assert.match(text, /제출되었습니다/);
     assert.deepStrictEqual([status(2), status(3)], ['대기', '대기']);
@@ -244,7 +362,23 @@ describe('overtime confirmation submission', () => {
   });
 
   it('when the first check could not read, an earlier 대기 copy still marks the new row 중복', async () => {
-    sheet.push(['2026-12-09', 'u@team-mint.io', 'U', 'Encar', 'n', 'c', 'E1', '17:10', '18:00', '', 'r', 'ts', '1', '', '대기']);
+    sheet.push([
+      '2026-12-09',
+      'u@team-mint.io',
+      'U',
+      'Encar',
+      'n',
+      'c',
+      'E1',
+      '17:10',
+      '18:00',
+      '',
+      'r',
+      'ts',
+      '1',
+      '',
+      '대기',
+    ]);
     fail.readOnce = true;
     const client = makeClient();
     await submit(client);
@@ -254,14 +388,46 @@ describe('overtime confirmation submission', () => {
   });
 
   it('an earlier 반려 copy does not make the new row 중복', async () => {
-    sheet.push(['2026-12-09', 'u@team-mint.io', 'U', 'Encar', 'n', 'c', 'E1', '17:10', '18:00', '', 'r', 'ts', '1', '', '반려']);
+    sheet.push([
+      '2026-12-09',
+      'u@team-mint.io',
+      'U',
+      'Encar',
+      'n',
+      'c',
+      'E1',
+      '17:10',
+      '18:00',
+      '',
+      'r',
+      'ts',
+      '1',
+      '',
+      '반려',
+    ]);
     fail.readOnce = true;
     await submit(makeClient());
     assert.deepStrictEqual([3, 4].map(status), ['대기', '대기']);
   });
 
   it('a 중복 row does not block submitting that entry again', async () => {
-    sheet.push(['2026-12-09', 'u@team-mint.io', 'U', 'Encar', 'n', 'c', 'E1', '17:10', '18:00', '', 'r', 'ts', '1', '', '중복']);
+    sheet.push([
+      '2026-12-09',
+      'u@team-mint.io',
+      'U',
+      'Encar',
+      'n',
+      'c',
+      'E1',
+      '17:10',
+      '18:00',
+      '',
+      'r',
+      'ts',
+      '1',
+      '',
+      '중복',
+    ]);
     await submit(makeClient(), [ENTRIES[0]]);
     assert.strictEqual(sheet.length, 3);
     assert.strictEqual(status(3), '대기');

@@ -1,5 +1,5 @@
-import { describe, it, afterEach } from 'node:test';
-import assert from 'node:assert';
+import assert from 'node:assert/strict';
+import { afterEach, describe, it } from 'node:test';
 import { isAdmin } from '../../utils/admin.js';
 
 describe('isAdmin', () => {

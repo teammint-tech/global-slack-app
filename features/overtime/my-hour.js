@@ -1,21 +1,21 @@
-import sheetsClient from "../../utils/googleSheetsClient.js";
-import { OVERTIME_SPREADSHEET_ID, OVERTIME_TAB, STATUS, _status } from "./config.js";
-import { _hours, _cell } from "./format.js";
-import { toHHMM, toIsoDate } from "../../utils/sheetFormat.js";
-import { vnMonth } from "../../utils/vnTime.js";
-import { isAdmin } from "../../utils/admin.js";
+import { isAdmin } from '../../utils/admin.js';
+import sheetsClient from '../../utils/googleSheetsClient.js';
+import { toHHMM, toIsoDate } from '../../utils/sheetFormat.js';
+import { vnMonth } from '../../utils/vnTime.js';
+import { _status, OVERTIME_SPREADSHEET_ID, OVERTIME_TAB, STATUS } from './config.js';
+import { _cell, _hours } from './format.js';
 
 const TABLE_ROWS = 8;
-const TABLE_HEADER = "| 날짜 | 프로젝트 | 작업 코드 | 시간 | 상태 |\n|---|---|---|---|---|\n";
+const TABLE_HEADER = '| 날짜 | 프로젝트 | 작업 코드 | 시간 | 상태 |\n|---|---|---|---|---|\n';
 
 // 월 인자 "2026-10", "2026.10", "2026/10", "10" → "2026-10", 형식 오류면 null
 // 연도 없는 월은 가장 최근의 그 달 (1월에 "12" → 작년 12월)
 const parseMonth = (arg, now = new Date()) => {
   const m = arg.match(/^(?:(\d{4})[-./])?(\d{1,2})$/);
   if (!m || +m[2] < 1 || +m[2] > 12) return null;
-  const month = m[2].padStart(2, "0");
+  const month = m[2].padStart(2, '0');
   if (m[1]) return `${m[1]}-${month}`;
-  const [year, current] = vnMonth(now).split("-");
+  const [year, current] = vnMonth(now).split('-');
   return `${month > current ? +year - 1 : year}-${month}`;
 };
 
@@ -31,16 +31,16 @@ const buildOvertimeMyHourBlocks = (rows, email, month) => {
   // 표가 8행을 넘으면 Slack에서 깨지므로 8행씩 나눠 표마다 헤더 반복
   const lines = mine.map(
     (r) =>
-      `| ${toIsoDate(r[0])} | ${_cell(r[3])} | ${_cell(r[6])} | ${toHHMM(r[7])} ~ ${toHHMM(r[8])} | ${_cell(_status(r[14]))} |`,
+      `| ${toIsoDate(r[0])} | ${_cell(r[3])} | ${_cell(r[6])} | ${toHHMM(r[7])} ~ ${toHHMM(r[8])} | ${_cell(_status(r[14]))} |`
   );
   const tables = [];
   let chars = 0;
   for (let i = 0; i < lines.length; i += TABLE_ROWS) {
-    const text = TABLE_HEADER + lines.slice(i, i + TABLE_ROWS).join("\n");
+    const text = TABLE_HEADER + lines.slice(i, i + TABLE_ROWS).join('\n');
     // markdown 블록은 메시지 전체 12,000자 제한 → 넘기 전에 중단
-    if (chars + text.length > 11000) break;
+    if (chars + text.length > 11_000) break;
     chars += text.length;
-    tables.push({ type: "markdown", text });
+    tables.push({ type: 'markdown', text });
   }
 
   // 요약: 총/프로젝트별 시간은 승인 건만
@@ -59,13 +59,13 @@ const buildOvertimeMyHourBlocks = (rows, email, month) => {
   const summary = [
     `*${mine[0][2] || email}* (${email})`,
     `• 총 시간: ${_hours(approved)}시간`,
-    `• 프로젝트별: ${projects.map((p) => `${p} ${_hours(approved.filter((e) => e.project === p))}시간`).join(", ") || "-"}`,
-    `• 상태: ${statusCounts.join(" · ")}`,
-  ].join("\n");
+    `• 프로젝트별: ${projects.map((p) => `${p} ${_hours(approved.filter((e) => e.project === p))}시간`).join(', ') || '-'}`,
+    `• 상태: ${statusCounts.join(' · ')}`,
+  ].join('\n');
 
   return [
-    { type: "header", text: { type: "plain_text", text: `초과근무 기록 (${month})`, emoji: false } },
-    { type: "section", text: { type: "mrkdwn", text: summary } },
+    { type: 'header', text: { type: 'plain_text', text: `초과근무 기록 (${month})`, emoji: false } },
+    { type: 'section', text: { type: 'mrkdwn', text: summary } },
     ...tables,
   ];
 };
@@ -77,11 +77,11 @@ const respondWithOvertimeMyHour = async ({ userId, targetEmail, month = vnMonth(
     const { user } = await client.users.info({ user: userId });
     const callerEmail = user?.profile?.email;
     if (!callerEmail) {
-      await respond({ text: "이메일 주소를 불러올 수 없습니다.", response_type: "ephemeral" });
+      await respond({ text: '이메일 주소를 불러올 수 없습니다.', response_type: 'ephemeral' });
       return;
     }
     if (targetEmail && !isAdmin(callerEmail)) {
-      await respond({ text: "다른 사용자의 초과근무 기록을 조회할 권한이 없습니다.", response_type: "ephemeral" });
+      await respond({ text: '다른 사용자의 초과근무 기록을 조회할 권한이 없습니다.', response_type: 'ephemeral' });
       return;
     }
     const email = targetEmail || callerEmail;
@@ -89,14 +89,14 @@ const respondWithOvertimeMyHour = async ({ userId, targetEmail, month = vnMonth(
     const blocks = buildOvertimeMyHourBlocks(rows || [], email, month);
     await respond(
       blocks
-        ? { blocks, text: "초과근무 기록", response_type: "ephemeral" }
-        : { text: `${month} 초과근무 기록이 없습니다. (${email})`, response_type: "ephemeral" },
+        ? { blocks, text: '초과근무 기록', response_type: 'ephemeral' }
+        : { text: `${month} 초과근무 기록이 없습니다. (${email})`, response_type: 'ephemeral' }
     );
   } catch (error) {
-    logger.error("Error fetching overtime records:", error);
+    logger.error('Error fetching overtime records:', error);
     await respond({
-      text: "초과근무 기록을 불러오는 중 오류가 발생했습니다. 관리자에게 문의해주세요.",
-      response_type: "ephemeral",
+      text: '초과근무 기록을 불러오는 중 오류가 발생했습니다. 관리자에게 문의해주세요.',
+      response_type: 'ephemeral',
     });
   }
 };

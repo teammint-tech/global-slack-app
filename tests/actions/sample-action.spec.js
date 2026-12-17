@@ -1,4 +1,4 @@
-import assert from 'node:assert';
+import assert from 'node:assert/strict';
 import { beforeEach, describe, it, mock } from 'node:test';
 import { sampleActionCallback } from '../../listeners/actions/sample-action.js';
 
@@ -9,7 +9,7 @@ describe('actions', () => {
   let fakeLogger;
 
   beforeEach(() => {
-    fakeAck =  mock.fn();
+    fakeAck = mock.fn();
     fakeClient = {
       views: {
         update: mock.fn(),

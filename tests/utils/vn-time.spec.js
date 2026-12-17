@@ -1,6 +1,6 @@
+import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import assert from 'node:assert';
-import { vnIso, vnToday, vnMonth } from '../../utils/vnTime.js';
+import { vnIso, vnMonth, vnToday } from '../../utils/vnTime.js';
 
 // 2026-12-31 18:30:05 UTC = 2027-01-01 01:30:05 VN (날짜/월/연도가 모두 넘어가는 시각)
 const at = new Date(Date.UTC(2026, 11, 31, 18, 30, 5));

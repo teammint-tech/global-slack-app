@@ -1,5 +1,7 @@
 import pkg from '@slack/bolt';
+
 const { App, ExpressReceiver } = pkg;
+
 import { registerListeners } from '../../listeners/index.js';
 
 // Initialize ExpressReceiver
