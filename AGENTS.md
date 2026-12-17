@@ -63,6 +63,7 @@ pnpm check                      # lint + format check (Biome with the ultracite 
 - Code comments in Korean; user-facing Slack text in Korean
 - Terminal output of `scripts/` (step lines, prompts, warnings, `--help`) in English
 - Keep files around 200-300 lines; split before going past 300
+- `pnpm check` (Biome + Ultracite) passes before each commit; rules turned off on purpose and why: `gl-slack:structure`
 - Conventional commits: `feat(scope): lowercase subject` plus bullet points; no AI co-authored-by lines
 - After finishing a change, update the docs it affects before committing: the matching `gl-slack` topic and this file. Put them in the same commit
 - Commit as soon as a feature is finished and tests pass, on the current branch (main is fine)

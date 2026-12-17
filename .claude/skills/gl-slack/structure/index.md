@@ -40,6 +40,14 @@ How the 2026-12-11 restructure was done safely; repeat it for the next one:
 7. Find docs still naming old paths. The docs sit under `.claude/`, which plain `rg` skips: `rg --hidden -n '<old path or name>' .claude AGENTS.md README.md`
 8. Update this topic, the feature topic and the `AGENTS.md` Layout table in the same commit
 
+## Lint and format (Biome with the Ultracite preset)
+
+- `pnpm check` before each commit (the test hook does not lint). `pnpm fix` applies the safe fixes; one rule on a few files: `pnpm exec biome lint --only=<group/rule> <files>`
+- `biome.json` extends `ultracite/biome/core`, `next`, `react` and keeps the repo style (2 spaces, single quotes, 120 columns). `files.includes` excludes `**/*.md`, `**/*.svg`, `**/*.css`: Biome would pad every Markdown table to one width. Do not add a leading `"**"` there (`noBiomeFirstException`: the preset already has one), and do not bring back `"recommended": true` (deprecated in Biome 2.6)
+- Rules off on purpose, with the reason: `noAwaitInLoops` (sheet calls run one after another on purpose), `useFilenamingConvention` (`utils/` files are camelCase), `noEqualsToNull` (`== null` is used for null-or-undefined), `useAwait` (Bolt handlers are async by signature), `useThisInClassMethods` (sheet methods are copied onto the singleton), plus style-only rules (regex flags and named groups, `useBlockStatements`, `noForEach`, `useDestructuring`, `noIncrementDecrement`, `noNestedTernary`, cognitive complexity, `noExportedImports`, `noJsxPropsBind`). `tests/**` also turns off `noEmptyBlockStatements`, `noShadow`, `noLoopFunc`, `useDefaultParameterLast` for stubs
+- A new finding: fix the code when the rule catches something real (unused variable, import cycle, a forEach callback returning a value); turn a rule off in `biome.json` only when it fights a deliberate pattern, and add it to the list above
+- `7b87468` and later `style(lint)` commits are formatter output only; skip them when reviewing or bisecting
+
 ## Hooks (`.claude/settings.json`)
 
 - `.claude/hooks/run-tests.sh` (PostToolUse on Edit/Write): after editing a `.js` file under `features/`, `utils/`, `listeners/`, `api/`, `tests/` or `app.js`, runs the whole suite (about 1s) and reports failures back. Silent when green. It runs after every single-file edit, so a multi-file refactor shows failures partway through; finish all the edits, then run the suite once. Edit existing files by anchor rather than rewriting them whole: a rewrite makes the global Korean-comment hook flag English comments that were already there
