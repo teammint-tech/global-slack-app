@@ -34,7 +34,7 @@ Slack app for Global TeamMint VN, built with **@slack/bolt** v3. It runs on Verc
 - Key is the column D name (e.g. `Craver`, `하나은행_브랜딩`); it is the Slack option value and `pair.project`. Duplicate names: the lower row wins (old codes stay above)
 - 5-minute in-memory cache per instance; on fetch failure the last good list is used. Sheet edits show up within 5 minutes, or on restart
 - `getTaskCodes(projectNames)` reads the task-code tab (`GOOGLE_TASK_CODES_*` env) and maps each code by its `<Project>_` prefix, longest name first (`Craver_JP_` beats `Craver_`); codes without a matching prefix are dropped. A tab whose first row has `업무 코드` and `Slack Bot 노출` headers (e.g. `업무 List + SlackBotTaskList`) uses only the `업무 코드` cell of rows where `Slack Bot 노출` is TRUE, so unticking the checkbox hides a code in Slack without a deploy. Any other tab: every cell, column order does not matter (`taskCodeCells` in `utils/sheets/projects.js`). The tab name is quoted in the range, so spaces and `+` are fine
-- Projects with no task codes (e.g. GlobalTeam) skip the task-code step automatically
+- Projects with no task codes (e.g. GlobalTeam) skip the task-code step automatically. A name mismatch between `PJ CODE` column D and the task-code prefix looks the same, with no error (see `gl-slack:incidents`)
 - Adding a project = add a row in `PJ CODE` + task codes named `<Project>_...`; no code change
 
 ## Duplicate submissions
@@ -100,3 +100,4 @@ Task-specific procedures live in one skill, `.claude/skills/gl-slack/`, with a f
 | Vercel deploy and deploy window, env vars, cron auth, Slack manifest, local testing with Slack | `gl-slack:deploy-and-env` |
 | Next.js landing page at `/` | `gl-slack:landing-page` |
 | Post a notice (maintenance window, reminder) to a channel as the bot | `gl-slack:post-notice` |
+| A user reports a problem (check past incidents), or documenting a resolved one | `gl-slack:incidents` |
